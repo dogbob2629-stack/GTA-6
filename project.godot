@@ -7,7 +7,7 @@ config/name="Vice Coast"
 config/icon="res://assets/app_icon.svg"
 run/main_scene="res://scenes/menu.tscn"
 config/features=PackedStringArray("4.3")
-config/description="Original open-world coastal city action-adventure for mobile."
+config/description="Vice Coast — an original open-world coastal action-adventure inspired by modern open-world games. Unofficial fan-made project; not affiliated with Rockstar Games."
 
 [autoload]
 GameSave="*res://scripts/game_save.gd"
