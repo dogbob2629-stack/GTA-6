@@ -4,6 +4,7 @@ const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const HUD_SCRIPT = preload("res://scripts/mobile_hud.gd")
 const CAR_SCRIPT = preload("res://scripts/vehicle.gd")
 const DISCOVERY_SCRIPT = preload("res://scripts/discovery.gd")
+const MISSION_SCRIPT = preload("res://scripts/mission_point.gd")
 
 var player: CharacterBody3D
 var hud: CanvasLayer
@@ -16,8 +17,12 @@ func _ready() -> void:
 	_build_landmarks()
 	_build_vehicle()
 	_build_player()
+	_build_missions()
 	_restore_saved_state()
 	_build_hud()
+	return
+	# Legacy initialization below is intentionally unreachable.
+	_build_vehicle()
 
 func _build_environment() -> void:
 	var world_env := WorldEnvironment.new()
@@ -89,6 +94,24 @@ func _build_city() -> void:
 				_add_palm(Vector3(pos.x + width * 0.8, 0, pos.z + depth * 0.7), rng)
 	for i in range(8):
 		_add_box("Low coastal house", Vector3(-82 + i * 22, 3.2, 72), Vector3(13, 6.4, 10), Color(0.78, 0.63, 0.48))
+
+
+func _build_missions() -> void:
+	_add_mission("intro_city", "Первое знакомство", "Доберись до центра города и осмотрись.", Vector3(0, 0, -2), 250, "marina_visit")
+	_add_mission("marina_visit", "Морской воздух", "Посети небольшую марину на восточном побережье.", Vector3(78, 0, 12), 400, "lighthouse_trip")
+	_add_mission("lighthouse_trip", "Старый маяк", "Найди маяк и заверши первое исследование побережья.", Vector3(88, 0, -82), 650, "")
+
+func _add_mission(id: String, title: String, description: String, pos: Vector3, reward: int, next_id: String) -> void:
+	var point := Area3D.new()
+	point.name = "Mission_" + id
+	point.set_script(MISSION_SCRIPT)
+	point.set("mission_id", id)
+	point.set("title", title)
+	point.set("description", description)
+	point.set("reward", reward)
+	point.set("next_mission_id", next_id)
+	point.position = pos
+	add_child(point)
 
 func _build_landmarks() -> void:
 	_add_discovery("Секрет маяка", "На старом маяке спрятан знак первых исследователей.", Vector3(88, 0, -82))
