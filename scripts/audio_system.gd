@@ -6,6 +6,54 @@ const FOOTSTEP_DURATION := 0.13
 const UI_DURATION := 0.10
 const IMPACT_DURATION := 0.24
 const ALERT_DURATION := 0.72
+var _ambience_started := false
+
+func _ready() -> void:
+	_ensure_bus("Music")
+	_ensure_bus("Ambience")
+	_ensure_bus("SFX")
+	_ensure_bus("UI")
+	apply_settings()
+
+func _ensure_bus(bus_name: String) -> void:
+	if AudioServer.get_bus_index(bus_name) >= 0:
+		return
+	AudioServer.add_bus()
+	AudioServer.set_bus_name(AudioServer.bus_count - 1, bus_name)
+	AudioServer.set_bus_send(AudioServer.bus_count - 1, "Master")
+
+func apply_settings() -> void:
+	if not has_node("/root/GameSave"):
+		return
+	var values: Dictionary = GameSave.settings
+	var master := clampf(float(values.get("master_volume", 0.9)), 0.0, 1.0)
+	var ambience := clampf(float(values.get("ambience_volume", 0.65)), 0.0, 1.0)
+	var effects := clampf(float(values.get("effects_volume", 1.0)), 0.0, 1.0)
+	var ui := clampf(float(values.get("ui_volume", 1.0)), 0.0, 1.0)
+	AudioServer.set_bus_volume_linear(AudioServer.get_bus_index("Master"), master)
+	AudioServer.set_bus_volume_linear(AudioServer.get_bus_index("Ambience"), ambience)
+	AudioServer.set_bus_volume_linear(AudioServer.get_bus_index("SFX"), effects)
+	AudioServer.set_bus_volume_linear(AudioServer.get_bus_index("UI"), ui)
+
+func start_ambience(parent: Node3D) -> void:
+	if _ambience_started or not is_instance_valid(parent):
+		return
+	_ambience_started = true
+	_add_ambient_emitter(parent, "OceanAmbience", Vector3(0, 0, 92), _make_tone(52.0, 2.0, 0.20, "noise", 0.78, true), -8.0, 190.0)
+	_add_ambient_emitter(parent, "CityAmbience", Vector3(0, 3, -18), _make_tone(78.0, 2.0, 0.11, "noise", 0.42, true), -17.0, 125.0)
+	_add_ambient_emitter(parent, "CoastalWind", Vector3(0, 12, 0), _make_tone(115.0, 2.0, 0.10, "noise", 0.88, true), -19.0, 150.0)
+
+func _add_ambient_emitter(parent: Node3D, node_name: String, emitter_position: Vector3, stream: AudioStream, volume: float, distance: float) -> void:
+	var emitter := AudioStreamPlayer3D.new()
+	emitter.name = node_name
+	emitter.position = emitter_position
+	emitter.stream = stream
+	emitter.bus = "Ambience"
+	emitter.volume_db = volume
+	emitter.max_distance = distance
+	emitter.unit_size = 24.0
+	parent.add_child(emitter)
+	emitter.play()
 
 func _make_tone(frequency: float, duration: float, volume: float, waveform: String = "sine", noise_amount: float = 0.0, looped: bool = false) -> AudioStreamWAV:
 	var count := maxi(1, int(MIX_RATE * duration))
@@ -50,6 +98,7 @@ func _play_2d(stream: AudioStream, volume_db: float = 0.0) -> void:
 	var player := AudioStreamPlayer.new()
 	player.stream = stream
 	player.volume_db = volume_db
+	player.bus = "UI"
 	add_child(player)
 	player.finished.connect(player.queue_free)
 	player.play()
@@ -68,6 +117,7 @@ func play_impact(position: Vector3, strength: float = 1.0) -> void:
 	player.stream = _make_tone(72.0, IMPACT_DURATION, clampf(0.22 * strength, 0.05, 0.55), "noise", 0.82)
 	player.position = position
 	player.max_distance = 42.0
+	player.bus = "SFX"
 	add_child(player)
 	player.finished.connect(player.queue_free)
 	player.play()
