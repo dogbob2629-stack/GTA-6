@@ -9,12 +9,19 @@ var mobile_direction := Vector2.ZERO
 var camera_pivot: Node3D
 var camera: Camera3D
 var visual: Node3D
+var current_vehicle: Node3D
+var status_message := "VICE COAST • Добро пожаловать"
+var message_time := 0.0
 
 func _ready() -> void:
 	_make_character()
 	_make_camera()
 
 func _physics_process(delta: float) -> void:
+	if message_time > 0.0:
+		message_time -= delta
+	if current_vehicle != null:
+		return
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	if mobile_direction.length() > 0.12:
 		input_dir = mobile_direction
@@ -47,7 +54,8 @@ func _make_character() -> void:
 	body_mesh.mesh = capsule
 	body_mesh.position.y = 0.95
 	var body_mat := StandardMaterial3D.new()
-	body_mat.albedo_color = Color(0.16, 0.28, 0.48)
+	body_mat.albedo_color = Color(0.10, 0.22, 0.36)
+	body_mat.roughness = 0.72
 	body_mesh.material_override = body_mat
 	visual.add_child(body_mesh)
 	var head := MeshInstance3D.new()
@@ -57,7 +65,7 @@ func _make_character() -> void:
 	head.mesh = sphere
 	head.position.y = 2.0
 	var skin := StandardMaterial3D.new()
-	skin.albedo_color = Color(0.78, 0.58, 0.42)
+	skin.albedo_color = Color(0.72, 0.52, 0.38)
 	head.material_override = skin
 	visual.add_child(head)
 	var collision := CollisionShape3D.new()
@@ -81,3 +89,53 @@ func _make_camera() -> void:
 
 func set_mobile_direction(value: Vector2) -> void:
 	mobile_direction = value
+
+func interact_nearby() -> void:
+	if current_vehicle != null:
+		current_vehicle.interact(self)
+		return
+	var nearest: Node3D = null
+	var nearest_distance := 4.5
+	for item in get_tree().get_nodes_in_group("vehicles"):
+		if not is_instance_valid(item):
+			continue
+		var distance := global_position.distance_to(item.global_position)
+		if distance < nearest_distance:
+			nearest = item
+			nearest_distance = distance
+	if nearest:
+		status_message = nearest.interact(self)
+	else:
+		status_message = "Поблизости нет машины или предмета для взаимодействия."
+	message_time = 4.0
+
+func enter_vehicle(vehicle: Node3D) -> void:
+	current_vehicle = vehicle
+	visual.visible = false
+	for child in get_children():
+		if child is CollisionShape3D:
+			child.disabled = true
+	status_message = "Ты за рулём. Управляй джойстиком."
+	message_time = 5.0
+
+func exit_vehicle(exit_position: Vector3) -> void:
+	current_vehicle = null
+	global_position = exit_position
+	visual.visible = true
+	for child in get_children():
+		if child is CollisionShape3D:
+			child.disabled = false
+	status_message = "Ты вышел из машины."
+	message_time = 4.0
+
+func get_drive_input() -> Vector2:
+	if mobile_direction.length() > 0.12:
+		return mobile_direction
+	return Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+
+func set_vehicle_camera(_position: Vector3) -> void:
+	pass
+
+func notify_discovery(title: String, description: String) -> void:
+	status_message = "ПАСХАЛКА: " + title + " — " + description
+	message_time = 8.0
