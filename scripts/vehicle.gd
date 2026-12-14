@@ -70,6 +70,9 @@ func _rotate_wheels(delta: float) -> void:
 func _process_impact_damage() -> void:
 	if _collision_cooldown > 0.0 or get_slide_collision_count() == 0:
 		return
+	var collision := get_slide_collision(0)
+	if collision.get_normal().dot(Vector3.UP) > 0.65:
+		return
 	var impact_speed := absf(speed)
 	if impact_speed < 5.0:
 		return
