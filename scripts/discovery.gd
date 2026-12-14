@@ -5,11 +5,17 @@ extends Area3D
 @export_multiline var description := "Ты нашёл скрытое место."
 var found := false
 var visual: MeshInstance3D
-const SAVE_PATH := "user://discoveries.cfg"
+const LEGACY_SAVE_PATH := "user://discoveries.cfg"
 
 func _ready() -> void:
-	var save := ConfigFile.new()
-	if save.load(SAVE_PATH) == OK and bool(save.get_value("discoveries", discovery_id, false)):
+	var state: Dictionary = GameSave.load_game_state()
+	var discoveries: Dictionary = state.get("discoveries", {})
+	var legacy := ConfigFile.new()
+	if legacy.load(LEGACY_SAVE_PATH) == OK and bool(legacy.get_value("discoveries", discovery_id, false)):
+		discoveries[discovery_id] = true
+		state["discoveries"] = discoveries
+		GameSave.save_game_state(state)
+	if bool(discoveries.get(discovery_id, false)):
 		found = true
 		monitoring = false
 		return
@@ -42,11 +48,15 @@ func _process(delta: float) -> void:
 func _on_body_entered(body: Node3D) -> void:
 	if found or not body.is_in_group("player"):
 		return
+	var state: Dictionary = GameSave.load_game_state()
+	if state.is_empty():
+		return
+	var discoveries: Dictionary = state.get("discoveries", {})
+	discoveries[discovery_id] = true
+	state["discoveries"] = discoveries
+	if not GameSave.save_game_state(state):
+		return
 	found = true
-	var save := ConfigFile.new()
-	save.load(SAVE_PATH)
-	save.set_value("discoveries", discovery_id, true)
-	save.save(SAVE_PATH)
 	if body.has_method("notify_discovery"):
 		body.notify_discovery(title, description)
 	if visual:
