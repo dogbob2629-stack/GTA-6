@@ -3,11 +3,11 @@
 config_version=5
 
 [application]
-config/name="Vice Coast"
+config/name="Vice Coast — GTA VI Fan Project"
 config/icon="res://assets/app_icon.svg"
 run/main_scene="res://scenes/menu.tscn"
 config/features=PackedStringArray("4.3")
-config/description="Vice Coast — an original open-world coastal action-adventure inspired by modern open-world games. Unofficial fan-made project; not affiliated with Rockstar Games."
+config/description="Unofficial fan project inspired by the scale of GTA VI. Vice Coast is an original game and is not affiliated with Rockstar Games."
 
 [autoload]
 GameSave="*res://scripts/game_save.gd"
