@@ -4,6 +4,10 @@ extends CharacterBody3D
 @export var braking := 22.0
 @export var max_speed := 25.0
 @export var steering_speed := 1.8
+@export var traffic_mode := false
+@export var traffic_speed := 9.0
+@export var patrol_points: Array[Vector3] = []
+var _traffic_target := 1
 var driver: Node3D
 var speed := 0.0
 var entered := false
@@ -14,6 +18,8 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	if not entered or not is_instance_valid(driver):
+		if traffic_mode and patrol_points.size() > 1:
+			_drive_traffic(delta)
 		return
 	var drive := Vector2.ZERO
 	if driver.has_method("get_drive_input"):
@@ -29,6 +35,24 @@ func _physics_process(delta: float) -> void:
 	velocity.y -= 18.0 * delta
 	move_and_slide()
 	driver.global_position = global_position + Vector3(0, 1.4, 0)
+
+func _drive_traffic(delta: float) -> void:
+	var target: Vector3 = patrol_points[_traffic_target]
+	var offset := target - global_position
+	offset.y = 0.0
+	if offset.length() < 3.0:
+		_traffic_target = (_traffic_target + 1) % patrol_points.size()
+		target = patrol_points[_traffic_target]
+		offset = target - global_position
+		offset.y = 0.0
+	if offset.length() > 0.1:
+		var direction := offset.normalized()
+		var desired_yaw := atan2(-direction.x, -direction.z)
+		rotation.y = rotate_toward(rotation.y, desired_yaw, steering_speed * delta)
+	speed = move_toward(speed, traffic_speed, acceleration * 0.55 * delta)
+	velocity = -global_basis.z * speed
+	velocity.y -= 18.0 * delta
+	move_and_slide()
 
 func interact(actor: Node3D) -> String:
 	if entered and driver == actor:
