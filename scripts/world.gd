@@ -293,6 +293,8 @@ func _restore_saved_state() -> void:
 	var saved_position: Variant = state.get("player_position", player.global_position)
 	if saved_position is Vector3:
 		player.global_position = saved_position
+	if state.has("wanted_state") and has_node("/root/WantedSystem"):
+		WantedSystem.load_save_data(state.get("wanted_state", {}))
 
 func _save_current_state() -> void:
 	if not has_node("/root/GameSave") or player == null or not GameSave.has_continue_game():
@@ -301,6 +303,8 @@ func _save_current_state() -> void:
 	if state.is_empty():
 		return
 	state["player_position"] = player.global_position
+	if has_node("/root/WantedSystem"):
+		state["wanted_state"] = WantedSystem.get_save_data()
 	GameSave.save_game_state(state)
 
 func _notification(what: int) -> void:
