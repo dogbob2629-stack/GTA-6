@@ -7,6 +7,7 @@ extends CharacterBody3D
 var _target_index := 0
 var _pause := 0.0
 var _visual: Node3D
+var _conversation_index := 0
 
 func _ready() -> void:
 	add_to_group("pedestrians")
@@ -40,6 +41,19 @@ func _physics_process(delta: float) -> void:
 	if _visual:
 		_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(-direction.x, -direction.z), delta * 5.0)
 	move_and_slide()
+
+
+func interact(_actor: Node3D) -> String:
+	var lines := [
+		"Привет! Хороший сегодня день для прогулки.",
+		"Говорят, у старого маяка есть интересная история.",
+		"На набережной вечером особенно красиво.",
+		"Я живу неподалёку. Этот район становится всё оживлённее.",
+		"Если ищешь марину, иди на восток вдоль побережья."
+	]
+	var line: String = lines[_conversation_index % lines.size()]
+	_conversation_index += 1
+	return "Житель: " + line
 
 func _build_visual() -> void:
 	_visual = Node3D.new()
