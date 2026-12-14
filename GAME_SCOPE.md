@@ -1,0 +1,70 @@
+# Vice Coast — production scope
+
+Vice Coast is an original open-world action-adventure for iPhone, inspired by the breadth of modern open-world crime games. It is not a GTA VI port and will not use Rockstar source code, map data, characters, logos, audio, or extracted assets.
+
+## Product target
+- Primary device: iPhone 11.
+- Engine: Godot 4, GDScript, mobile-compatible renderer.
+- Language: Russian-first interface, localization-ready.
+- Art direction: grounded coastal city, believable materials, lighting, weather, animation, and sound. Visual quality must be balanced against stable mobile frame rate, heat, memory, and battery use.
+- App identity: original Vice Coast icon at assets/app_icon.svg; no generated image assets are required.
+
+## Feature catalogue
+
+### World and exploration
+- Large connected coastal region, downtown, residential districts, industrial port, beach, marina, highways, countryside, wetlands, small islands, bridges, interiors, rooftops, hidden routes.
+- District identity, landmarks, enterable selected buildings, streaming/chunk loading, minimap and world map.
+- Day/night cycle, dynamic weather, wet surfaces, fog, wind, storms, water and shoreline effects.
+- Ambient wildlife, vegetation, traffic density, crowds, environmental storytelling.
+
+### Player
+- Third-person camera, responsive movement, walk/run, jump, crouch, swimming, climbing where designed, contextual interaction.
+- Character customization, outfits, animation states, injuries represented non-graphically, safe save/restore.
+- Touch controls with adjustable layout and sensitivity; controller and keyboard support for development.
+
+### Vehicles
+- Cars, motorcycles, boats and aircraft as staged feature groups.
+- Vehicle entry/exit, camera, acceleration, braking, steering, suspension feel, collisions, damage states, repair, paint and customization.
+- Traffic rules, parked vehicles, garages, dealerships, fuel/charging only if it supports gameplay.
+- Vehicle handling and effects tuned for touch controls.
+
+### People and simulation
+- Pedestrian schedules, reactions, conversations, ambient routines.
+- Traffic AI, emergency services, service vehicles, crowd density settings.
+- Faction relationships, reputation and consequences.
+- Fictional law-enforcement alert/search gameplay and consequences.
+
+### Missions and activities
+- Main story with original characters and dialogue.
+- Side missions, stranger encounters, races, delivery and exploration activities, collectibles, challenges, random world events.
+- Mission markers, objectives, checkpoints, rewards, replay and save state.
+
+### Economy and customization
+- Cash and purchases, shops, clothing, safehouses, garages, dealerships, vehicle upgrades, property progression.
+- Inventory, phone/menu interface, map, contacts, settings and accessibility.
+
+### Secrets and Easter eggs
+- Multi-step environmental clues, hidden collectibles, unusual landmarks, callbacks to this game's own characters and places, rare ambient events.
+- Discoveries tracked in a journal and saved per profile.
+- No copied GTA secrets, names, exact placements, or copyrighted references.
+
+### Audio and presentation
+- Original ambient soundscape, traffic, weather, footsteps, vehicle audio, radio concept using original/licensed tracks only.
+- Subtitles, audio sliders, camera options, graphics presets, photo mode only if performance allows.
+
+### Technical and release
+- Save system with versioned data, settings persistence, crash-safe startup.
+- Quality presets, dynamic resolution, LOD, occlusion, object pooling, texture budgets, thermal/performance profiling.
+- Automated project validation and iOS export pipeline.
+- iOS signing is handled through the owner's Apple signing setup; secrets and private keys must never be committed to the repository.
+
+## Delivery order
+1. Stabilize the current project, correct broken configuration, and verify CI.
+2. Build a playable vertical slice: character, camera, touch controls, drivable vehicle, one compact district, one mission, one saved collectible.
+3. Replace blockout geometry with licensed/original production assets and establish mobile graphics presets.
+4. Add traffic, pedestrians, shops, economy, weather, and more districts.
+5. Expand missions, interiors, vehicles, secrets, audio, and polish.
+6. Profile on target hardware and prepare signed iOS builds.
+
+## Definition of done
+A feature is not marked complete merely because it appears in this catalogue. It must be implemented, tested, integrated into the running scene, and checked on the target device where practical. The current repository is an early blockout, not a finished realistic game.
