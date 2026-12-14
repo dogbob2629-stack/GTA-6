@@ -5,6 +5,7 @@ const HUD_SCRIPT = preload("res://scripts/mobile_hud.gd")
 const CAR_SCRIPT = preload("res://scripts/vehicle.gd")
 const DISCOVERY_SCRIPT = preload("res://scripts/discovery.gd")
 const MISSION_SCRIPT = preload("res://scripts/mission_point.gd")
+const PEDESTRIAN_SCRIPT = preload("res://scripts/pedestrian.gd")
 
 var player: CharacterBody3D
 var hud: CanvasLayer
@@ -14,6 +15,7 @@ func _ready() -> void:
 	_build_island()
 	_build_roads()
 	_build_city()
+	_build_pedestrians()
 	_build_landmarks()
 	_build_vehicle()
 	_build_player()
@@ -140,6 +142,36 @@ func _add_mission(id: String, title: String, description: String, pos: Vector3, 
 	point.set("next_mission_id", next_id)
 	point.position = pos
 	add_child(point)
+
+
+func _build_pedestrians() -> void:
+	var routes: Array[Array] = [
+		[Vector3(-76, 0, -33), Vector3(-38, 0, -33), Vector3(0, 0, -33), Vector3(38, 0, -33), Vector3(76, 0, -33)],
+		[Vector3(-66, 0, -58), Vector3(-66, 0, -20), Vector3(-66, 0, 18), Vector3(-66, 0, 56), Vector3(-66, 0, 82)],
+		[Vector3(12, 0, -78), Vector3(12, 0, -38), Vector3(12, 0, 2), Vector3(12, 0, 42), Vector3(12, 0, 82)]
+	]
+	for route_index in range(routes.size()):
+		var route: Array = routes[route_index]
+		for person_index in range(4):
+			var pedestrian := CharacterBody3D.new()
+			pedestrian.name = "Pedestrian_%02d_%02d" % [route_index, person_index]
+			pedestrian.set_script(PEDESTRIAN_SCRIPT)
+			var points: Array[Vector3] = []
+			for point in route:
+				var adjusted: Vector3 = point
+				if route_index == 0:
+					adjusted.z += float(person_index) * 1.15
+					adjusted.x += float(person_index) * 3.0
+				elif route_index == 1:
+					adjusted.x += float(person_index) * 1.15
+					adjusted.z += float(person_index) * 3.0
+				else:
+					adjusted.x += float(person_index) * 1.15
+					adjusted.z += float(person_index) * 3.0
+				points.append(adjusted)
+			pedestrian.set("patrol_points", points)
+			pedestrian.position = points[person_index]
+			add_child(pedestrian)
 
 func _build_landmarks() -> void:
 	_add_discovery("Секрет маяка", "На старом маяке спрятан знак первых исследователей.", Vector3(88, 0, -82))
