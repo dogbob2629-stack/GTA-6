@@ -4,6 +4,9 @@ extends CharacterBody3D
 @export var sprint_speed := 8.0
 @export var acceleration := 18.0
 @export var gravity := 19.6
+@export var look_sensitivity := 0.0035
+@export var min_pitch_degrees := -48.0
+@export var max_pitch_degrees := 24.0
 
 var mobile_direction := Vector2.ZERO
 var camera_pivot: Node3D
@@ -14,6 +17,7 @@ var status_message := "VICE COAST • Добро пожаловать"
 var message_time := 0.0
 
 func _ready() -> void:
+	add_to_group("player")
 	_make_character()
 	_make_camera()
 
@@ -90,6 +94,16 @@ func _make_camera() -> void:
 func set_mobile_direction(value: Vector2) -> void:
 	mobile_direction = value
 
+func add_camera_drag(relative: Vector2) -> void:
+	if camera_pivot == null:
+		return
+	camera_pivot.rotation.y -= relative.x * look_sensitivity
+	camera.rotation.x = clampf(
+		camera.rotation.x - relative.y * look_sensitivity,
+		deg_to_rad(min_pitch_degrees),
+		deg_to_rad(max_pitch_degrees)
+	)
+
 func interact_nearby() -> void:
 	if current_vehicle != null:
 		current_vehicle.interact(self)
@@ -134,7 +148,8 @@ func get_drive_input() -> Vector2:
 	return Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 
 func set_vehicle_camera(_position: Vector3) -> void:
-	pass
+	if camera_pivot:
+		camera_pivot.global_position = _position
 
 func notify_discovery(title: String, description: String) -> void:
 	status_message = "ПАСХАЛКА: " + title + " — " + description
