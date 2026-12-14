@@ -6,7 +6,7 @@ const FOOTSTEP_DURATION := 0.13
 const UI_DURATION := 0.10
 const IMPACT_DURATION := 0.24
 const ALERT_DURATION := 0.72
-var _ambience_started := false
+var _ambience_parent: Node3D
 
 func _ready() -> void:
 	_ensure_bus("Music")
@@ -36,9 +36,11 @@ func apply_settings() -> void:
 	AudioServer.set_bus_volume_linear(AudioServer.get_bus_index("UI"), ui)
 
 func start_ambience(parent: Node3D) -> void:
-	if _ambience_started or not is_instance_valid(parent):
+	if not is_instance_valid(parent):
 		return
-	_ambience_started = true
+	if is_instance_valid(_ambience_parent) and _ambience_parent == parent:
+		return
+	_ambience_parent = parent
 	_add_ambient_emitter(parent, "OceanAmbience", Vector3(0, 0, 92), _make_tone(52.0, 2.0, 0.20, "noise", 0.78, true), -8.0, 190.0)
 	_add_ambient_emitter(parent, "CityAmbience", Vector3(0, 3, -18), _make_tone(78.0, 2.0, 0.11, "noise", 0.42, true), -17.0, 125.0)
 	_add_ambient_emitter(parent, "CoastalWind", Vector3(0, 12, 0), _make_tone(115.0, 2.0, 0.10, "noise", 0.88, true), -19.0, 150.0)
@@ -94,23 +96,23 @@ func _make_tone(frequency: float, duration: float, volume: float, waveform: Stri
 		stream.loop_end = count
 	return stream
 
-func _play_2d(stream: AudioStream, volume_db: float = 0.0) -> void:
+func _play_2d(stream: AudioStream, volume_db: float = 0.0, bus_name: String = "SFX") -> void:
 	var player := AudioStreamPlayer.new()
 	player.stream = stream
 	player.volume_db = volume_db
-	player.bus = "UI"
+	player.bus = bus_name
 	add_child(player)
 	player.finished.connect(player.queue_free)
 	player.play()
 
 func play_ui() -> void:
-	_play_2d(_make_tone(720.0, UI_DURATION, 0.18), -7.0)
+	_play_2d(_make_tone(720.0, UI_DURATION, 0.18), -7.0, "UI")
 
 func play_footstep() -> void:
 	_play_2d(_make_tone(95.0, FOOTSTEP_DURATION, 0.34, "noise", 0.72), -5.0)
 
 func play_alert() -> void:
-	_play_2d(_make_tone(880.0, ALERT_DURATION, 0.24, "square", 0.0), -8.0)
+	_play_2d(_make_tone(880.0, ALERT_DURATION, 0.24, "square", 0.0), -8.0, "SFX")
 
 func play_impact(position: Vector3, strength: float = 1.0) -> void:
 	var player := AudioStreamPlayer3D.new()
