@@ -24,6 +24,7 @@ func _ready() -> void:
 		_engine_audio = AudioStreamPlayer3D.new()
 		_engine_audio.name = "EngineAudio"
 		_engine_audio.stream = AudioSystem.create_engine_stream()
+		_engine_audio.bus = "SFX"
 		_engine_audio.volume_db = -13.0
 		_engine_audio.max_distance = 55.0
 		_engine_audio.position = Vector3(0, 0.65, 0)
