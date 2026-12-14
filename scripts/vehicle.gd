@@ -15,16 +15,28 @@ var entered := false
 var _collision_cooldown := 0.0
 var _paint_material: StandardMaterial3D
 var _wheel_nodes: Array[MeshInstance3D] = []
+var _engine_audio: AudioStreamPlayer3D
 
 func _ready() -> void:
 	add_to_group("vehicles")
 	_build_car()
+	if has_node("/root/AudioSystem"):
+		_engine_audio = AudioStreamPlayer3D.new()
+		_engine_audio.name = "EngineAudio"
+		_engine_audio.stream = AudioSystem.create_engine_stream()
+		_engine_audio.volume_db = -13.0
+		_engine_audio.max_distance = 55.0
+		_engine_audio.position = Vector3(0, 0.65, 0)
+		add_child(_engine_audio)
 
 func _physics_process(delta: float) -> void:
 	_collision_cooldown = maxf(0.0, _collision_cooldown - delta)
 	if not entered or not is_instance_valid(driver):
 		if traffic_mode and patrol_points.size() > 1:
 			_drive_traffic(delta)
+			_update_engine_audio()
+		else:
+			_stop_engine_audio()
 		return
 	var drive := Vector2.ZERO
 	if driver.has_method("get_drive_input"):
@@ -42,6 +54,7 @@ func _physics_process(delta: float) -> void:
 	_process_impact_damage()
 	_rotate_wheels(delta)
 	driver.global_position = global_position + Vector3(0, 1.4, 0)
+	_update_engine_audio()
 
 func _drive_traffic(delta: float) -> void:
 	var target: Vector3 = patrol_points[_traffic_target]
@@ -62,6 +75,17 @@ func _drive_traffic(delta: float) -> void:
 	move_and_slide()
 	_process_impact_damage()
 	_rotate_wheels(delta)
+	_update_engine_audio()
+
+func _update_engine_audio() -> void:
+	if _engine_audio and not _engine_audio.playing:
+		_engine_audio.play()
+	if _engine_audio:
+		_engine_audio.pitch_scale = clampf(0.82 + absf(speed) * 0.018, 0.82, 1.38)
+
+func _stop_engine_audio() -> void:
+	if _engine_audio and _engine_audio.playing:
+		_engine_audio.stop()
 
 func _rotate_wheels(delta: float) -> void:
 	for wheel in _wheel_nodes:
@@ -78,6 +102,8 @@ func _process_impact_damage() -> void:
 		return
 	var damage := clampf((impact_speed - 4.0) * 1.15, 1.0, 24.0)
 	durability = maxf(0.0, durability - damage)
+	if has_node("/root/AudioSystem"):
+		AudioSystem.play_impact(global_position, clampf(impact_speed / 18.0, 0.35, 1.8))
 	_collision_cooldown = 0.65
 	if durability < 65.0 and _paint_material:
 		_paint_material.albedo_color = Color(0.34, 0.19, 0.13)
@@ -107,6 +133,8 @@ func interact(actor: Node3D) -> String:
 	if driver == null:
 		if traffic_mode and has_node("/root/WantedSystem"):
 			WantedSystem.report_incident(22.0, "Угон автомобиля")
+			if has_node("/root/AudioSystem"):
+				AudioSystem.play_alert()
 		driver = actor
 		entered = true
 		if actor.has_method("enter_vehicle"):
