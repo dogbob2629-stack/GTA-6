@@ -2,13 +2,19 @@ extends Node3D
 
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const HUD_SCRIPT = preload("res://scripts/mobile_hud.gd")
+const CAR_SCRIPT = preload("res://scripts/vehicle.gd")
+const DISCOVERY_SCRIPT = preload("res://scripts/discovery.gd")
 
 var player: CharacterBody3D
+var hud: CanvasLayer
 
 func _ready() -> void:
 	_build_environment()
 	_build_island()
+	_build_roads()
 	_build_city()
+	_build_landmarks()
+	_build_vehicle()
 	_build_player()
 	_build_hud()
 
@@ -18,113 +24,148 @@ func _build_environment() -> void:
 	env.background_mode = Environment.BG_SKY
 	env.sky = Sky.new()
 	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color(0.10, 0.30, 0.55)
-	sky_mat.sky_horizon_color = Color(0.65, 0.82, 0.91)
-	sky_mat.ground_bottom_color = Color(0.10, 0.13, 0.16)
-	sky_mat.ground_horizon_color = Color(0.48, 0.58, 0.62)
+	sky_mat.sky_top_color = Color(0.035, 0.12, 0.27)
+	sky_mat.sky_horizon_color = Color(0.88, 0.55, 0.39)
+	sky_mat.ground_bottom_color = Color(0.035, 0.075, 0.10)
+	sky_mat.ground_horizon_color = Color(0.30, 0.43, 0.46)
 	env.sky.sky_material = sky_mat
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.72, 0.80, 0.92)
-	env.ambient_light_energy = 0.8
+	env.ambient_light_color = Color(0.72, 0.78, 0.88)
+	env.ambient_light_energy = 0.72
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = 1.08
+	env.ssao_enabled = true
+	env.ssil_enabled = true
 	world_env.environment = env
 	add_child(world_env)
-
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-48, -32, 0)
-	sun.light_energy = 1.15
+	sun.rotation_degrees = Vector3(-38, -28, 0)
+	sun.light_energy = 1.25
 	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 90.0
 	add_child(sun)
 
 func _build_island() -> void:
-	_add_box("Island ground", Vector3(0, -1.0, 0), Vector3(180, 2, 180), Color(0.77, 0.68, 0.48))
-	_add_box("Ocean", Vector3(0, -2.35, 0), Vector3(600, 1, 600), Color(0.08, 0.34, 0.52))
-	_add_box("Beach north", Vector3(0, -0.02, -62), Vector3(170, 0.25, 16), Color(0.91, 0.79, 0.58))
-	_add_box("Beach east", Vector3(70, -0.02, 0), Vector3(16, 0.25, 150), Color(0.91, 0.79, 0.58))
-	_add_box("Main avenue", Vector3(0, 0.04, 8), Vector3(14, 0.18, 150), Color(0.13, 0.14, 0.15))
-	_add_box("Cross avenue", Vector3(0, 0.05, -20), Vector3(145, 0.18, 12), Color(0.13, 0.14, 0.15))
-	for i in range(12):
-		var lane := MeshInstance3D.new()
-		var mesh := BoxMesh.new()
-		mesh.size = Vector3(0.22, 0.03, 5.0)
-		lane.mesh = mesh
-		lane.position = Vector3(0, 0.16, -58 + i * 12)
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Color(0.95, 0.83, 0.43)
-		lane.material_override = mat
-		add_child(lane)
+	_add_box("Island", Vector3(0, -1.2, 0), Vector3(230, 2.4, 230), Color(0.28, 0.39, 0.28))
+	_add_box("Ocean", Vector3(0, -2.65, 0), Vector3(800, 1, 800), Color(0.035, 0.20, 0.31))
+	_add_box("North beach", Vector3(0, -0.02, -103), Vector3(220, 0.22, 18), Color(0.82, 0.72, 0.54))
+	_add_box("East beach", Vector3(103, -0.02, 0), Vector3(18, 0.22, 200), Color(0.82, 0.72, 0.54))
+	_add_box("South beach", Vector3(0, -0.02, 103), Vector3(220, 0.22, 18), Color(0.82, 0.72, 0.54))
+	_add_box("West beach", Vector3(-103, -0.02, 0), Vector3(18, 0.22, 200), Color(0.82, 0.72, 0.54))
+
+func _build_roads() -> void:
+	_add_box("Ocean Drive", Vector3(0, 0.02, 12), Vector3(15, 0.16, 190), Color(0.075, 0.085, 0.095))
+	_add_box("Downtown Boulevard", Vector3(0, 0.03, -24), Vector3(190, 0.16, 13), Color(0.075, 0.085, 0.095))
+	_add_box("Harbor Road", Vector3(-58, 0.03, 30), Vector3(13, 0.16, 145), Color(0.075, 0.085, 0.095))
+	for z in range(-76, 100, 12):
+		_add_box("Road marking", Vector3(0, 0.12, z), Vector3(0.20, 0.025, 4.0), Color(0.95, 0.82, 0.47), false)
+	for x in range(-88, 100, 12):
+		_add_box("Road marking", Vector3(x, 0.12, -24), Vector3(4.0, 0.025, 0.20), Color(0.95, 0.82, 0.47), false)
 
 func _build_city() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2629
-	for x in range(-5, 6):
-		for z in range(-5, 6):
+	for x in range(-6, 7):
+		for z in range(-6, 7):
 			if abs(x) < 2 and abs(z) < 2:
 				continue
-			if rng.randf() < 0.18:
+			if rng.randf() < 0.22:
 				continue
-			var h := rng.randf_range(5.0, 20.0)
-			var w := rng.randf_range(5.0, 9.0)
-			var depth := rng.randf_range(5.0, 9.0)
-			var pos := Vector3(x * 13.0 + rng.randf_range(-1.5, 1.5), h * 0.5, z * 13.0 + rng.randf_range(-1.5, 1.5))
-			var color := Color.from_hsv(rng.randf_range(0.48, 0.62), rng.randf_range(0.12, 0.35), rng.randf_range(0.48, 0.85))
-			_add_box("City building", pos, Vector3(w, h, depth), color)
-			if rng.randf() > 0.55:
-				_add_palm(Vector3(pos.x + w * 0.8, 0, pos.z + depth), rng)
+			var h := rng.randf_range(7.0, 29.0)
+			var width := rng.randf_range(6.0, 10.0)
+			var depth := rng.randf_range(6.0, 10.0)
+			var pos := Vector3(x * 14.0, h * 0.5, z * 14.0)
+			var tint := rng.randf_range(-0.035, 0.035)
+			var color := Color(0.55 + tint, 0.59 + tint, 0.61 + tint)
+			_add_box("Building", pos, Vector3(width, h, depth), color)
+			if rng.randf() > 0.48:
+				_add_palm(Vector3(pos.x + width * 0.8, 0, pos.z + depth * 0.7), rng)
+	for i in range(8):
+		_add_box("Low coastal house", Vector3(-82 + i * 22, 3.2, 72), Vector3(13, 6.4, 10), Color(0.78, 0.63, 0.48))
 
-func _add_palm(pos: Vector3, rng: RandomNumberGenerator) -> void:
-	var trunk := MeshInstance3D.new()
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = 0.16
-	cyl.bottom_radius = 0.28
-	cyl.height = 5.0
-	trunk.mesh = cyl
-	trunk.position = pos + Vector3(0, 2.5, 0)
-	var bark := StandardMaterial3D.new()
-	bark.albedo_color = Color(0.40, 0.25, 0.13)
-	trunk.material_override = bark
-	add_child(trunk)
-	for i in range(6):
-		var leaf := MeshInstance3D.new()
-		var blade := BoxMesh.new()
-		blade.size = Vector3(0.45, 0.12, 3.2)
-		leaf.mesh = blade
-		leaf.position = pos + Vector3(0, 4.9, 0)
-		leaf.rotation = Vector3(-0.25, i * TAU / 6.0, 0.35)
-		var green := StandardMaterial3D.new()
-		green.albedo_color = Color(0.12, rng.randf_range(0.34, 0.48), 0.19)
-		leaf.material_override = green
-		add_child(leaf)
+func _build_landmarks() -> void:
+	_add_discovery("Секрет маяка", "На старом маяке спрятан знак первых исследователей.", Vector3(88, 0, -82))
+	_add_discovery("Затонувшая легенда", "У берега лежит загадка, которую местные обходят стороной.", Vector3(-88, 0, 88))
+	_add_discovery("Неоновая крыша", "Ты нашёл скрытую точку с видом на весь город.", Vector3(46, 0, -46))
+	_add_discovery("Пальмовая поляна", "Редкое место, отмеченное на старой туристической карте.", Vector3(-88, 0, -78))
+	_add_box("Lighthouse", Vector3(88, 10, -82), Vector3(5, 20, 5), Color(0.88, 0.84, 0.72))
+	_add_box("Lighthouse lamp", Vector3(88, 20.5, -82), Vector3(6, 1.5, 6), Color(1.0, 0.78, 0.38), false)
+
+func _add_discovery(title: String, description: String, pos: Vector3) -> void:
+	var item := Area3D.new()
+	item.set_script(DISCOVERY_SCRIPT)
+	item.set("title", title)
+	item.set("description", description)
+	item.position = pos
+	add_child(item)
+
+func _build_vehicle() -> void:
+	var car := CharacterBody3D.new()
+	car.name = "Coastal Coupe"
+	car.set_script(CAR_SCRIPT)
+	car.position = Vector3(7, 0.1, 25)
+	add_child(car)
 
 func _build_player() -> void:
 	player = CharacterBody3D.new()
 	player.name = "Player"
+	player.add_to_group("player")
 	player.set_script(PLAYER_SCRIPT)
-	player.position = Vector3(0, 1.2, 25)
+	player.position = Vector3(0, 1.2, 30)
 	add_child(player)
 
 func _build_hud() -> void:
-	var hud := CanvasLayer.new()
+	hud = CanvasLayer.new()
 	hud.set_script(HUD_SCRIPT)
 	hud.name = "MobileHUD"
 	add_child(hud)
 	hud.set("target_player", player)
 
-func _add_box(label: String, pos: Vector3, size: Vector3, color: Color) -> void:
-	var body := StaticBody3D.new()
-	body.name = label
-	body.position = pos
+func _add_palm(pos: Vector3, rng: RandomNumberGenerator) -> void:
+	var trunk := MeshInstance3D.new()
+	var cylinder := CylinderMesh.new()
+	cylinder.top_radius = 0.14
+	cylinder.bottom_radius = 0.25
+	cylinder.height = 5.2
+	trunk.mesh = cylinder
+	trunk.position = pos + Vector3(0, 2.6, 0)
+	var bark := StandardMaterial3D.new()
+	bark.albedo_color = Color(0.34, 0.20, 0.11)
+	trunk.material_override = bark
+	add_child(trunk)
+	for i in range(7):
+		var leaf := MeshInstance3D.new()
+		var blade := BoxMesh.new()
+		blade.size = Vector3(0.42, 0.10, 3.8)
+		leaf.mesh = blade
+		leaf.position = pos + Vector3(0, 5.0, 0)
+		leaf.rotation = Vector3(-0.24, i * TAU / 7.0, 0.32)
+		var green := StandardMaterial3D.new()
+		green.albedo_color = Color(0.08, rng.randf_range(0.28, 0.40), 0.14)
+		leaf.material_override = green
+		add_child(leaf)
+
+func _add_box(label: String, pos: Vector3, size: Vector3, color: Color, solid: bool = true) -> void:
+	var parent: Node3D
+	if solid:
+		parent = StaticBody3D.new()
+	else:
+		parent = Node3D.new()
+	parent.name = label
+	parent.position = pos
 	var mesh_instance := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
 	mesh.size = size
 	mesh_instance.mesh = mesh
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
+	material.roughness = 0.82
 	mesh_instance.material_override = material
-	body.add_child(mesh_instance)
-	var collision := CollisionShape3D.new()
-	var shape := BoxShape3D.new()
-	shape.size = size
-	collision.shape = shape
-	body.add_child(collision)
-	add_child(body)
+	parent.add_child(mesh_instance)
+	if solid:
+		var collision := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = size
+		collision.shape = shape
+		parent.add_child(collision)
+	add_child(parent)
