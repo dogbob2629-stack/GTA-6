@@ -15,6 +15,7 @@ var visual: Node3D
 var current_vehicle: Node3D
 var status_message := "VICE COAST • Добро пожаловать"
 var message_time := 0.0
+var _footstep_timer := 0.0
 
 func _ready() -> void:
 	add_to_group("player")
@@ -45,6 +46,13 @@ func _physics_process(delta: float) -> void:
 		velocity.y = -0.2
 	if direction.length() > 0.1 and visual:
 		visual.rotation.y = lerp_angle(visual.rotation.y, atan2(-direction.x, -direction.z), delta * 10.0)
+		if is_on_floor():
+			_footstep_timer -= delta
+			if _footstep_timer <= 0.0 and has_node("/root/AudioSystem"):
+				AudioSystem.play_footstep()
+				_footstep_timer = 0.42 if speed == sprint_speed else 0.58
+	else:
+		_footstep_timer = 0.0
 	move_and_slide()
 
 func _make_character() -> void:
@@ -108,6 +116,8 @@ func interact_nearby() -> void:
 	if current_vehicle != null:
 		status_message = current_vehicle.interact(self)
 		message_time = 4.0
+		if has_node("/root/AudioSystem"):
+			AudioSystem.play_ui()
 		return
 	var nearest: Node3D = null
 	var nearest_distance := 4.5
@@ -121,6 +131,8 @@ func interact_nearby() -> void:
 				nearest_distance = distance
 	if nearest and nearest.has_method("interact"):
 		status_message = nearest.interact(self)
+		if has_node("/root/AudioSystem"):
+			AudioSystem.play_ui()
 	else:
 		status_message = "Подойди ближе к человеку или машине, чтобы взаимодействовать."
 	message_time = 4.0
