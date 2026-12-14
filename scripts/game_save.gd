@@ -17,30 +17,19 @@ func load_settings() -> void:
 	if file.load(SETTINGS_PATH) == OK:
 		settings = file.get_value("settings", "values", {})
 	else:
-		settings = {
-			"graphics_mode": "standard",
-			"language": "ru",
-			"music_volume": 0.8,
-			"ambience_volume": 0.65,
-			"master_volume": 0.9,
-			"effects_volume": 1.0,
-			"ui_volume": 1.0,
-			"camera_sensitivity": 1.0,
-			"tutorial_hints": true
-		}
-		settings.merge({
-			"graphics_mode": "standard",
-			"language": "ru",
-			"music_volume": 0.8,
-			"ambience_volume": 0.65,
-			"master_volume": 0.9,
-			"effects_volume": 1.0,
-			"ui_volume": 1.0,
-			"camera_sensitivity": 1.0,
-			"tutorial_hints": true
-		}, false)
-		save_settings()
-
+		settings = {}
+	settings.merge({
+		"graphics_mode": "standard",
+		"language": "ru",
+		"music_volume": 0.8,
+		"ambience_volume": 0.65,
+		"master_volume": 0.9,
+		"effects_volume": 1.0,
+		"ui_volume": 1.0,
+		"camera_sensitivity": 1.0,
+		"tutorial_hints": true
+	}, false)
+	save_settings()
 func save_settings() -> bool:
 	var file := ConfigFile.new()
 	file.set_value("settings", "values", settings)
