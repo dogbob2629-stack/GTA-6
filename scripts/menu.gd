@@ -181,6 +181,8 @@ func _add_slider(caption: String, key: String, minimum: float = 0.0, maximum: fl
 	slider.value_changed.connect(func(value: float):
 		GameSave.settings[key] = value
 		GameSave.save_settings()
+		if has_node("/root/AudioSystem"):
+			AudioSystem.apply_settings()
 	)
 	root_box.add_child(slider)
 
