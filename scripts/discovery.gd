@@ -1,0 +1,43 @@
+extends Area3D
+
+@export var title := "Секрет"
+@export_multiline var description := "Ты нашёл скрытое место."
+var found := false
+var visual: MeshInstance3D
+
+func _ready() -> void:
+	monitoring = true
+	monitorable = true
+	var collision := CollisionShape3D.new()
+	var sphere := SphereShape3D.new()
+	sphere.radius = 2.4
+	collision.shape = sphere
+	add_child(collision)
+	visual = MeshInstance3D.new()
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.65
+	mesh.height = 1.3
+	visual.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(1.0, 0.72, 0.2)
+	material.emission_enabled = true
+	material.emission = Color(1.0, 0.38, 0.08)
+	material.emission_energy_multiplier = 1.8
+	visual.material_override = material
+	visual.position.y = 1.0
+	add_child(visual)
+	body_entered.connect(_on_body_entered)
+
+func _process(delta: float) -> void:
+	if visual and not found:
+		visual.rotate_y(delta * 1.1)
+
+func _on_body_entered(body: Node3D) -> void:
+	if found or not body.is_in_group("player"):
+		return
+	found = true
+	if body.has_method("notify_discovery"):
+		body.notify_discovery(title, description)
+	if visual:
+		visual.visible = false
+	monitoring = false
