@@ -68,3 +68,23 @@ Vice Coast is an original open-world action-adventure for iPhone, inspired by th
 
 ## Definition of done
 A feature is not marked complete merely because it appears in this catalogue. It must be implemented, tested, integrated into the running scene, and checked on the target device where practical. The current repository is an early blockout, not a finished realistic game.
+
+
+## Graphics modes — required product feature
+The game must expose exactly two player-selectable graphics profiles. This is the one intentional quality-of-life addition beyond the familiar open-world feature set.
+
+### Standard
+- Balanced visual preset intended for smoother everyday play.
+- Moderate shadow distance, texture filtering, effects density, reflection quality, and world detail distances.
+- Preserve the same world, missions, physics, and gameplay systems as Realistic mode.
+
+### Realistic — maximum fidelity
+- Unrestricted maximum-quality preset: highest available texture detail and filtering, maximum practical shadow quality and distance, highest environment and object detail distances, best supported reflections/water, weather and surface effects, highest supported anti-aliasing and post-processing.
+- Do not silently downgrade this profile based on device performance. Show a clear warning that frame rate, heat, battery use, and stability may be affected; let the player choose it anyway.
+- Use scalable engine settings and feature checks so unsupported effects are not falsely claimed or enabled blindly.
+
+### Profile behavior
+- A visible graphics selector in Settings with a clear Standard / Realistic choice.
+- Persist the selected profile between sessions.
+- Switching profiles changes rendering quality only; it must not alter save data, missions, world content, controls, or gameplay simulation.
+- Both profiles must be tested separately. The Realistic profile is explicitly a maximum-fidelity mode, not a promise of stable frame rate on every device.
