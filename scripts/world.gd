@@ -20,9 +20,6 @@ func _ready() -> void:
 	_build_missions()
 	_restore_saved_state()
 	_build_hud()
-	return
-	# Legacy initialization below is intentionally unreachable.
-	_build_vehicle()
 
 func _build_environment() -> void:
 	var world_env := WorldEnvironment.new()
