@@ -39,12 +39,14 @@ func _build_shell() -> void:
 	root_box.add_theme_constant_override("separation", 12)
 	center.add_child(root_box)
 	var title := Label.new()
+	title.name = "BrandTitle"
 	title.text = "VICE COAST"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 42)
 	title.add_theme_color_override("font_color", Color(0.96, 0.76, 0.43))
 	root_box.add_child(title)
 	var subtitle := Label.new()
+	subtitle.name = "BrandSubtitle"
 	subtitle.text = "ТВОЙ ГОРОД • ТВОЯ ИСТОРИЯ"
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	subtitle.add_theme_font_size_override("font_size", 13)
@@ -200,9 +202,6 @@ func _show_message(message: String) -> void:
 func _clear_menu() -> void:
 	message_label.text = ""
 	for child in root_box.get_children():
-		if child.name != "VICE COAST" and child.name != "ТВОЙ ГОРОД • ТВОЯ ИСТОРИЯ":
-			child.queue_free()
-	# Rebuild the stable heading after clearing dynamic controls.
-	for child in root_box.get_children():
-		if child is Label and child.text in ["VICE COAST", "ТВОЙ ГОРОД • ТВОЯ ИСТОРИЯ"]:
+		if child == message_label or child.name == "BrandTitle" or child.name == "BrandSubtitle":
 			continue
+		child.queue_free()
