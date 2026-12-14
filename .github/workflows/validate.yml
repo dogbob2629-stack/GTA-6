@@ -20,3 +20,5 @@ jobs:
           use-dotnet: false
       - name: Import and parse project
         run: godot --headless --editor --path . --quit
+      - name: Launch main scene headlessly
+        run: godot --headless --path . --quit-after 120
