@@ -1,0 +1,78 @@
+extends Area3D
+## A small, persistent world objective. Touching the marker completes it once.
+
+@export var mission_id := "intro_city"
+@export var next_mission_id := ""
+@export var title := "Первая прогулка"
+@export_multiline var description := "Доберись до отмеченного места."
+@export var reward := 250
+
+var completed := false
+var marker: MeshInstance3D
+
+func _ready() -> void:
+	add_to_group("mission_points")
+	monitoring = true
+	body_entered.connect(_on_body_entered)
+	_build_marker()
+	_refresh_state()
+
+func _build_marker() -> void:
+	marker = MeshInstance3D.new()
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = 1.15
+	mesh.bottom_radius = 1.15
+	mesh.height = 0.16
+	marker.mesh = mesh
+	marker.position.y = 0.18
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.10, 0.78, 0.92, 0.78)
+	material.emission_enabled = true
+	material.emission = Color(0.04, 0.42, 0.62)
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	marker.material_override = material
+	add_child(marker)
+	var collision := CollisionShape3D.new()
+	var shape := SphereShape3D.new()
+	shape.radius = 4.0
+	collision.shape = shape
+	add_child(collision)
+
+func _refresh_state() -> void:
+	var state: Dictionary = GameSave.load_game_state()
+	var missions: Dictionary = state.get("mission_states", {})
+	completed = str(missions.get(mission_id, "")) == "completed"
+	visible = not completed
+	set_deferred("monitoring", not completed)
+
+func _on_body_entered(body: Node3D) -> void:
+	if completed or not body.is_in_group("player"):
+		return
+	var state: Dictionary = GameSave.load_game_state()
+	if state.is_empty():
+		return
+	var missions: Dictionary = state.get("mission_states", {})
+	if str(missions.get(mission_id, "")) == "completed":
+		completed = true
+		queue_free()
+		return
+	if str(missions.get(mission_id, "")) != "active":
+		return
+	missions[mission_id] = "completed"
+	state["mission_states"] = missions
+	state["money"] = int(state.get("money", 0)) + reward
+	state["active_mission"] = next_mission_id
+	if not next_mission_id.is_empty() and str(missions.get(next_mission_id, "")) != "completed":
+		missions[next_mission_id] = "active"
+		state["mission_states"] = missions
+	if GameSave.save_game_state(state):
+		completed = true
+		if is_instance_valid(body) and body.has_method("notify_discovery"):
+			body.notify_discovery("ЗАДАНИЕ ВЫПОЛНЕНО: " + title, description + " Награда: $" + str(reward))
+			body.set("status_message", "ЗАДАНИЕ ВЫПОЛНЕНО: " + title + "  +$" + str(reward))
+			body.set("message_time", 7.0)
+		visible = false
+		set_deferred("monitoring", false)
+	else:
+		if body.has_method("notify_discovery"):
+			body.notify_discovery("Ошибка сохранения", "Задание не засчитано: не удалось записать прогресс.")
