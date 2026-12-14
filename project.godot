@@ -1,12 +1,13 @@
 ; Engine configuration file.
-; Vice Coast — original mobile open-world prototype.
+; Vice Coast — original mobile open-world game.
 config_version=5
 
 [application]
-config/name="Vice Coast"\nconfig/icon="res://assets/app_icon.svg"
+config/name="Vice Coast"
+config/icon="res://assets/app_icon.svg"
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.3", "GL Compatibility")
-config/description="Original open-world coastal city game for mobile."
+config/description="Original open-world coastal city action-adventure for mobile."
 
 [display]
 window/size/viewport_width=1280
