@@ -83,6 +83,10 @@ func _process_impact_damage() -> void:
 		_paint_material.albedo_color = Color(0.34, 0.19, 0.13)
 	if durability < 30.0:
 		max_speed = minf(max_speed, 12.0)
+	if entered and is_instance_valid(driver):
+		var other := collision.get_collider()
+		if other is Node and other.is_in_group("vehicles") and has_node("/root/WantedSystem"):
+			WantedSystem.report_incident(clampf(impact_speed * 1.4, 12.0, 38.0), "ДТП с другим автомобилем")
 	if is_instance_valid(driver) and driver.has_method("show_vehicle_damage"):
 		driver.show_vehicle_damage(int(round(damage)), int(round(durability)))
 
@@ -101,6 +105,8 @@ func interact(actor: Node3D) -> String:
 		driver = null
 		return "Ты вышел из машины."
 	if driver == null:
+		if traffic_mode and has_node("/root/WantedSystem"):
+			WantedSystem.report_incident(22.0, "Угон автомобиля")
 		driver = actor
 		entered = true
 		if actor.has_method("enter_vehicle"):
