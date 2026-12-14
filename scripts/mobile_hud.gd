@@ -8,6 +8,7 @@ var knob: ColorRect
 var action_button: Button
 var info_label: Label
 var hint_label: Label
+var camera_pad: Control
 
 func _ready() -> void:
 	_build_ui()
@@ -37,6 +38,11 @@ func _build_ui() -> void:
 	hint_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.8))
 	hint_label.position = Vector2(24, 48)
 	root.add_child(hint_label)
+	camera_pad = Control.new()
+	camera_pad.name = "CameraLookArea"
+	camera_pad.mouse_filter = Control.MOUSE_FILTER_STOP
+	camera_pad.gui_input.connect(_on_camera_input)
+	root.add_child(camera_pad)
 	joystick = Control.new()
 	joystick.custom_minimum_size = Vector2(150, 150)
 	joystick.gui_input.connect(_on_joystick_input)
@@ -65,6 +71,8 @@ func _layout_ui() -> void:
 	if not is_node_ready():
 		return
 	var size := get_viewport().get_visible_rect().size
+	camera_pad.position = Vector2(size.x * 0.48, 0)
+	camera_pad.size = Vector2(size.x * 0.52, size.y)
 	joystick.position = Vector2(28, size.y - 178)
 	action_button.position = Vector2(size.x - 158, size.y - 112)
 
@@ -85,6 +93,13 @@ func _on_joystick_input(event: InputEvent) -> void:
 func _update_player_input() -> void:
 	if target_player and target_player.has_method("set_mobile_direction"):
 		target_player.set_mobile_direction(stick_vector)
+
+func _on_camera_input(event: InputEvent) -> void:
+	if event is InputEventScreenDrag and target_player and target_player.has_method("add_camera_drag"):
+		target_player.add_camera_drag(event.relative)
+	elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+		if target_player and target_player.has_method("add_camera_drag"):
+			target_player.add_camera_drag(event.relative)
 
 func _on_action_pressed() -> void:
 	if target_player and target_player.has_method("interact_nearby"):
