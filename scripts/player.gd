@@ -153,6 +153,10 @@ func set_vehicle_camera(_position: Vector3) -> void:
 	if camera_pivot:
 		camera_pivot.global_position = _position
 
+func show_vehicle_damage(amount: int, remaining: int) -> void:
+	status_message = "ПОВРЕЖДЕНИЕ: -%d • Состояние машины: %d%%" % [amount, remaining]
+	message_time = 3.0
+
 func notify_discovery(title: String, description: String) -> void:
 	status_message = "ПАСХАЛКА: " + title + " — " + description
 	message_time = 8.0
