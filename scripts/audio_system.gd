@@ -27,10 +27,12 @@ func apply_settings() -> void:
 		return
 	var values: Dictionary = GameSave.settings
 	var master := clampf(float(values.get("master_volume", 0.9)), 0.0, 1.0)
+	var music := clampf(float(values.get("music_volume", 0.8)), 0.0, 1.0)
 	var ambience := clampf(float(values.get("ambience_volume", 0.65)), 0.0, 1.0)
 	var effects := clampf(float(values.get("effects_volume", 1.0)), 0.0, 1.0)
 	var ui := clampf(float(values.get("ui_volume", 1.0)), 0.0, 1.0)
 	AudioServer.set_bus_volume_linear(AudioServer.get_bus_index("Master"), master)
+	AudioServer.set_bus_volume_linear(AudioServer.get_bus_index("Music"), music)
 	AudioServer.set_bus_volume_linear(AudioServer.get_bus_index("Ambience"), ambience)
 	AudioServer.set_bus_volume_linear(AudioServer.get_bus_index("SFX"), effects)
 	AudioServer.set_bus_volume_linear(AudioServer.get_bus_index("UI"), ui)
