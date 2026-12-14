@@ -13,6 +13,8 @@ var hud: CanvasLayer
 func _ready() -> void:
 	_build_environment()
 	_build_island()
+	if has_node("/root/AudioSystem"):
+		AudioSystem.start_ambience(self)
 	_build_roads()
 	_build_city()
 	_build_pedestrians()
