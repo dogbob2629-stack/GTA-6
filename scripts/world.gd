@@ -87,11 +87,42 @@ func _build_city() -> void:
 			var tint := rng.randf_range(-0.035, 0.035)
 			var color := Color(0.55 + tint, 0.59 + tint, 0.61 + tint)
 			_add_box("Building", pos, Vector3(width, h, depth), color)
+			_add_building_windows(pos, width, h, depth)
 			if rng.randf() > 0.48:
 				_add_palm(Vector3(pos.x + width * 0.8, 0, pos.z + depth * 0.7), rng)
 	for i in range(8):
 		_add_box("Low coastal house", Vector3(-82 + i * 22, 3.2, 72), Vector3(13, 6.4, 10), Color(0.78, 0.63, 0.48))
 
+
+
+func _add_building_windows(pos: Vector3, width: float, height: float, depth: float) -> void:
+	var columns := maxi(2, int(floor(width / 2.2)))
+	var floors := maxi(2, int(floor(height / 3.2)))
+	var window_mesh := QuadMesh.new()
+	window_mesh.size = Vector2(0.92, 1.18)
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = Color(0.055, 0.16, 0.22, 1.0)
+	glass.metallic = 0.28
+	glass.roughness = 0.2
+	glass.emission_enabled = true
+	glass.emission = Color(0.018, 0.055, 0.075)
+	var windows := MultiMesh.new()
+	windows.transform_format = MultiMesh.TRANSFORM_3D
+	windows.mesh = window_mesh
+	windows.instance_count = columns * floors
+	var index := 0
+	for floor_index in range(floors):
+		for column_index in range(columns):
+			var x := (float(column_index) - float(columns - 1) * 0.5) * (width / float(columns))
+			var y := 1.8 + float(floor_index) * 2.7
+			windows.set_instance_transform(index, Transform3D(Basis.IDENTITY, Vector3(x, y, 0)))
+			index += 1
+	var facade := MultiMeshInstance3D.new()
+	facade.name = "FacadeWindows"
+	facade.multimesh = windows
+	facade.material_override = glass
+	facade.position = Vector3(pos.x, 0, pos.z + depth * 0.5 + 0.035)
+	add_child(facade)
 
 func _build_missions() -> void:
 	_add_mission("intro_city", "Первое знакомство", "Доберись до центра города и осмотрись.", Vector3(0, 0, -2), 250, "marina_visit")
