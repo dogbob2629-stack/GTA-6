@@ -88,3 +88,7 @@ The game must expose exactly two player-selectable graphics profiles. This is th
 - Persist the selected profile between sessions.
 - Switching profiles changes rendering quality only; it must not alter save data, missions, world content, controls, or gameplay simulation.
 - Both profiles must be tested separately. The Realistic profile is explicitly a maximum-fidelity mode, not a promise of stable frame rate on every device.
+
+
+## Detailed implementation specification
+See [GAME_SYSTEMS.md](GAME_SYSTEMS.md) for the full feature catalogue and implementation requirements, including first-launch onboarding, subsequent-launch behavior, persistent local profiles, save slots, autosave, settings persistence, world simulation, missions, economy, secrets, accessibility, and test cases. The document explicitly distinguishes implemented blockout features from planned systems.
