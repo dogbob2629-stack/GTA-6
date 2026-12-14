@@ -149,8 +149,11 @@ func _show_settings() -> void:
 	root_box.add_child(graphics)
 	_add_toggle("Субтитры", "subtitles")
 	_add_toggle("Подсказки обучения", "tutorial_hints")
+	_add_slider("Общая громкость", "master_volume")
+	_add_slider("Громкость окружения", "ambience_volume")
 	_add_slider("Громкость музыки", "music_volume")
 	_add_slider("Громкость эффектов", "effects_volume")
+	_add_slider("Громкость интерфейса", "ui_volume")
 	_add_slider("Чувствительность камеры", "camera_sensitivity", 0.3, 2.0)
 	_add_button("НАЗАД", _show_main_actions)
 
@@ -161,6 +164,8 @@ func _add_toggle(caption: String, key: String) -> void:
 	toggle.toggled.connect(func(value: bool):
 		GameSave.settings[key] = value
 		GameSave.save_settings()
+		if has_node("/root/AudioSystem"):
+			AudioSystem.apply_settings()
 	)
 	root_box.add_child(toggle)
 
