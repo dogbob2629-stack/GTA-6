@@ -16,6 +16,7 @@ func _ready() -> void:
 	_build_landmarks()
 	_build_vehicle()
 	_build_player()
+	_restore_saved_state()
 	_build_hud()
 
 func _build_environment() -> void:
@@ -176,3 +177,27 @@ func _add_box(label: String, pos: Vector3, size: Vector3, color: Color, solid: b
 		collision.shape = shape
 		parent.add_child(collision)
 	add_child(parent)
+
+
+func _restore_saved_state() -> void:
+	if not has_node("/root/GameSave"):
+		return
+	var state: Dictionary = GameSave.load_game_state()
+	if state.is_empty() or player == null:
+		return
+	var saved_position: Variant = state.get("player_position", player.global_position)
+	if saved_position is Vector3:
+		player.global_position = saved_position
+
+func _save_current_state() -> void:
+	if not has_node("/root/GameSave") or player == null or not GameSave.has_continue_game():
+		return
+	var state: Dictionary = GameSave.load_game_state()
+	if state.is_empty():
+		return
+	state["player_position"] = player.global_position
+	GameSave.save_game_state(state)
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
+		_save_current_state()
