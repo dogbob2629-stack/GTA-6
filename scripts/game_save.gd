@@ -1,6 +1,5 @@
 extends Node
 ## Persistent local profile, settings and versioned save slots.
-## Temporary resource cache must never contain the only copy of player progress.
 
 const SETTINGS_PATH := "user://vice_coast_settings.cfg"
 const PROFILE_PATH := "user://vice_coast_profile.cfg"
@@ -75,7 +74,9 @@ func create_new_game(slot_id: String = "") -> bool:
 			if not slot_exists(candidate):
 				slot_id = candidate
 				break
-	if slot_id.is_empty():
+	if slot_id.is_empty() or slot_exists(slot_id):
+		return false
+	if not slot_id in ["slot_1", "slot_2", "slot_3"]:
 		return false
 	DirAccess.make_dir_recursive(SAVE_DIR)
 	var file := ConfigFile.new()
@@ -83,11 +84,13 @@ func create_new_game(slot_id: String = "") -> bool:
 	file.set_value("meta", "created_unix", int(Time.get_unix_time_from_system()))
 	file.set_value("game", "state", {
 		"money": 0,
-		"mission_states": {},
+		"mission_states": {"intro_city": "active"},
+		"active_mission": "intro_city",
 		"discoveries": {},
 		"owned_vehicles": [],
 		"inventory": [],
-		"world_flags": {}
+		"world_flags": {},
+		"player_position": Vector3(0, 1.2, 30)
 	})
 	if file.save(_slot_path(slot_id)) != OK:
 		return false
@@ -103,7 +106,10 @@ func load_game_state(slot_id: String = "") -> Dictionary:
 		return {}
 	var file := ConfigFile.new()
 	if file.load(_slot_path(selected_slot)) != OK:
-		return {}
+		var backup := ConfigFile.new()
+		if backup.load(_slot_path(selected_slot) + ".bak") != OK:
+			return {}
+		file = backup
 	var version := int(file.get_value("meta", "version", 0))
 	if version != SAVE_VERSION:
 		return {}
@@ -113,7 +119,7 @@ func load_game_state(slot_id: String = "") -> Dictionary:
 
 func save_game_state(state: Dictionary, slot_id: String = "") -> bool:
 	var selected_slot := slot_id if not slot_id.is_empty() else get_last_slot()
-	if selected_slot.is_empty():
+	if selected_slot.is_empty() or not selected_slot in ["slot_1", "slot_2", "slot_3"]:
 		return false
 	DirAccess.make_dir_recursive(SAVE_DIR)
 	var path := _slot_path(selected_slot)
@@ -136,3 +142,12 @@ func save_game_state(state: Dictionary, slot_id: String = "") -> bool:
 func has_continue_game() -> bool:
 	var slot_id := get_last_slot()
 	return not slot_id.is_empty() and slot_exists(slot_id)
+
+func select_slot(slot_id: String) -> bool:
+	if not slot_id in ["slot_1", "slot_2", "slot_3"] or not slot_exists(slot_id):
+		return false
+	var state := load_game_state(slot_id)
+	if state.is_empty():
+		return false
+	profile["last_slot"] = slot_id
+	return save_profile()
