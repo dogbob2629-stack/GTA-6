@@ -51,6 +51,7 @@ func _build_ui() -> void:
 	if has_node("/root/WantedSystem"):
 		WantedSystem.wanted_level_changed.connect(_on_wanted_level_changed)
 		WantedSystem.wanted_message_changed.connect(_on_wanted_message_changed)
+		_on_wanted_level_changed(WantedSystem.wanted_level)
 	hint_label = Label.new()
 	hint_label.text = "Найди машину и исследуй секретные места"
 	hint_label.add_theme_font_size_override("font_size", 13)
