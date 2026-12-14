@@ -6,7 +6,7 @@ config_version=5
 config/name="Vice Coast"
 config/icon="res://assets/app_icon.svg"
 run/main_scene="res://scenes/main.tscn"
-config/features=PackedStringArray("4.3", "GL Compatibility")
+config/features=PackedStringArray("4.3")
 config/description="Original open-world coastal city action-adventure for mobile."
 
 [display]
