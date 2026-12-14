@@ -34,15 +34,21 @@ func _build_environment() -> void:
 	env.ambient_light_energy = 0.72
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_exposure = 1.08
-	env.ssao_enabled = true
-	env.ssil_enabled = true
+	env.glow_enabled = true
+	env.glow_intensity = 0.32
+	env.glow_bloom = 0.06
+	env.adjustment_enabled = true
+	env.adjustment_contrast = 1.08
+	env.adjustment_saturation = 1.12
 	world_env.environment = env
 	add_child(world_env)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-38, -28, 0)
 	sun.light_energy = 1.25
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 90.0
+	sun.directional_shadow_max_distance = 110.0
+	sun.shadow_bias = 0.035
+	sun.shadow_normal_bias = 1.2
 	add_child(sun)
 
 func _build_island() -> void:
