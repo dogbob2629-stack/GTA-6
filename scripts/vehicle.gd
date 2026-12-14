@@ -11,12 +11,17 @@ var _traffic_target := 1
 var driver: Node3D
 var speed := 0.0
 var entered := false
+@export var durability := 100.0
+var _collision_cooldown := 0.0
+var _paint_material: StandardMaterial3D
+var _wheel_nodes: Array[MeshInstance3D] = []
 
 func _ready() -> void:
 	add_to_group("vehicles")
 	_build_car()
 
 func _physics_process(delta: float) -> void:
+	_collision_cooldown = maxf(0.0, _collision_cooldown - delta)
 	if not entered or not is_instance_valid(driver):
 		if traffic_mode and patrol_points.size() > 1:
 			_drive_traffic(delta)
@@ -34,6 +39,8 @@ func _physics_process(delta: float) -> void:
 	velocity = -global_basis.z * speed
 	velocity.y -= 18.0 * delta
 	move_and_slide()
+	_process_impact_damage()
+	_rotate_wheels(delta)
 	driver.global_position = global_position + Vector3(0, 1.4, 0)
 
 func _drive_traffic(delta: float) -> void:
@@ -53,6 +60,34 @@ func _drive_traffic(delta: float) -> void:
 	velocity = -global_basis.z * speed
 	velocity.y -= 18.0 * delta
 	move_and_slide()
+	_process_impact_damage()
+	_rotate_wheels(delta)
+
+func _rotate_wheels(delta: float) -> void:
+	for wheel in _wheel_nodes:
+		wheel.rotate_object_local(Vector3.RIGHT, speed * delta / 0.38)
+
+func _process_impact_damage() -> void:
+	if _collision_cooldown > 0.0 or get_slide_collision_count() == 0:
+		return
+	var impact_speed := absf(speed)
+	if impact_speed < 5.0:
+		return
+	var damage := clampf((impact_speed - 4.0) * 1.15, 1.0, 24.0)
+	durability = maxf(0.0, durability - damage)
+	_collision_cooldown = 0.65
+	if durability < 65.0 and _paint_material:
+		_paint_material.albedo_color = Color(0.34, 0.19, 0.13)
+	if durability < 30.0:
+		max_speed = minf(max_speed, 12.0)
+	if is_instance_valid(driver) and driver.has_method("show_vehicle_damage"):
+		driver.show_vehicle_damage(int(round(damage)), int(round(durability)))
+
+func repair() -> void:
+	durability = 100.0
+	max_speed = 25.0
+	if _paint_material:
+		_paint_material.albedo_color = Color(0.72, 0.12, 0.09)
 
 func interact(actor: Node3D) -> String:
 	if entered and driver == actor:
@@ -75,11 +110,11 @@ func _build_car() -> void:
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3(2.0, 0.72, 4.2)
 	body.mesh = mesh
-	var paint := StandardMaterial3D.new()
-	paint.albedo_color = Color(0.72, 0.12, 0.09)
-	paint.metallic = 0.55
-	paint.roughness = 0.28
-	body.material_override = paint
+	_paint_material = StandardMaterial3D.new()
+	_paint_material.albedo_color = Color(0.72, 0.12, 0.09)
+	_paint_material.metallic = 0.55
+	_paint_material.roughness = 0.28
+	body.material_override = _paint_material
 	body.position.y = 0.8
 	add_child(body)
 	var cabin := MeshInstance3D.new()
@@ -106,9 +141,37 @@ func _build_car() -> void:
 			rubber.albedo_color = Color(0.025, 0.03, 0.035)
 			wheel.material_override = rubber
 			add_child(wheel)
+			_wheel_nodes.append(wheel)
 	var collision := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(2.0, 1.5, 4.2)
 	collision.shape = shape
 	collision.position.y = 0.8
 	add_child(collision)
+
+	_add_lamp(Vector3(-0.66, 0.91, -2.105), Color(1.0, 0.91, 0.68))
+	_add_lamp(Vector3(0.66, 0.91, -2.105), Color(1.0, 0.91, 0.68))
+	_add_lamp(Vector3(-0.66, 0.91, 2.105), Color(0.8, 0.025, 0.018))
+	_add_lamp(Vector3(0.66, 0.91, 2.105), Color(0.8, 0.025, 0.018))
+	var grille := MeshInstance3D.new()
+	var grille_mesh := BoxMesh.new()
+	grille_mesh.size = Vector3(0.72, 0.18, 0.035)
+	grille.mesh = grille_mesh
+	grille.position = Vector3(0, 0.72, -2.12)
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = Color(0.025, 0.035, 0.04)
+	grille.material_override = dark
+	add_child(grille)
+
+func _add_lamp(pos: Vector3, color: Color) -> void:
+	var lamp := MeshInstance3D.new()
+	var shape := BoxMesh.new()
+	shape.size = Vector3(0.34, 0.16, 0.055)
+	lamp.mesh = shape
+	lamp.position = pos
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.emission_enabled = true
+	material.emission = color * 0.65
+	lamp.material_override = material
+	add_child(lamp)
