@@ -7,6 +7,7 @@ var joystick: Control
 var knob: ColorRect
 var action_button: Button
 var info_label: Label
+var wanted_label: Label
 var hint_label: Label
 var camera_pad: Control
 
@@ -18,6 +19,15 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if target_player and info_label:
 		info_label.text = target_player.status_message
+
+func _on_wanted_level_changed(_level: int) -> void:
+	if wanted_label and has_node("/root/WantedSystem"):
+		wanted_label.text = WantedSystem.get_display_text()
+
+func _on_wanted_message_changed(message: String) -> void:
+	if target_player:
+		target_player.status_message = message
+		target_player.message_time = 4.0
 
 func _build_ui() -> void:
 	var root := Control.new()
@@ -32,6 +42,15 @@ func _build_ui() -> void:
 	info_label.add_theme_constant_override("shadow_offset_x", 2)
 	info_label.add_theme_constant_override("shadow_offset_y", 2)
 	root.add_child(info_label)
+	wanted_label = Label.new()
+	wanted_label.text = "РОЗЫСК  ☆☆☆☆☆"
+	wanted_label.add_theme_font_size_override("font_size", 16)
+	wanted_label.add_theme_color_override("font_color", Color(1.0, 0.82, 0.42, 0.98))
+	wanted_label.position = Vector2(24, 76)
+	root.add_child(wanted_label)
+	if has_node("/root/WantedSystem"):
+		WantedSystem.wanted_level_changed.connect(_on_wanted_level_changed)
+		WantedSystem.wanted_message_changed.connect(_on_wanted_message_changed)
 	hint_label = Label.new()
 	hint_label.text = "Найди машину и исследуй секретные места"
 	hint_label.add_theme_font_size_override("font_size", 13)
