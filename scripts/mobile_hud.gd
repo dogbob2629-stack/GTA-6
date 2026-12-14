@@ -20,9 +20,11 @@ func _process(_delta: float) -> void:
 	if target_player and info_label:
 		info_label.text = target_player.status_message
 
-func _on_wanted_level_changed(_level: int) -> void:
+func _on_wanted_level_changed(level: int) -> void:
 	if wanted_label and has_node("/root/WantedSystem"):
 		wanted_label.text = WantedSystem.get_display_text()
+	if level > 0 and has_node("/root/AudioSystem"):
+		AudioSystem.play_alert()
 
 func _on_wanted_message_changed(message: String) -> void:
 	if target_player:
