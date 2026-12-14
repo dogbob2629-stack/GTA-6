@@ -42,5 +42,20 @@ func clear_wanted() -> void:
 		wanted_level_changed.emit(0)
 	wanted_message_changed.emit("Розыск прекращён")
 
+func get_save_data() -> Dictionary:
+	return {
+		"wanted_level": wanted_level,
+		"heat": heat,
+		"cooldown_time": cooldown_time,
+		"last_reason": last_reason
+	}
+
+func load_save_data(data: Dictionary) -> void:
+	heat = clampf(float(data.get("heat", 0.0)), 0.0, 100.0)
+	cooldown_time = maxf(0.0, float(data.get("cooldown_time", 0.0)))
+	last_reason = str(data.get("last_reason", ""))
+	wanted_level = clampi(int(data.get("wanted_level", ceil(heat / 20.0))), 0, 5)
+	wanted_level_changed.emit(wanted_level)
+
 func get_display_text() -> String:
 	return "РОЗЫСК  " + "★".repeat(wanted_level) + "☆".repeat(5 - wanted_level)
