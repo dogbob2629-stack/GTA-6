@@ -2,137 +2,207 @@ extends Control
 
 const WORLD_SCENE := "res://scenes/main.tscn"
 var root_box: VBoxContainer
+var scroll: ScrollContainer
+var message_label: Label
 
 func _ready() -> void:
-	_build_menu()
-
-func _build_menu() -> void:
-	var background := ColorRect.new()
-	background.color = Color(0.025, 0.045, 0.075, 1.0)
-	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(background)
-
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(center)
-
-	root_box = VBoxContainer.new()
-	root_box.custom_minimum_size = Vector2(560, 0)
-	root_box.add_theme_constant_override("separation", 14)
-	center.add_child(root_box)
-
-	var title := Label.new()
-	title.text = "VICE COAST"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 42)
-	title.add_theme_color_override("font_color", Color(0.92, 0.78, 0.48))
-	root_box.add_child(title)
-
-	var subtitle := Label.new()
-	subtitle.text = "ОТКРЫТЫЙ МИР • ТВОЯ ИСТОРИЯ"
-	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	subtitle.add_theme_font_size_override("font_size", 14)
-	subtitle.add_theme_color_override("font_color", Color(0.72, 0.81, 0.88))
-	root_box.add_child(subtitle)
-
+	_build_shell()
 	if GameSave.is_first_launch() or not GameSave.is_onboarding_completed():
 		_show_first_launch()
 	else:
 		_show_main_actions()
 
+func _build_shell() -> void:
+	var background := ColorRect.new()
+	background.color = Color(0.018, 0.035, 0.065, 1.0)
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(background)
+	var glow := ColorRect.new()
+	glow.color = Color(0.10, 0.20, 0.25, 0.22)
+	glow.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	glow.offset_bottom = 190
+	glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(glow)
+	scroll = ScrollContainer.new()
+	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scroll.offset_left = 22
+	scroll.offset_top = 18
+	scroll.offset_right = -22
+	scroll.offset_bottom = -18
+	add_child(scroll)
+	var center := CenterContainer.new()
+	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(center)
+	root_box = VBoxContainer.new()
+	root_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	root_box.custom_minimum_size = Vector2(0, 0)
+	root_box.add_theme_constant_override("separation", 12)
+	center.add_child(root_box)
+	var title := Label.new()
+	title.text = "VICE COAST"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 42)
+	title.add_theme_color_override("font_color", Color(0.96, 0.76, 0.43))
+	root_box.add_child(title)
+	var subtitle := Label.new()
+	subtitle.text = "ТВОЙ ГОРОД • ТВОЯ ИСТОРИЯ"
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtitle.add_theme_font_size_override("font_size", 13)
+	subtitle.add_theme_color_override("font_color", Color(0.67, 0.80, 0.87))
+	root_box.add_child(subtitle)
+	message_label = Label.new()
+	message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	message_label.add_theme_color_override("font_color", Color(1.0, 0.68, 0.52))
+	root_box.add_child(message_label)
+
 func _show_first_launch() -> void:
+	_clear_menu()
+	_add_section_label("ДОБРО ПОЖАЛОВАТЬ")
 	var intro := Label.new()
-	intro.text = "Добро пожаловать в Vice Coast!\n\nИсследуй город, выполняй задания, находи секреты и сохраняй свой прогресс.\n\nНа телефоне используй левый джойстик для движения и кнопку действия для взаимодействия. Камеру можно будет настроить в параметрах."
+	intro.text = "Vice Coast — самостоятельный открытый мир. Исследуй районы, знакомься с жителями, выполняй задания и открывай секреты. Прогресс хранится отдельно от временного кэша."
 	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	intro.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	intro.add_theme_font_size_override("font_size", 18)
-	intro.add_theme_color_override("font_color", Color(0.9, 0.93, 0.96))
+	intro.add_theme_font_size_override("font_size", 17)
 	root_box.add_child(intro)
-
-	var start_button := _make_button("ПОНЯТНО — НАЧАТЬ")
-	start_button.pressed.connect(_on_first_launch_continue)
-	root_box.add_child(start_button)
+	_add_button("НАЧАТЬ ПРИКЛЮЧЕНИЕ", _on_first_launch_continue)
 
 func _on_first_launch_continue() -> void:
 	if not GameSave.complete_onboarding():
-		_show_message("Не удалось сохранить профиль. Проверь свободное место на устройстве.")
+		_show_message("Не удалось сохранить профиль. Проверь свободное место.")
 		return
-	_clear_menu()
 	_show_main_actions()
 
 func _show_main_actions() -> void:
+	_clear_menu()
+	_add_section_label("ГЛАВНОЕ МЕНЮ")
 	if GameSave.has_continue_game():
-		var continue_button := _make_button("ПРОДОЛЖИТЬ")
-		continue_button.pressed.connect(_continue_game)
-		root_box.add_child(continue_button)
-
-	var new_button := _make_button("НОВАЯ ИГРА")
-	new_button.pressed.connect(_new_game)
-	root_box.add_child(new_button)
-
-	var settings_button := _make_button("НАСТРОЙКИ")
-	settings_button.pressed.connect(_show_settings)
-	root_box.add_child(settings_button)
-
+		_add_button("ПРОДОЛЖИТЬ", _continue_game)
+	_add_button("ВЫБРАТЬ СОХРАНЕНИЕ", _show_slots)
+	_add_button("НОВАЯ ИГРА", _show_new_game_slots)
+	_add_button("НАСТРОЙКИ", _show_settings)
 	var footer := Label.new()
-	footer.text = "Локальный профиль • Прогресс хранится на устройстве"
+	footer.text = "Одиночная игра • Локальные сохранения"
 	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	footer.add_theme_font_size_override("font_size", 12)
-	footer.add_theme_color_override("font_color", Color(0.55, 0.65, 0.72))
+	footer.add_theme_color_override("font_color", Color(0.52, 0.64, 0.72))
 	root_box.add_child(footer)
+
+func _show_slots() -> void:
+	_clear_menu()
+	_add_section_label("ЗАГРУЗКА ИГРЫ")
+	for slot in GameSave.list_slots():
+		var slot_id: String = slot["id"]
+		if bool(slot["exists"]):
+			var caption := "СЛОТ %s  •  $%s  •  %s заданий" % [slot_id.right(1), str(slot["money"]), str(slot["mission_count"])]
+			_add_button(caption, func(): _load_slot(slot_id))
+		else:
+			_add_button("СЛОТ %s  •  ПУСТО" % slot_id.right(1), func(): _show_message("Этот слот пока пуст. Создай новую игру."))
+	_add_button("НАЗАД", _show_main_actions)
+
+func _show_new_game_slots() -> void:
+	_clear_menu()
+	_add_section_label("НОВОЕ ПРОХОЖДЕНИЕ")
+	var note := Label.new()
+	note.text = "Новое прохождение займёт отдельный пустой слот. Существующие сохранения не будут перезаписаны."
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	root_box.add_child(note)
+	for slot in GameSave.list_slots():
+		var slot_id: String = slot["id"]
+		if not bool(slot["exists"]):
+			_add_button("СОЗДАТЬ В СЛОТЕ %s" % slot_id.right(1), func(): _create_game(slot_id))
+		else:
+			_add_button("СЛОТ %s — ЗАНЯТ" % slot_id.right(1), func(): _show_message("Слот занят. Он защищён от перезаписи."))
+	_add_button("НАЗАД", _show_main_actions)
+
+func _create_game(slot_id: String) -> void:
+	if not GameSave.create_new_game(slot_id):
+		_show_message("Не удалось создать сохранение.")
+		return
+	get_tree().change_scene_to_file(WORLD_SCENE)
+
+func _load_slot(slot_id: String) -> void:
+	if not GameSave.select_slot(slot_id):
+		_show_message("Сохранение повреждено или не читается. Исходный файл не удалён.")
+		return
+	get_tree().change_scene_to_file(WORLD_SCENE)
+
+func _continue_game() -> void:
+	var slot_id := GameSave.get_last_slot()
+	_load_slot(slot_id)
 
 func _show_settings() -> void:
 	_clear_menu()
-	var heading := Label.new()
-	heading.text = "НАСТРОЙКИ"
-	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	heading.add_theme_font_size_override("font_size", 28)
-	root_box.add_child(heading)
-
+	_add_section_label("НАСТРОЙКИ")
 	var graphics := OptionButton.new()
 	graphics.add_item("Обычная графика", 0)
 	graphics.add_item("Реалистичная графика", 1)
 	graphics.select(1 if str(GameSave.settings.get("graphics_mode", "standard")) == "realistic" else 0)
 	graphics.item_selected.connect(func(index: int):
 		GameSave.settings["graphics_mode"] = "realistic" if index == 1 else "standard"
-		GameSave.save_settings()
+		if not GameSave.save_settings():
+			_show_message("Не удалось сохранить настройки.")
 	)
 	root_box.add_child(graphics)
+	_add_toggle("Субтитры", "subtitles")
+	_add_toggle("Подсказки обучения", "tutorial_hints")
+	_add_slider("Громкость музыки", "music_volume")
+	_add_slider("Громкость эффектов", "effects_volume")
+	_add_slider("Чувствительность камеры", "camera_sensitivity", 0.3, 2.0)
+	_add_button("НАЗАД", _show_main_actions)
 
-	var back := _make_button("НАЗАД")
-	back.pressed.connect(func():
-		_clear_menu()
-		_show_main_actions()
+func _add_toggle(caption: String, key: String) -> void:
+	var toggle := CheckBox.new()
+	toggle.text = caption
+	toggle.button_pressed = bool(GameSave.settings.get(key, true))
+	toggle.toggled.connect(func(value: bool):
+		GameSave.settings[key] = value
+		GameSave.save_settings()
 	)
-	root_box.add_child(back)
+	root_box.add_child(toggle)
 
-func _new_game() -> void:
-	if not GameSave.create_new_game():
-		_show_message("Не удалось создать сохранение. Проверь свободное место.")
-		return
-	get_tree().change_scene_to_file(WORLD_SCENE)
-
-func _continue_game() -> void:
-	if GameSave.load_game_state().is_empty():
-		_show_message("Сохранение не удалось прочитать. Начни новую игру или проверь файл сохранения.")
-		return
-	get_tree().change_scene_to_file(WORLD_SCENE)
-
-func _show_message(message: String) -> void:
+func _add_slider(caption: String, key: String, minimum: float = 0.0, maximum: float = 1.0) -> void:
 	var label := Label.new()
-	label.text = message
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.text = caption
+	root_box.add_child(label)
+	var slider := HSlider.new()
+	slider.min_value = minimum
+	slider.max_value = maximum
+	slider.step = 0.05
+	slider.value = float(GameSave.settings.get(key, 1.0))
+	slider.value_changed.connect(func(value: float):
+		GameSave.settings[key] = value
+		GameSave.save_settings()
+	)
+	root_box.add_child(slider)
+
+func _add_section_label(caption: String) -> void:
+	var label := Label.new()
+	label.text = caption
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_color_override("font_color", Color(1.0, 0.72, 0.55))
+	label.add_theme_font_size_override("font_size", 22)
+	label.add_theme_color_override("font_color", Color(0.91, 0.86, 0.72))
 	root_box.add_child(label)
 
-func _clear_menu() -> void:
-	for child in root_box.get_children():
-		child.queue_free()
-
-func _make_button(caption: String) -> Button:
+func _add_button(caption: String, callback: Callable) -> void:
 	var button := Button.new()
 	button.text = caption
-	button.custom_minimum_size = Vector2(0, 54)
-	button.add_theme_font_size_override("font_size", 18)
-	return button
+	button.custom_minimum_size = Vector2(0, 52)
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.add_theme_font_size_override("font_size", 16)
+	button.pressed.connect(callback)
+	root_box.add_child(button)
+
+func _show_message(message: String) -> void:
+	message_label.text = message
+
+func _clear_menu() -> void:
+	message_label.text = ""
+	for child in root_box.get_children():
+		if child.name != "VICE COAST" and child.name != "ТВОЙ ГОРОД • ТВОЯ ИСТОРИЯ":
+			child.queue_free()
+	# Rebuild the stable heading after clearing dynamic controls.
+	for child in root_box.get_children():
+		if child is Label and child.text in ["VICE COAST", "ТВОЙ ГОРОД • ТВОЯ ИСТОРИЯ"]:
+			continue
