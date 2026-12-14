@@ -106,21 +106,23 @@ func add_camera_drag(relative: Vector2) -> void:
 
 func interact_nearby() -> void:
 	if current_vehicle != null:
-		current_vehicle.interact(self)
+		status_message = current_vehicle.interact(self)
+		message_time = 4.0
 		return
 	var nearest: Node3D = null
 	var nearest_distance := 4.5
-	for item in get_tree().get_nodes_in_group("vehicles"):
-		if not is_instance_valid(item):
-			continue
-		var distance := global_position.distance_to(item.global_position)
-		if distance < nearest_distance:
-			nearest = item
-			nearest_distance = distance
-	if nearest:
+	for group_name in ["vehicles", "pedestrians"]:
+		for item in get_tree().get_nodes_in_group(group_name):
+			if not is_instance_valid(item):
+				continue
+			var distance := global_position.distance_to(item.global_position)
+			if distance < nearest_distance:
+				nearest = item
+				nearest_distance = distance
+	if nearest and nearest.has_method("interact"):
 		status_message = nearest.interact(self)
 	else:
-		status_message = "Поблизости нет машины или предмета для взаимодействия."
+		status_message = "Подойди ближе к человеку или машине, чтобы взаимодействовать."
 	message_time = 4.0
 
 func enter_vehicle(vehicle: Node3D) -> void:
