@@ -94,6 +94,7 @@ func _build_landmarks() -> void:
 func _add_discovery(title: String, description: String, pos: Vector3) -> void:
 	var item := Area3D.new()
 	item.set_script(DISCOVERY_SCRIPT)
+	item.set("discovery_id", title)
 	item.set("title", title)
 	item.set("description", description)
 	item.position = pos
