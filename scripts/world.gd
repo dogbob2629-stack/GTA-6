@@ -18,6 +18,7 @@ func _ready() -> void:
 	_build_pedestrians()
 	_build_landmarks()
 	_build_vehicle()
+	_build_traffic()
 	_build_player()
 	_build_missions()
 	_restore_saved_state()
@@ -196,6 +197,27 @@ func _build_vehicle() -> void:
 	car.set_script(CAR_SCRIPT)
 	car.position = Vector3(7, 0.1, 25)
 	add_child(car)
+
+func _build_traffic() -> void:
+	var routes: Array[Array] = [
+		[Vector3(-3.2, 0.1, -82), Vector3(-3.2, 0.1, -24), Vector3(-3.2, 0.1, 82), Vector3(-3.2, 0.1, -24)],
+		[Vector3(3.2, 0.1, 82), Vector3(3.2, 0.1, -24), Vector3(3.2, 0.1, -82), Vector3(3.2, 0.1, -24)],
+		[Vector3(-88, 0.1, -27.2), Vector3(0, 0.1, -27.2), Vector3(88, 0.1, -27.2), Vector3(0, 0.1, -27.2)],
+		[Vector3(88, 0.1, -20.8), Vector3(0, 0.1, -20.8), Vector3(-88, 0.1, -20.8), Vector3(0, 0.1, -20.8)]
+	]
+	for index in range(routes.size()):
+		var car := CharacterBody3D.new()
+		car.name = "TrafficCar_%02d" % index
+		car.set_script(CAR_SCRIPT)
+		car.set("traffic_mode", true)
+		car.set("traffic_speed", 7.5 + float(index % 2) * 1.5)
+		var points: Array[Vector3] = []
+		for point in routes[index]:
+			points.append(point)
+		car.set("patrol_points", points)
+		car.position = points[0]
+		car.rotation.y = atan2(-(points[1] - points[0]).x, -(points[1] - points[0]).z)
+		add_child(car)
 
 func _build_player() -> void:
 	player = CharacterBody3D.new()
