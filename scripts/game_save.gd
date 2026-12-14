@@ -68,7 +68,15 @@ func _slot_path(slot_id: String) -> String:
 func slot_exists(slot_id: String) -> bool:
 	return FileAccess.file_exists(_slot_path(slot_id))
 
-func create_new_game(slot_id: String = "slot_1") -> bool:
+func create_new_game(slot_id: String = "") -> bool:
+	if slot_id.is_empty():
+		for index in range(1, 4):
+			var candidate := "slot_" + str(index)
+			if not slot_exists(candidate):
+				slot_id = candidate
+				break
+	if slot_id.is_empty():
+		return false
 	DirAccess.make_dir_recursive(SAVE_DIR)
 	var file := ConfigFile.new()
 	file.set_value("meta", "version", SAVE_VERSION)
