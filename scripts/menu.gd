@@ -107,7 +107,7 @@ func _show_settings() -> void:
 	root_box.add_child(back)
 
 func _new_game() -> void:
-	if not GameSave.create_new_game("slot_1"):
+	if not GameSave.create_new_game():
 		_show_message("Не удалось создать сохранение. Проверь свободное место.")
 		return
 	get_tree().change_scene_to_file(WORLD_SCENE)
