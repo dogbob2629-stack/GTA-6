@@ -61,6 +61,39 @@ func interact(actor: Node3D) -> String:
 				return "У тебя нет активного розыска. Здесь спокойно."
 			price = WantedSystem.wanted_level * 250
 			clear_wanted = true
+		"boat_repair", "boat_refuel":
+			var boat := _find_nearby_boat(actor)
+			if boat == null:
+				return "Подгони катер к причалу обслуживания."
+			var durability_before := float(boat.get("durability"))
+			var fuel_before := float(boat.get("fuel"))
+			if service_type == "boat_repair":
+				if durability_before >= 99.5:
+					return "Корпус катера уже в отличном состоянии."
+				price = int(ceil((100.0 - durability_before) * 3.0))
+				boat.call("repair")
+			else:
+				var missing_fuel := 100.0 - fuel_before
+				if missing_fuel < 0.5:
+					return "Бак катера уже полный."
+				price = int(ceil(missing_fuel * 1.1))
+				boat.set("fuel", 100.0)
+			if int(state.get("money", 0)) < price:
+				boat.call("set_durability", durability_before) if service_type == "boat_repair" else boat.set("fuel", fuel_before)
+				return "Недостаточно денег. Нужно: $%d." % price
+			state["money"] = int(state.get("money", 0)) - price
+			state["watercraft_state"] = boat.call("get_save_data")
+			if not GameSave.save_game_state(state):
+				if service_type == "boat_repair":
+					boat.call("set_durability", durability_before)
+				else:
+					boat.set("fuel", fuel_before)
+				return "Не удалось сохранить обслуживание катера. Деньги не списаны."
+			actor.set("status_message", "%s  •  -$%d" % [service_title.to_upper(), price])
+			actor.set("message_time", 4.0)
+			if has_node("/root/AudioSystem"):
+				AudioSystem.play_ui()
+			return "%s выполнено. Списано $%d." % [service_title, price]
 		_:
 			return "Этот сервис пока недоступен."
 	if int(state.get("money", 0)) < price:
@@ -96,3 +129,15 @@ func interact(actor: Node3D) -> String:
 	if has_node("/root/AudioSystem"):
 		AudioSystem.play_ui()
 	return "%s выполнено. Списано $%d." % [service_title, price]
+
+func _find_nearby_boat(actor: Node3D) -> Node3D:
+	var nearest: Node3D
+	var nearest_distance := 18.0
+	for candidate in get_tree().get_nodes_in_group("watercraft"):
+		if not is_instance_valid(candidate) or not candidate.has_method("get_save_data"):
+			continue
+		var distance := actor.global_position.distance_to(candidate.global_position)
+		if distance < nearest_distance:
+			nearest_distance = distance
+			nearest = candidate
+	return nearest
