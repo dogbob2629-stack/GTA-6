@@ -13,6 +13,8 @@ var _checkpoint: Area3D
 var _marker: MeshInstance3D
 var _ready_to_use := false
 
+const EVENT_STAGE_COUNT := 2
+
 func configure(new_id: String, new_title: String, new_description: String, new_reward: int, start_position: Vector3, target_position: Vector3, color: Color, cooldown: int = 300) -> void:
 	event_id = new_id
 	event_title = new_title
@@ -55,7 +57,8 @@ func interact(actor: Node3D) -> String:
 		"title": event_title,
 		"description": event_description,
 		"reward": reward,
-		"destination": destination
+		"destination": destination,
+		"stage": 0
 	}
 	if not GameSave.save_game_state(state):
 		return "Не удалось сохранить событие. Попробуй ещё раз."
@@ -71,6 +74,8 @@ func refresh_state() -> void:
 	var state: Dictionary = GameSave.load_game_state()
 	var active: Dictionary = state.get("active_city_event", {})
 	var is_active := str(active.get("id", "")) == event_id
+	if is_active:
+		_checkpoint.position = _checkpoint_position_for_stage(clampi(int(active.get("stage", 0)), 0, EVENT_STAGE_COUNT - 1))
 	_checkpoint.monitoring = is_active
 	if is_instance_valid(_marker):
 		_marker.visible = is_active
@@ -80,12 +85,31 @@ func refresh_all() -> void:
 		if is_instance_valid(item) and item.has_method("refresh_state"):
 			item.refresh_state()
 
+func _checkpoint_position_for_stage(stage: int) -> Vector3:
+	if stage <= 0:
+		return (position + destination) * 0.5 - position
+	return destination - position
+
 func _on_checkpoint_entered(body: Node3D) -> void:
 	if not body.is_in_group("player") or not has_node("/root/GameSave"):
 		return
 	var state: Dictionary = GameSave.load_game_state()
 	var active: Dictionary = state.get("active_city_event", {})
 	if str(active.get("id", "")) != event_id:
+		return
+	var stage := clampi(int(active.get("stage", 0)), 0, EVENT_STAGE_COUNT - 1)
+	if stage < EVENT_STAGE_COUNT - 1:
+		active["stage"] = stage + 1
+		state["active_city_event"] = active
+		if not GameSave.save_game_state(state):
+			body.set("status_message", "ОШИБКА СОХРАНЕНИЯ ЭТАПА")
+			body.set("message_time", 5.0)
+			return
+		body.set("status_message", "ЭТАП 1/2 ВЫПОЛНЕН — НАПРАВЛЯЙСЯ К ФИНАЛЬНОЙ ТОЧКЕ")
+		body.set("message_time", 5.0)
+		refresh_all()
+		if has_node("/root/AudioSystem"):
+			AudioSystem.play_ui()
 		return
 	state["money"] = int(state.get("money", 0)) + reward
 	state["active_city_event"] = {}
