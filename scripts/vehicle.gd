@@ -464,6 +464,40 @@ func _build_car() -> void:
 		grille.material_override = dark
 		add_child(grille)
 		_build_coupe_details()
+		if not traffic_mode:
+			_build_coupe_cockpit()
+
+func _build_coupe_cockpit() -> void:
+	var dashboard := StandardMaterial3D.new()
+	dashboard.albedo_color = Color(0.055, 0.065, 0.07)
+	dashboard.roughness = 0.82
+	var leather := StandardMaterial3D.new()
+	leather.albedo_color = Color(0.095, 0.065, 0.048)
+	leather.roughness = 0.92
+	var trim := StandardMaterial3D.new()
+	trim.albedo_color = Color(0.32, 0.36, 0.38)
+	trim.metallic = 0.72
+	trim.roughness = 0.28
+	_add_detail_box("CockpitDashboard", Vector3(1.48, 0.22, 0.42), Vector3(0, 1.24, -0.78), dashboard)
+	_add_detail_box("CockpitInstrumentPanel", Vector3(0.58, 0.17, 0.055), Vector3(-0.43, 1.39, -0.56), trim)
+	_add_detail_box("CockpitCenterConsole", Vector3(0.34, 0.18, 0.78), Vector3(0.28, 0.98, 0.02), dashboard)
+	_add_detail_box("CockpitRearViewMirror", Vector3(0.42, 0.075, 0.08), Vector3(0, 1.91, -0.78), trim)
+	_add_detail_box("CockpitDriverSeat", Vector3(0.62, 0.22, 0.72), Vector3(-0.48, 0.92, 0.58), leather)
+	_add_detail_box("CockpitDriverSeatBack", Vector3(0.62, 0.76, 0.18), Vector3(-0.48, 1.30, 0.88), leather)
+	_add_detail_box("CockpitPassengerSeat", Vector3(0.62, 0.22, 0.72), Vector3(0.48, 0.92, 0.58), leather)
+	_add_detail_box("CockpitPassengerSeatBack", Vector3(0.62, 0.76, 0.18), Vector3(0.48, 1.30, 0.88), leather)
+	_add_detail_box("CockpitGearLever", Vector3(0.08, 0.28, 0.08), Vector3(0.28, 1.15, 0.22), trim)
+	var steering_wheel := MeshInstance3D.new()
+	steering_wheel.name = "CockpitSteeringWheel"
+	var steering_mesh := TorusMesh.new()
+	steering_mesh.inner_radius = 0.16
+	steering_mesh.outer_radius = 0.205
+	steering_wheel.mesh = steering_mesh
+	steering_wheel.position = Vector3(-0.48, 1.43, -0.43)
+	steering_wheel.rotation_degrees.x = 90.0
+	steering_wheel.material_override = trim
+	add_child(steering_wheel)
+	_add_detail_box("CockpitSteeringColumn", Vector3(0.09, 0.10, 0.30), Vector3(-0.48, 1.30, -0.30), dashboard, Vector3(-22, 0, 0))
 
 func _build_coupe_details() -> void:
 	var trim := StandardMaterial3D.new()
