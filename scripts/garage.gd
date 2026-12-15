@@ -186,7 +186,8 @@ func upgrade_nearby(actor: Node3D, upgrade_type: String) -> String:
 	var costs: Dictionary = {
 		"engine": [750, 1300, 2100],
 		"handling": [600, 1100, 1800],
-		"brakes": [500, 950, 1600]
+		"brakes": [500, 950, 1600],
+		"tires": [450, 850, 1450]
 	}
 	if not costs.has(upgrade_type):
 		return "Такое улучшение недоступно."
@@ -217,7 +218,7 @@ func upgrade_nearby(actor: Node3D, upgrade_type: String) -> String:
 	for achievement in unlocked_achievements:
 		if is_instance_valid(actor) and actor.has_method("notify_discovery"):
 			actor.notify_discovery("ДОСТИЖЕНИЕ: " + str(achievement.get("title", "")), str(achievement.get("description", "")) + " Награда: $" + str(achievement.get("reward", 0)))
-	var upgrade_names := {"engine": "двигатель", "handling": "управляемость", "brakes": "тормоза"}
+	var upgrade_names := {"engine": "двигатель", "handling": "управляемость", "brakes": "тормоза", "tires": "шины"}
 	return "Улучшение «%s» установлено: уровень %d/3. Списано $%d." % [str(upgrade_names[upgrade_type]), current_level + 1, price]
 
 
