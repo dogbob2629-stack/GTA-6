@@ -39,18 +39,22 @@ func _process(_delta: float) -> void:
 			weather_label.text = weather.get_weather_text()
 	if objective_label and target_player and has_node("/root/GameSave"):
 		var active: Dictionary = GameSave.active_state.get("active_activity", {})
-		if active.is_empty():
-			objective_label.text = "РАБОТЫ  •  доступны на досках города"
+		var city_event: Dictionary = GameSave.active_state.get("active_city_event", {})
+		var current_objective: Dictionary = active if not active.is_empty() else city_event
+		if current_objective.is_empty():
+			objective_label.text = "РАБОТЫ И СОБЫТИЯ  •  ищи значки в городе"
 		else:
-			var destination: Variant = active.get("destination", target_player.global_position)
+			var destination: Variant = current_objective.get("destination", target_player.global_position)
 			var distance_text := ""
 			if destination is Vector3:
 				var distance := int(round(target_player.global_position.distance_to(destination)))
 				distance_text = "  •  %d м" % distance
-			objective_label.text = "ЗАДАНИЕ  •  %s%s  •  $%d" % [
-				str(active.get("title", "Доставка")),
+			var prefix := "СОБЫТИЕ" if not city_event.is_empty() and active.is_empty() else "ЗАДАНИЕ"
+			objective_label.text = "%s  •  %s%s  •  $%d" % [
+				prefix,
+				str(current_objective.get("title", "Доставка")),
 				distance_text,
-				int(active.get("reward", 0))
+				int(current_objective.get("reward", 0))
 			]
 	if vehicle_status_label and target_player:
 		var current_vehicle: Node3D = target_player.current_vehicle
@@ -87,6 +91,10 @@ func _get_navigation_target() -> Variant:
 	var activity_destination: Variant = activity.get("destination", null)
 	if not activity.is_empty() and activity_destination is Vector3:
 		return activity_destination
+	var city_event: Dictionary = state.get("active_city_event", {})
+	var event_destination: Variant = city_event.get("destination", null)
+	if not city_event.is_empty() and event_destination is Vector3:
+		return event_destination
 	var active_mission := str(state.get("active_mission", ""))
 	if active_mission.is_empty():
 		return null
