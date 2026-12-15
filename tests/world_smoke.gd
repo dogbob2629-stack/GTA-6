@@ -53,6 +53,16 @@ func _verify_world() -> void:
 	if get_tree().get_nodes_in_group("building_facades").size() < 40:
 		_fail("Four-sided building facade window system is missing.")
 		return
+	var facade_nodes := get_tree().get_nodes_in_group("building_facades")
+	world.call("_set_window_lighting", true)
+	var facade_glass := facade_nodes[0].get("material_override") as StandardMaterial3D
+	if facade_glass == null or facade_glass.emission.r < 0.5:
+		_fail("Night-time city window illumination did not activate.")
+		return
+	world.call("_set_window_lighting", false)
+	if facade_glass.emission.r > 0.1:
+		_fail("City window illumination did not return to daytime levels.")
+		return
 	if get_tree().get_nodes_in_group("beach_amenities").size() < 12:
 		_fail("Beach amenity clusters were not built.")
 		return
