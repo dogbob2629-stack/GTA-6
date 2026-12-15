@@ -4,7 +4,7 @@ Vice Coast is an original open-world action-adventure for iPhone, inspired by th
 
 ## Product target
 - Primary validation device: iPhone 11.
-- Secondary platform target: Android ARM64 devices (minimum API 23, target API 35), using the same Godot project and shared gameplay systems.
+- Secondary platform target: Android ARM64 devices (minimum API 23, target API 34), using the same Godot project and shared gameplay systems.
 - Engine: Godot 4, GDScript, mobile-compatible renderer.
 - Language: Russian-first interface, localization-ready.
 - Art direction: maximum practical mobile fidelity: detailed original/licensed meshes and PBR textures, physically plausible material response, high-quality baked and dynamic lighting, refined shadows, reflections where supported, weather, animation, and spatial audio. Use the Mobile renderer with MSAA and scalable quality presets. Visual quality must be balanced against stable frame rate, heat, memory, and battery use; unsupported desktop-only effects must not be falsely advertised.
