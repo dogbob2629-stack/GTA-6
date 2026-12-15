@@ -12,7 +12,10 @@ const DEFINITIONS := [
 	{"id":"five_jobs","title":"Надёжный работник","description":"Выполни пять городских работ.","kind":"jobs","target":5,"reward":350},
 	{"id":"first_event","title":"В нужное время","description":"Помоги городу в первом событии.","kind":"events","target":1,"reward":120},
 	{"id":"five_events","title":"Городской герой","description":"Заверши пять городских событий.","kind":"events","target":5,"reward":400},
-	{"id":"car_owner","title":"Свой гараж","description":"Приобрети дополнительный автомобиль.","kind":"vehicles","target":2,"reward":200}
+	{"id":"car_owner","title":"Свой гараж","description":"Приобрети дополнительный автомобиль.","kind":"vehicles","target":2,"reward":200},
+	{"id":"first_contact","title":"Сосед по побережью","description":"Познакомься с первым жителем Vice Coast.","kind":"contacts","target":1,"reward":75},
+	{"id":"resident_five","title":"Знают в лицо","description":"Познакомься с пятью жителями острова.","kind":"contacts","target":5,"reward":200},
+	{"id":"local_legend","title":"Местная легенда","description":"Набери 25 пунктов репутации среди жителей.","kind":"reputation","target":25,"reward":500}
 ]
 
 
@@ -62,12 +65,15 @@ func get_progress_summary(state: Dictionary) -> Dictionary:
 		if bool(found):
 			secret_count += 1
 	var vehicles: Array = state.get("owned_vehicles", [])
+	var contacts: Array = state.get("known_residents", [])
 	var jobs: Array = state.get("completed_activities", [])
 	var event_stats: Dictionary = state.get("city_event_stats", {})
 	return {
 		"missions": mission_count,
 		"secrets": secret_count,
 		"vehicles": vehicles.size(),
+		"contacts": contacts.size(),
+		"reputation": int(state.get("reputation", 0)),
 		"jobs": jobs.size(),
 		"events": int(event_stats.get("completed", 0))
 	}
