@@ -20,9 +20,14 @@ var hud: CanvasLayer
 var police_units: Array[Node3D] = []
 var weather_controller: Node3D
 var _street_light_clock := 0.0
-var _street_light_count := 0
+var _autosave_clock := 0.0
 
 func _process(delta: float) -> void:
+	_autosave_clock += delta
+	if _autosave_clock >= 60.0:
+		_autosave_clock = 0.0
+		if is_instance_valid(player) and GameSave.has_continue_game():
+			_save_current_state()
 	_street_light_clock += delta
 	if _street_light_clock < 0.75:
 		return
