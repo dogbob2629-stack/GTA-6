@@ -35,9 +35,9 @@ func _physics_process(delta: float) -> void:
 		if _engine_audio and _engine_audio.playing:
 			_engine_audio.stop()
 		return
-	var input_value := driver.get_drive_input() if driver.has_method("get_drive_input") else Vector2.ZERO
-	var throttle := -input_value.y
-	var steering := input_value.x
+	var input_value: Vector2 = driver.get_drive_input() if driver.has_method("get_drive_input") else Vector2.ZERO
+	var throttle: float = -input_value.y
+	var steering: float = input_value.x
 	if fuel <= 0.0 and throttle > 0.0:
 		throttle = 0.0
 	if throttle > 0.05:
@@ -45,7 +45,7 @@ func _physics_process(delta: float) -> void:
 	var grip := 1.0
 	if is_instance_valid(_weather_controller) and _weather_controller.has_method("get_weather_mode") and str(_weather_controller.call("get_weather_mode")) == "rain":
 		grip = 0.9
-	var target_speed := throttle * max_speed
+	var target_speed: float = throttle * max_speed
 	var response := braking if absf(throttle) < 0.05 else acceleration
 	speed = move_toward(speed, target_speed, response * grip * delta)
 	if absf(speed) > 0.12:
