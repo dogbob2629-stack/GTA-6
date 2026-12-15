@@ -199,8 +199,8 @@ func _add_shop(shop_title: String, shop_position: Vector3, color: Color, stock: 
 	shop.name = shop_title.replace(" ", "")
 	shop.set_script(SHOP_SCRIPT)
 	shop.position = shop_position
-	add_child(shop)
 	shop.configure(shop_title, color, stock)
+	add_child(shop)
 
 func _build_missions() -> void:
 	_add_mission("intro_city", "Первое знакомство", "Доберись до центра города и осмотрись.", Vector3(0, 0, -2), 250, "marina_visit")
