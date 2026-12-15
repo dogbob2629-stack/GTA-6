@@ -25,6 +25,7 @@ func _ready() -> void:
 		AudioSystem.start_ambience(self)
 	_build_roads()
 	_build_city()
+	_build_expansion_districts()
 	_build_shops()
 	_build_garage()
 	_build_side_activities()
@@ -115,12 +116,12 @@ func _build_weather_controller() -> void:
 	weather_controller.call_deferred("setup", environment_node, sun_node, player)
 
 func _build_island() -> void:
-	_add_box("Island", Vector3(0, -1.2, 0), Vector3(230, 2.4, 230), Color(0.28, 0.39, 0.28))
+	_add_box("Island", Vector3(0, -1.2, 0), Vector3(290, 2.4, 290), Color(0.28, 0.39, 0.28))
 	_add_box("Ocean", Vector3(0, -2.65, 0), Vector3(800, 1, 800), Color(0.035, 0.20, 0.31))
-	_add_box("North beach", Vector3(0, -0.02, -103), Vector3(220, 0.22, 18), Color(0.82, 0.72, 0.54))
-	_add_box("East beach", Vector3(103, -0.02, 0), Vector3(18, 0.22, 200), Color(0.82, 0.72, 0.54))
-	_add_box("South beach", Vector3(0, -0.02, 103), Vector3(220, 0.22, 18), Color(0.82, 0.72, 0.54))
-	_add_box("West beach", Vector3(-103, -0.02, 0), Vector3(18, 0.22, 200), Color(0.82, 0.72, 0.54))
+	_add_box("North beach", Vector3(0, -0.02, -136), Vector3(278, 0.22, 18), Color(0.82, 0.72, 0.54))
+	_add_box("East beach", Vector3(136, -0.02, 0), Vector3(18, 0.22, 278), Color(0.82, 0.72, 0.54))
+	_add_box("South beach", Vector3(0, -0.02, 136), Vector3(278, 0.22, 18), Color(0.82, 0.72, 0.54))
+	_add_box("West beach", Vector3(-136, -0.02, 0), Vector3(18, 0.22, 278), Color(0.82, 0.72, 0.54))
 
 func _build_roads() -> void:
 	_add_box("Ocean Drive", Vector3(0, 0.02, 12), Vector3(15, 0.16, 190), Color(0.075, 0.085, 0.095))
@@ -183,6 +184,70 @@ func _add_building_windows(pos: Vector3, width: float, height: float, depth: flo
 	facade.material_override = glass
 	facade.position = Vector3(pos.x, 0, pos.z + depth * 0.5 + 0.035)
 	add_child(facade)
+
+func _build_expansion_districts() -> void:
+	# Airport district: runway, taxi lines and a compact terminal.
+	_add_box("Coastline Airport Runway", Vector3(91, 0.08, -105), Vector3(76, 0.16, 13), Color(0.075, 0.085, 0.095))
+	_add_box("Airport Runway Centerline", Vector3(91, 0.18, -105), Vector3(66, 0.025, 0.22), Color(0.92, 0.91, 0.78), false)
+	for index in range(10):
+		_add_box("Runway Dash %02d" % index, Vector3(59 + index * 7.0, 0.19, -105), Vector3(2.4, 0.03, 0.16), Color(1.0, 0.96, 0.82), false)
+	_add_box("Airport Terminal", Vector3(88, 3.2, -88), Vector3(28, 6.4, 13), Color(0.66, 0.72, 0.72))
+	_add_box("Airport Hangar", Vector3(119, 4.0, -111), Vector3(16, 8, 15), Color(0.42, 0.48, 0.51))
+	_add_box("Airport Control Tower", Vector3(70, 8.0, -89), Vector3(5, 16, 5), Color(0.72, 0.76, 0.74))
+	_add_box("Airport Tower Glass", Vector3(70, 15.0, -89), Vector3(5.3, 2.0, 5.3), Color(0.08, 0.24, 0.31), false)
+
+	# Forest preserve: a walkable green belt with a dirt trail.
+	_add_box("Pine Preserve Trail", Vector3(-111, 0.035, -5), Vector3(9, 0.12, 72), Color(0.39, 0.31, 0.20))
+	var forest_rng := RandomNumberGenerator.new()
+	forest_rng.seed = 91027
+	for index in range(22):
+		var tree_x := forest_rng.randf_range(-132.0, -91.0)
+		var tree_z := forest_rng.randf_range(-47.0, 39.0)
+		if absf(tree_x + 111.0) < 7.0:
+			continue
+		_add_pine_tree(Vector3(tree_x, 0, tree_z), forest_rng.randf_range(0.82, 1.28))
+
+	# Working harbor: container stacks, loading apron and crane frames.
+	_add_box("South Container Port Apron", Vector3(111, 0.08, 103), Vector3(46, 0.18, 34), Color(0.25, 0.29, 0.30))
+	var container_colors: Array[Color] = [
+		Color(0.62, 0.19, 0.13), Color(0.12, 0.34, 0.43),
+		Color(0.72, 0.48, 0.16), Color(0.22, 0.39, 0.27)
+	]
+	for index in range(8):
+		var row := index / 4
+		var column := index % 4
+		var container_position := Vector3(95 + column * 10.0, 1.35 + (1.0 if index % 3 == 0 else 0.0), 93 + row * 9.0)
+		_add_box("Cargo Container %02d" % index, container_position, Vector3(8.5, 2.7, 7.5), container_colors[index % container_colors.size()])
+	_add_box("Harbor Crane Left", Vector3(91, 7.0, 119), Vector3(1.0, 14.0, 1.0), Color(0.82, 0.56, 0.14))
+	_add_box("Harbor Crane Right", Vector3(125, 7.0, 119), Vector3(1.0, 14.0, 1.0), Color(0.82, 0.56, 0.14))
+	_add_box("Harbor Crane Beam", Vector3(108, 14.0, 119), Vector3(35, 1.0, 1.0), Color(0.82, 0.56, 0.14))
+	_add_box("Harbor Crane Trolley", Vector3(113, 12.5, 119), Vector3(2.0, 2.0, 2.0), Color(0.12, 0.15, 0.17))
+
+func _add_pine_tree(pos: Vector3, scale_value: float) -> void:
+	var trunk := MeshInstance3D.new()
+	var trunk_mesh := CylinderMesh.new()
+	trunk_mesh.top_radius = 0.18 * scale_value
+	trunk_mesh.bottom_radius = 0.32 * scale_value
+	trunk_mesh.height = 3.2 * scale_value
+	trunk.mesh = trunk_mesh
+	trunk.position = pos + Vector3(0, 1.6 * scale_value, 0)
+	var bark := StandardMaterial3D.new()
+	bark.albedo_color = Color(0.25, 0.17, 0.11)
+	trunk.material_override = bark
+	add_child(trunk)
+	for tier in range(3):
+		var crown := MeshInstance3D.new()
+		var crown_mesh := CylinderMesh.new()
+		crown_mesh.top_radius = 0.0
+		crown_mesh.bottom_radius = (2.0 - tier * 0.34) * scale_value
+		crown_mesh.height = 3.2 * scale_value
+		crown.mesh = crown_mesh
+		crown.position = pos + Vector3(0, (3.0 + tier * 1.55) * scale_value, 0)
+		var foliage := StandardMaterial3D.new()
+		foliage.albedo_color = Color(0.045, 0.19 + tier * 0.025, 0.095)
+		foliage.roughness = 0.94
+		crown.material_override = foliage
+		add_child(crown)
 
 func _build_shops() -> void:
 	_add_shop("24/7 MARKET", Vector3(-78, 0, -8), Color(0.12, 0.55, 0.60), [
@@ -308,7 +373,10 @@ func _build_missions() -> void:
 	_add_mission("lighthouse_trip", "Старый маяк", "Найди маяк и заверши первое исследование побережья.", Vector3(88, 0, -82), 650, "palm_trail")
 	_add_mission("palm_trail", "Тропа среди пальм", "Исследуй тихую западную поляну и найди старую отметку на карте.", Vector3(-88, 0, -78), 520, "shipwreck_story")
 	_add_mission("shipwreck_story", "Следы у берега", "Доберись до юго-западного берега и осмотри место старой морской истории.", Vector3(-88, 0, 88), 700, "south_overlook")
-	_add_mission("south_overlook", "Горизонт Вайс-Коста", "Поднимись к южной смотровой точке и заверши первую главу исследования острова.", Vector3(0, 0, 96), 900, "")
+	_add_mission("south_overlook", "Горизонт Вайс-Коста", "Поднимись к южной смотровой точке и заверши первую главу исследования острова.", Vector3(0, 0, 96), 900, "airport_transfer")
+	_add_mission("airport_transfer", "Последний рейс", "Доберись до терминала Coastline Airport и проверь странную запись в журнале рейсов.", Vector3(88, 0, -88), 1100, "forest_watch")
+	_add_mission("forest_watch", "Тишина заповедника", "Найди старый пост лесных смотрителей на западной тропе.", Vector3(-111, 0, 34), 1250, "harbor_shift")
+	_add_mission("harbor_shift", "Ночная смена в порту", "Передай грузовые документы на южном контейнерном причале.", Vector3(111, 0, 103), 1500, "")
 
 func _add_mission(id: String, title: String, description: String, pos: Vector3, reward: int, next_id: String) -> void:
 	var point := Area3D.new()
@@ -359,6 +427,9 @@ func _build_landmarks() -> void:
 	_add_discovery("Пальмовая поляна", "Редкое место, отмеченное на старой туристической карте.", Vector3(-88, 0, -78))
 	_add_box("Lighthouse", Vector3(88, 10, -82), Vector3(5, 20, 5), Color(0.88, 0.84, 0.72))
 	_add_box("Lighthouse lamp", Vector3(88, 20.5, -82), Vector3(6, 1.5, 6), Color(1.0, 0.78, 0.38), false)
+	_add_discovery("Огни аэропорта", "Среди взлётных огней есть место, о котором не пишут в туристических буклетах.", Vector3(70, 0, -104))
+	_add_discovery("Тихий заповедник", "Старая тропа хранит метку лесных смотрителей.", Vector3(-111, 0, 34))
+	_add_discovery("Портовый сигнал", "На грузовом причале спрятан знак старой команды докеров.", Vector3(129, 0, 119))
 
 func _add_discovery(title: String, description: String, pos: Vector3) -> void:
 	var item := Area3D.new()
