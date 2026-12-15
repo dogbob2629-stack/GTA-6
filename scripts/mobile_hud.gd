@@ -579,6 +579,25 @@ func open_mission_journal() -> void:
 				int(entry.get("reward", 0))
 			]
 			history_list.add_child(row)
+	var secret_heading := Label.new()
+	secret_heading.text = "НАЙДЕННЫЕ СЕКРЕТЫ"
+	secret_heading.add_theme_font_size_override("font_size", 13)
+	layout.add_child(secret_heading)
+	var discovery_history: Array = state.get("discovery_history", [])
+	var discovery_list := VBoxContainer.new()
+	discovery_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	layout.add_child(discovery_list)
+	if discovery_history.is_empty():
+		var no_secrets := Label.new()
+		no_secrets.text = "Секреты ещё не найдены."
+		discovery_list.add_child(no_secrets)
+	else:
+		for index in range(discovery_history.size() - 1, -1, -1):
+			var secret: Dictionary = discovery_history[index]
+			var secret_label := Label.new()
+			secret_label.text = "%s  •  +$%d" % [str(secret.get("title", "Секрет")), int(secret.get("reward", 0))]
+			secret_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			discovery_list.add_child(secret_label)
 	var close_button := Button.new()
 	close_button.text = "ЗАКРЫТЬ"
 	close_button.custom_minimum_size = Vector2(0, 38)
