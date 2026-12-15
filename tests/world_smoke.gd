@@ -79,6 +79,21 @@ func _verify_world() -> void:
 	if player.global_position.y < -12.0:
 		_fail("Falling below the world did not recover the player.")
 		return
+	var boat := get_node_or_null("Main/ViceCoastSpeedboat") as Node3D
+	if boat == null or not boat.has_method("interact"):
+		_fail("Drivable east-coast speedboat is missing.")
+		return
+	boat.call("interact", player)
+	player.set_mobile_direction(Vector2(0, -1))
+	boat.call("_physics_process", 0.1)
+	if float(boat.get("speed")) <= 0.0 or player.current_vehicle != boat:
+		_fail("Speedboat did not accept player driving input.")
+		return
+	boat.call("interact", player)
+	player.set_mobile_direction(Vector2.ZERO)
+	if player.current_vehicle != null or player.global_position.x > 142.1:
+		_fail("Speedboat exit did not return the player to the nearby shore.")
+		return
 	if get_tree().get_nodes_in_group("buildings").size() < 8:
 		_fail("Enterable buildings and exit points were not created.")
 		return
