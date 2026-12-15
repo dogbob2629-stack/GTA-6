@@ -236,7 +236,8 @@ func list_slots() -> Array[Dictionary]:
 				mission_count += 1
 		result.append({
 			"id": slot_id,
-			"exists": not loaded.is_empty(),
+			"exists": slot_exists(slot_id),
+			"valid": not loaded.is_empty(),
 			"money": int(state.get("money", 0)),
 			"mission_count": mission_count
 		})
