@@ -12,6 +12,7 @@ const SHOP_SCRIPT = preload("res://scripts/shop.gd")
 const GARAGE_SCRIPT = preload("res://scripts/garage.gd")
 const ACTIVITY_SCRIPT = preload("res://scripts/side_activity.gd")
 const TRAFFIC_LIGHT_SCRIPT = preload("res://scripts/traffic_light.gd")
+const BUILDING_INTERIOR_SCRIPT = preload("res://scripts/building_interior.gd")
 
 var player: CharacterBody3D
 var hud: CanvasLayer
@@ -30,6 +31,7 @@ func _ready() -> void:
 	_build_east_promenade()
 	_build_district_roads()
 	_build_shops()
+	_build_enterable_interiors()
 	_build_garage()
 	_build_side_activities()
 	_build_pedestrians()
@@ -381,6 +383,23 @@ func _add_shop(shop_title: String, shop_position: Vector3, color: Color, stock: 
 	shop.configure(shop_title, color, stock)
 	add_child(shop)
 
+
+func _build_enterable_interiors() -> void:
+	var hotel := Node3D.new()
+	hotel.name = "SeabreezeHotelDoor"
+	hotel.set_script(BUILDING_INTERIOR_SCRIPT)
+	hotel.set("building_title", "Отель Seabreeze")
+	hotel.set("interior_origin", Vector3(0, 250, 0))
+	hotel.position = Vector3(88, 0, -33.5)
+	add_child(hotel)
+
+	var diner := Node3D.new()
+	diner.name = "CoastlineDinerDoor"
+	diner.set_script(BUILDING_INTERIOR_SCRIPT)
+	diner.set("building_title", "Coastline Diner")
+	diner.set("interior_origin", Vector3(30, 250, 0))
+	diner.position = Vector3(89, 0, -1.2)
+	add_child(diner)
 
 func _build_garage() -> void:
 	var garage := Node3D.new()
