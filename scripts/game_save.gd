@@ -1,10 +1,11 @@
 extends Node
-## Persistent local profile, settings and versioned save slots.
+## Persistent profile and crash-resilient, versioned save slots.
 
 const SETTINGS_PATH := "user://vice_coast_settings.cfg"
 const PROFILE_PATH := "user://vice_coast_profile.cfg"
 const SAVE_DIR := "user://saves"
-const SAVE_VERSION := 1
+const SAVE_VERSION := 2
+const SLOT_IDS := ["slot_1", "slot_2", "slot_3"]
 var settings: Dictionary = {}
 var profile: Dictionary = {}
 var active_state: Dictionary = {}
@@ -16,7 +17,8 @@ func _ready() -> void:
 func load_settings() -> void:
 	var file := ConfigFile.new()
 	if file.load(SETTINGS_PATH) == OK:
-		settings = file.get_value("settings", "values", {})
+		var loaded: Variant = file.get_value("settings", "values", {})
+		settings = loaded if loaded is Dictionary else {}
 	else:
 		settings = {}
 	settings.merge({
@@ -30,7 +32,12 @@ func load_settings() -> void:
 		"camera_sensitivity": 1.0,
 		"tutorial_hints": true
 	}, false)
+	for key in ["music_volume", "ambience_volume", "master_volume", "effects_volume", "ui_volume"]:
+		settings[key] = clampf(float(settings.get(key, 1.0)), 0.0, 1.0)
+	if not str(settings.get("graphics_mode", "standard")) in ["standard", "realistic"]:
+		settings["graphics_mode"] = "standard"
 	save_settings()
+
 func save_settings() -> bool:
 	var file := ConfigFile.new()
 	file.set_value("settings", "values", settings)
@@ -39,14 +46,18 @@ func save_settings() -> bool:
 func load_profile() -> void:
 	var file := ConfigFile.new()
 	if file.load(PROFILE_PATH) == OK:
-		profile = file.get_value("profile", "values", {})
+		var loaded: Variant = file.get_value("profile", "values", {})
+		profile = loaded if loaded is Dictionary else {}
 	else:
-		profile = {
-			"first_launch_completed": false,
-			"onboarding_completed": false,
-			"last_slot": ""
-		}
-		save_profile()
+		profile = {}
+	profile.merge({
+		"first_launch_completed": false,
+		"onboarding_completed": false,
+		"last_slot": ""
+	}, false)
+	if not str(profile.get("last_slot", "")) in SLOT_IDS:
+		profile["last_slot"] = ""
+	save_profile()
 
 func save_profile() -> bool:
 	var file := ConfigFile.new()
@@ -68,25 +79,18 @@ func _slot_path(slot_id: String) -> String:
 	return SAVE_DIR + "/" + slot_id + ".cfg"
 
 func slot_exists(slot_id: String) -> bool:
-	return FileAccess.file_exists(_slot_path(slot_id))
+	if not slot_id in SLOT_IDS:
+		return false
+	return FileAccess.file_exists(_slot_path(slot_id)) or FileAccess.file_exists(_slot_path(slot_id) + ".bak")
 
-func create_new_game(slot_id: String = "") -> bool:
-	if slot_id.is_empty():
-		for index in range(1, 4):
-			var candidate := "slot_" + str(index)
-			if not slot_exists(candidate):
-				slot_id = candidate
-				break
-	if slot_id.is_empty() or slot_exists(slot_id):
-		return false
-	if not slot_id in ["slot_1", "slot_2", "slot_3"]:
-		return false
-	if DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SAVE_DIR)) != OK:
-		return false
-	var file := ConfigFile.new()
-	file.set_value("meta", "version", SAVE_VERSION)
-	file.set_value("meta", "created_unix", int(Time.get_unix_time_from_system()))
-	active_state = {
+func _ensure_save_directory() -> bool:
+	var absolute_dir := ProjectSettings.globalize_path(SAVE_DIR)
+	if DirAccess.dir_exists_absolute(absolute_dir):
+		return true
+	return DirAccess.make_dir_recursive_absolute(absolute_dir) == OK
+
+func _default_state() -> Dictionary:
+	return {
 		"money": 0,
 		"mission_states": {"intro_city": "active"},
 		"active_mission": "intro_city",
@@ -100,66 +104,150 @@ func create_new_game(slot_id: String = "") -> bool:
 		"city_event_stats": {"completed": 0, "earned": 0},
 		"inventory": [],
 		"world_flags": {},
-		"player_position": Vector3(0, 1.2, 30)
+		"player_position": Vector3(0, 1.2, 30),
+		"player_health": 100.0,
+		"player_stamina": 100.0,
+		"map_waypoint": null,
+		"wanted": {}
 	}
-	file.set_value("game", "state", active_state)
-	if file.save(_slot_path(slot_id)) != OK:
+
+func _normalize_state(raw_state: Dictionary) -> Dictionary:
+	var state := raw_state.duplicate(true)
+	state.merge(_default_state(), false)
+	for key in ["mission_states", "discoveries", "city_event_cooldowns", "city_event_stats", "world_flags", "wanted"]:
+		if not state.get(key) is Dictionary:
+			state[key] = _default_state()[key]
+	for key in ["owned_vehicles", "owned_vehicle_states", "completed_activities", "inventory"]:
+		if not state.get(key) is Array:
+			state[key] = []
+	state["money"] = maxi(0, int(state.get("money", 0)))
+	state["player_health"] = clampf(float(state.get("player_health", 100.0)), 0.0, 100.0)
+	state["player_stamina"] = clampf(float(state.get("player_stamina", 100.0)), 0.0, 100.0)
+	if not state.get("player_position") is Vector3:
+		state["player_position"] = Vector3(0, 1.2, 30)
+	return state
+
+func _write_slot_atomic(slot_id: String, state: Dictionary, created: bool = false) -> bool:
+	if not slot_id in SLOT_IDS or not _ensure_save_directory():
 		return false
+	var path := _slot_path(slot_id)
+	var temp_path := path + ".tmp"
+	var backup_path := path + ".bak"
+	var file := ConfigFile.new()
+	file.set_value("meta", "version", SAVE_VERSION)
+	file.set_value("meta", "saved_unix", int(Time.get_unix_time_from_system()))
+	if created:
+		file.set_value("meta", "created_unix", int(Time.get_unix_time_from_system()))
+	file.set_value("game", "state", state)
+	if file.save(temp_path) != OK:
+		return false
+	var verification := ConfigFile.new()
+	if verification.load(temp_path) != OK:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(temp_path))
+		return false
+	var verified_state: Variant = verification.get_value("game", "state", null)
+	if not verified_state is Dictionary:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(temp_path))
+		return false
+	if FileAccess.file_exists(path):
+		if FileAccess.file_exists(backup_path):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(backup_path))
+		if DirAccess.rename_absolute(ProjectSettings.globalize_path(path), ProjectSettings.globalize_path(backup_path)) != OK:
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(temp_path))
+			return false
+	if DirAccess.rename_absolute(ProjectSettings.globalize_path(temp_path), ProjectSettings.globalize_path(path)) != OK:
+		if not FileAccess.file_exists(path) and FileAccess.file_exists(backup_path):
+			DirAccess.rename_absolute(ProjectSettings.globalize_path(backup_path), ProjectSettings.globalize_path(path))
+		return false
+	return true
+
+func create_new_game(slot_id: String = "") -> bool:
+	if slot_id.is_empty():
+		for candidate in SLOT_IDS:
+			if not slot_exists(candidate):
+				slot_id = candidate
+				break
+	if not slot_id in SLOT_IDS or slot_exists(slot_id):
+		return false
+	var new_state := _default_state()
+	if not _write_slot_atomic(slot_id, new_state, true):
+		return false
+	active_state = new_state.duplicate(true)
 	profile["last_slot"] = slot_id
-	return save_profile()
+	if not save_profile():
+		return false
+	return true
 
 func get_last_slot() -> String:
 	return str(profile.get("last_slot", ""))
 
+func _read_slot(slot_id: String) -> Dictionary:
+	if not slot_id in SLOT_IDS:
+		return {}
+	for candidate_path in [_slot_path(slot_id), _slot_path(slot_id) + ".bak"]:
+		var file := ConfigFile.new()
+		if file.load(candidate_path) != OK:
+			continue
+		var version := int(file.get_value("meta", "version", 0))
+		if version < 0 or version > SAVE_VERSION:
+			continue
+		var raw_state: Variant = file.get_value("game", "state", {})
+		if not raw_state is Dictionary or raw_state.is_empty():
+			continue
+		var state := _normalize_state(raw_state)
+		return {"state": state, "version": version, "source": candidate_path}
+	return {}
+
 func load_game_state(slot_id: String = "") -> Dictionary:
 	var selected_slot := slot_id if not slot_id.is_empty() else get_last_slot()
-	if selected_slot.is_empty():
+	if not selected_slot in SLOT_IDS:
 		return {}
-	var file := ConfigFile.new()
-	if file.load(_slot_path(selected_slot)) != OK:
-		var backup := ConfigFile.new()
-		if backup.load(_slot_path(selected_slot) + ".bak") != OK:
-			return {}
-		file = backup
-	var version := int(file.get_value("meta", "version", 0))
-	if version != SAVE_VERSION:
+	var loaded := _read_slot(selected_slot)
+	if loaded.is_empty():
 		return {}
+	var state: Dictionary = loaded["state"]
+	var needs_migration := int(loaded["version"]) < SAVE_VERSION or str(loaded["source"]) != _slot_path(selected_slot)
+	active_state = state.duplicate(true)
 	profile["last_slot"] = selected_slot
 	save_profile()
-	active_state = file.get_value("game", "state", {})
+	if needs_migration:
+		_write_slot_atomic(selected_slot, state)
 	return active_state.duplicate(true)
 
 func save_game_state(state: Dictionary, slot_id: String = "") -> bool:
 	var selected_slot := slot_id if not slot_id.is_empty() else get_last_slot()
-	if selected_slot.is_empty() or not selected_slot in ["slot_1", "slot_2", "slot_3"]:
+	if not selected_slot in SLOT_IDS or state.is_empty():
 		return false
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SAVE_DIR))
-	var path := _slot_path(selected_slot)
-	var backup_path := path + ".bak"
-	if FileAccess.file_exists(path):
-		var old_file := FileAccess.open(path, FileAccess.READ)
-		if old_file != null:
-			var old_data := old_file.get_buffer(old_file.get_length())
-			old_file.close()
-			var backup := FileAccess.open(backup_path, FileAccess.WRITE)
-			if backup != null:
-				backup.store_buffer(old_data)
-				backup.close()
-	var file := ConfigFile.new()
-	file.set_value("meta", "version", SAVE_VERSION)
-	file.set_value("meta", "saved_unix", int(Time.get_unix_time_from_system()))
-	file.set_value("game", "state", state)
-	var saved := file.save(path) == OK
-	if saved:
-		active_state = state.duplicate(true)
-	return saved
+	var normalized := _normalize_state(state)
+	if not _write_slot_atomic(selected_slot, normalized):
+		return false
+	active_state = normalized.duplicate(true)
+	return true
+
+func list_slots() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for slot_id in SLOT_IDS:
+		var loaded := _read_slot(slot_id) if slot_exists(slot_id) else {}
+		var state: Dictionary = loaded.get("state", {})
+		var mission_states: Dictionary = state.get("mission_states", {})
+		var mission_count := 0
+		for status in mission_states.values():
+			if str(status) == "completed":
+				mission_count += 1
+		result.append({
+			"id": slot_id,
+			"exists": not loaded.is_empty(),
+			"money": int(state.get("money", 0)),
+			"mission_count": mission_count
+		})
+	return result
 
 func has_continue_game() -> bool:
 	var slot_id := get_last_slot()
-	return not slot_id.is_empty() and slot_exists(slot_id)
+	return not slot_id.is_empty() and not _read_slot(slot_id).is_empty()
 
 func select_slot(slot_id: String) -> bool:
-	if not slot_id in ["slot_1", "slot_2", "slot_3"] or not slot_exists(slot_id):
+	if not slot_id in SLOT_IDS:
 		return false
 	var state := load_game_state(slot_id)
 	if state.is_empty():
