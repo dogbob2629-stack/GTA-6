@@ -83,9 +83,9 @@ func _physics_process(delta: float) -> void:
 		_visual.position.y = absf(sin(_walk_clock)) * 0.035
 		for limb_index in range(_leg_nodes.size()):
 			var gait_phase := _walk_clock + float(limb_index) * PI
-		_leg_nodes[limb_index].rotation.x = sin(gait_phase) * 0.34
-		if limb_index < _shoe_nodes.size():
-			_shoe_nodes[limb_index].rotation.x = sin(gait_phase) * 0.20
+			_leg_nodes[limb_index].rotation.x = sin(gait_phase) * 0.34
+			if limb_index < _shoe_nodes.size():
+				_shoe_nodes[limb_index].rotation.x = sin(gait_phase) * 0.20
 		for limb_index in range(_arm_nodes.size()):
 			_arm_nodes[limb_index].rotation.x = sin(_walk_clock + float(limb_index + 1) * PI) * 0.22
 	move_and_slide()
