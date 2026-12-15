@@ -95,9 +95,11 @@ func _show_slots() -> void:
 	_add_section_label("ЗАГРУЗКА ИГРЫ")
 	for slot in GameSave.list_slots():
 		var slot_id: String = slot["id"]
-		if bool(slot["exists"]):
+		if bool(slot["exists"]) and bool(slot.get("valid", true)):
 			var caption := "СЛОТ %s  •  $%s  •  %s заданий" % [slot_id.right(1), str(slot["money"]), str(slot["mission_count"])]
 			_add_button(caption, func(): _load_slot(slot_id))
+		elif bool(slot["exists"]):
+			_add_button("СЛОТ %s  •  ОШИБКА СОХРАНЕНИЯ" % slot_id.right(1), func(): _show_message("Сохранение не читается. Слот защищён от перезаписи."))
 		else:
 			_add_button("СЛОТ %s  •  ПУСТО" % slot_id.right(1), func(): _show_message("Этот слот пока пуст. Создай новую игру."))
 	_add_button("НАЗАД", _show_main_actions)
