@@ -14,10 +14,10 @@ var paint_catalog: Array[Dictionary] = [
 ]
 
 var catalog: Array[Dictionary] = [
-	{"id": "coastal_coupe", "name": "Coastal Coupe", "price": 0, "speed": 25.0, "color": Color(0.72, 0.12, 0.09)},
-	{"id": "sunset_gt", "name": "Sunset GT", "price": 1850, "speed": 30.0, "color": Color(0.92, 0.48, 0.12)},
-	{"id": "ocean_runner", "name": "Ocean Runner", "price": 2650, "speed": 27.0, "color": Color(0.08, 0.38, 0.66)},
-	{"id": "night_sedan", "name": "Night Sedan", "price": 3400, "speed": 24.0, "color": Color(0.12, 0.14, 0.19)}
+	{"id": "coastal_coupe", "name": "Coastal Coupe", "price": 0, "speed": 25.0, "color": Color(0.72, 0.12, 0.09), "paint_id": "factory_red"},
+	{"id": "sunset_gt", "name": "Sunset GT", "price": 1850, "speed": 30.0, "color": Color(0.92, 0.48, 0.12), "paint_id": "sunset_gold"},
+	{"id": "ocean_runner", "name": "Ocean Runner", "price": 2650, "speed": 27.0, "color": Color(0.08, 0.38, 0.66), "paint_id": "ocean_blue"},
+	{"id": "night_sedan", "name": "Night Sedan", "price": 3400, "speed": 24.0, "color": Color(0.12, 0.14, 0.19), "paint_id": "midnight_black"}
 ]
 
 func _ready() -> void:
@@ -328,6 +328,8 @@ func _spawn_owned_vehicle(item: Dictionary, ordinal: int = -1) -> void:
 	car.set("vehicle_color", item.color)
 	car.set("max_speed", float(item.speed))
 	car.set("owner_vehicle_id", str(item.id))
+	if car.has_method("apply_paint"):
+		car.call("apply_paint", str(item.get("paint_id", "factory_red")), item.color)
 	var offset := Vector3(9.0 + float(maxi(ordinal, 0)) * 3.2, 0.1, 4.0)
 	car.position = global_position + global_basis * offset
 	get_parent().add_child(car)
