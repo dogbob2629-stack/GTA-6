@@ -94,6 +94,8 @@ func _default_state() -> Dictionary:
 		"money": 0,
 		"mission_states": {"intro_city": "active"},
 		"mission_history": [],
+		"achievements": {},
+		"achievement_history": [],
 		"active_mission": "intro_city",
 		"discoveries": {},
 		"discovery_history": [],
@@ -120,10 +122,10 @@ func _default_state() -> Dictionary:
 func _normalize_state(raw_state: Dictionary) -> Dictionary:
 	var state := raw_state.duplicate(true)
 	state.merge(_default_state(), false)
-	for key in ["mission_states", "discoveries", "city_event_cooldowns", "city_event_stats", "world_flags", "wanted_state", "watercraft_state"]:
+	for key in ["mission_states", "discoveries", "achievements", "city_event_cooldowns", "city_event_stats", "world_flags", "wanted_state", "watercraft_state"]:
 		if not state.get(key) is Dictionary:
 			state[key] = _default_state()[key]
-	for key in ["owned_vehicles", "owned_vehicle_states", "completed_activities", "inventory", "mission_history", "discovery_history", "known_residents", "resident_contacts"]:
+	for key in ["owned_vehicles", "owned_vehicle_states", "completed_activities", "inventory", "mission_history", "achievement_history", "discovery_history", "known_residents", "resident_contacts"]:
 		if not state.get(key) is Array:
 			state[key] = []
 	state["money"] = maxi(0, int(state.get("money", 0)))
