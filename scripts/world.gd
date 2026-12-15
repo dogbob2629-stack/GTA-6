@@ -9,6 +9,7 @@ const PEDESTRIAN_SCRIPT = preload("res://scripts/pedestrian.gd")
 const POLICE_SCRIPT = preload("res://scripts/police_unit.gd")
 const WEATHER_SCRIPT = preload("res://scripts/weather_system.gd")
 const SHOP_SCRIPT = preload("res://scripts/shop.gd")
+const GARAGE_SCRIPT = preload("res://scripts/garage.gd")
 const ACTIVITY_SCRIPT = preload("res://scripts/side_activity.gd")
 
 var player: CharacterBody3D
@@ -25,6 +26,7 @@ func _ready() -> void:
 	_build_roads()
 	_build_city()
 	_build_shops()
+	_build_garage()
 	_build_side_activities()
 	_build_pedestrians()
 	_build_landmarks()
@@ -36,6 +38,7 @@ func _ready() -> void:
 	_build_missions()
 	_restore_saved_state()
 	_build_hud()
+	_spawn_owned_garage_cars()
 	if has_node("/root/WantedSystem"):
 		WantedSystem.wanted_level_changed.connect(_on_wanted_level_changed)
 		_sync_police_units(WantedSystem.wanted_level)
@@ -204,6 +207,18 @@ func _add_shop(shop_title: String, shop_position: Vector3, color: Color, stock: 
 	shop.configure(shop_title, color, stock)
 	add_child(shop)
 
+
+func _build_garage() -> void:
+	var garage := Node3D.new()
+	garage.name = "ViceAutoGarage"
+	garage.set_script(GARAGE_SCRIPT)
+	garage.position = Vector3(68, 0.05, 54)
+	add_child(garage)
+
+func _spawn_owned_garage_cars() -> void:
+	var garage := get_node_or_null("ViceAutoGarage")
+	if garage and garage.has_method("spawn_owned_vehicles"):
+		garage.spawn_owned_vehicles()
 
 func _build_side_activities() -> void:
 	_add_side_activity(
