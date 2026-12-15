@@ -92,6 +92,8 @@ func spawn_owned_vehicles() -> void:
 			var saved_upgrades: Variant = saved.get("upgrades", {})
 			if saved_upgrades is Dictionary and spawned.has_method("apply_upgrades"):
 				spawned.call("apply_upgrades", saved_upgrades)
+			if spawned.has_method("set_nitro_charge"):
+				spawned.call("set_nitro_charge", float(saved.get("nitro_charge", 100.0)))
 			var saved_paint := str(saved.get("paint_id", "factory_red"))
 			var paint_item := _find_paint_item(saved_paint)
 			if not paint_item.is_empty() and spawned.has_method("apply_paint"):
@@ -296,7 +298,8 @@ func _store_vehicle_state(state: Dictionary, vehicle: Node3D) -> void:
 		"durability": float(vehicle.get("durability")),
 		"fuel": float(vehicle.get("fuel")),
 		"upgrades": vehicle.call("get_upgrade_data") if vehicle.has_method("get_upgrade_data") else {},
-		"paint_id": str(vehicle.call("get_paint_id")) if vehicle.has_method("get_paint_id") else "factory_red"
+		"paint_id": str(vehicle.call("get_paint_id")) if vehicle.has_method("get_paint_id") else "factory_red",
+		"nitro_charge": float(vehicle.call("get_nitro_charge")) if vehicle.has_method("get_nitro_charge") else 100.0
 	}
 	var replaced := false
 	for index in range(saved_states.size()):
