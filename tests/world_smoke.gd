@@ -274,6 +274,17 @@ func _verify_world() -> void:
 	if crossing_signal.find_child("PedestrianSignalCountdown_X", true, false) == null or crossing_signal.find_child("PedestrianSignalCountdown_Z", true, false) == null or not crossing_signal.has_method("get_seconds_to_phase_change") or not crossing_signal.has_method("get_pedestrian_signal_text"):
 		_fail("Pedestrian crossing countdown displays are missing.")
 		return
+	cached_crowd_agent.set("_crossing_signal_scan_timer", 0.0)
+	cached_crowd_agent.global_position = crossing_signal.global_position + Vector3(0.0, 0.0, 4.0)
+	cached_crowd_agent.call("_is_crossing_signal_blocked", Vector3.FORWARD)
+	var cached_crossings: Array = cached_crowd_agent.get("_cached_crossing_signals")
+	if not cached_crossings.has(crossing_signal):
+		_fail("Pedestrian did not cache the nearby crossing signal.")
+		return
+	cached_crowd_agent.call("_is_crossing_signal_blocked", Vector3.FORWARD)
+	if (cached_crowd_agent.get("_cached_crossing_signals") as Array).size() != cached_crossings.size():
+		_fail("Pedestrian crossing cache changed during its valid interval.")
+		return
 	var saved_traffic_position := traffic_car.global_position
 	traffic_car.global_position = crossing_signal.global_position + Vector3(0.0, 0.0, 5.0)
 	var signal_test_direction := Vector3(0.0, 0.0, -1.0)
