@@ -56,6 +56,19 @@ func _verify_world() -> void:
 	if get_tree().get_nodes_in_group("ambient_wildlife").size() != 1:
 		_fail("Coastal wildlife controller was not created.")
 		return
+	var street_lamps := get_tree().get_nodes_in_group("street_lamp_meshes")
+	var street_lights := get_tree().get_nodes_in_group("street_lights")
+	if street_lamps.size() < 10 or street_lights.size() < 5:
+		_fail("Coastal promenade street lighting fixtures are incomplete.")
+		return
+	world.call("_set_street_lighting", true)
+	if not (street_lamps[0] as MeshInstance3D).visible:
+		_fail("Street lamp emissive fixtures did not activate at night.")
+		return
+	world.call("_set_street_lighting", false)
+	if (street_lamps[0] as MeshInstance3D).visible:
+		_fail("Street lamp fixtures remained visibly lit during daytime.")
+		return
 	var wildlife_controller := get_tree().get_nodes_in_group("ambient_wildlife")[0]
 	if wildlife_controller.get_child_count() < 6:
 		_fail("The coastal bird flock is missing procedural birds.")
