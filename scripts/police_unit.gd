@@ -18,6 +18,7 @@ var _state_message_clock := 0.0
 var _spawn_position := Vector3.ZERO
 var _last_seen_timer := 0.0
 var _returning := false
+var _previous_siren_distance := -1.0
 
 func _ready() -> void:
 	_spawn_position = global_position
@@ -44,6 +45,7 @@ func _physics_process(delta: float) -> void:
 	var offset := player_position - global_position
 	offset.y = 0.0
 	var distance := offset.length()
+	_update_siren_mix(distance, delta)
 
 	if wanted <= 0:
 		_set_response_state("RETURN")
@@ -97,6 +99,30 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	_update_lights(delta)
 	_try_safe_stop(distance, delta)
+
+
+func _get_siren_mix(distance: float, closing_rate: float) -> Vector2:
+	var proximity := 1.0 - clampf(distance / 85.0, 0.0, 1.0)
+	var volume_db := lerpf(-19.0, -7.0, proximity * proximity * (3.0 - 2.0 * proximity))
+	var pitch := clampf(1.0 + closing_rate * 0.006, 0.88, 1.12)
+	return Vector2(volume_db, pitch)
+
+
+func _update_siren_mix(distance: float, delta: float) -> void:
+	if not is_instance_valid(_siren):
+		return
+	if _response_state != "PURSUIT":
+		_siren.volume_db = move_toward(_siren.volume_db, -30.0, 24.0 * delta)
+		_siren.pitch_scale = move_toward(_siren.pitch_scale, 1.0, 0.8 * delta)
+		_previous_siren_distance = -1.0
+		return
+	var closing_rate := 0.0
+	if _previous_siren_distance >= 0.0 and delta > 0.0001:
+		closing_rate = (_previous_siren_distance - distance) / delta
+	_previous_siren_distance = distance
+	var mix := _get_siren_mix(distance, closing_rate)
+	_siren.volume_db = move_toward(_siren.volume_db, mix.x, 24.0 * delta)
+	_siren.pitch_scale = move_toward(_siren.pitch_scale, mix.y, 0.8 * delta)
 
 
 func _set_response_state(next_state: String) -> void:
