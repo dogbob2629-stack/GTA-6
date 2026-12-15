@@ -9,7 +9,7 @@
 - Android application ID: `com.dogbob2629.gtavi_fanproject` (distinct package ID for this unofficial fan project).
 - ABI: ARM64.
 - Minimum Android API: 23.
-- Target Android API: 35.
+- Target Android API: 34 (Godot 4.4.1 default).
 - Renderer: Godot Compatibility / OpenGL ES 3.
 - Internet permission: disabled; single-player remains offline.
 - Existing custom app icon is retained unchanged.
