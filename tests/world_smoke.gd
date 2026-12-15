@@ -337,6 +337,20 @@ func _verify_world() -> void:
 	if world.hud == null or not world.hud.has_method("open_mission_journal"):
 		_fail("Mobile story journal is not available from the HUD.")
 		return
+	if world.hud.get("pause_button") == null or world.hud.get("pause_overlay") == null:
+		_fail("Mobile pause controls were not created.")
+		return
+	if int(world.hud.process_mode) != Node.PROCESS_MODE_ALWAYS:
+		_fail("Pause HUD cannot receive input while the game tree is paused.")
+		return
+	world.hud.call("_toggle_pause_menu")
+	if not get_tree().paused or not bool(world.hud.get("pause_overlay").visible):
+		_fail("Mobile pause menu did not pause the game.")
+		return
+	world.hud.call("_toggle_pause_menu")
+	if get_tree().paused or bool(world.hud.get("pause_overlay").visible):
+		_fail("Mobile pause menu did not resume the game.")
+		return
 	if AchievementManager.get_definitions().size() < 10:
 		_fail("Achievement catalogue is incomplete.")
 		return
