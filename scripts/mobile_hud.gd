@@ -522,7 +522,7 @@ func open_mission_journal() -> void:
 		if str(status) == "completed":
 			completed_count += 1
 	var progress := Label.new()
-	progress.text = "ГЛАВА 1  •  ВЫПОЛНЕНО ЗАДАНИЙ: %d" % completed_count
+	progress.text = "СЮЖЕТ  •  ВЫПОЛНЕНО ЗАДАНИЙ: %d" % completed_count
 	progress.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	progress.add_theme_color_override("font_color", Color(0.55, 0.88, 1.0))
 	layout.add_child(progress)
