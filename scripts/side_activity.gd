@@ -12,6 +12,8 @@ var _destination_area: Area3D
 var _destination_marker: MeshInstance3D
 var _player: Node3D
 
+const ACTIVITY_STAGE_COUNT := 2
+
 func configure(new_id: String, new_title: String, new_description: String, new_reward: int, board_position: Vector3, target_position: Vector3, color: Color) -> void:
 	activity_id = new_id
 	title = new_title
@@ -59,7 +61,7 @@ func _build_board() -> void:
 func _build_destination() -> void:
 	_destination_area = Area3D.new()
 	_destination_area.name = "DeliveryCheckpoint"
-	_destination_area.position = destination - position
+	_destination_area.position = _checkpoint_position_for_stage(0)
 	_destination_area.monitoring = true
 	var collision := CollisionShape3D.new()
 	var sphere := SphereShape3D.new()
@@ -102,7 +104,8 @@ func interact(actor: Node) -> String:
 		"id": activity_id,
 		"title": title,
 		"reward": reward,
-		"destination": destination
+		"destination": destination,
+		"stage": 0
 	}
 	if not GameSave.save_game_state(state):
 		return "Не удалось сохранить работу. Попробуй ещё раз."
@@ -118,10 +121,17 @@ func refresh_state() -> void:
 	var active: Dictionary = state.get("active_activity", {})
 	var completed: Array = state.get("completed_activities", [])
 	var is_active := str(active.get("id", "")) == activity_id
+	if is_active:
+		_destination_area.position = _checkpoint_position_for_stage(clampi(int(active.get("stage", 0)), 0, ACTIVITY_STAGE_COUNT - 1))
 	var is_completed := activity_id in completed
 	_destination_area.monitoring = is_active
 	if is_instance_valid(_destination_marker):
 		_destination_marker.visible = is_active and not is_completed
+
+func _checkpoint_position_for_stage(stage: int) -> Vector3:
+	if stage <= 0:
+		return (position + destination) * 0.5 - position
+	return destination - position
 
 func refresh_all() -> void:
 	for item in get_tree().get_nodes_in_group("side_activities"):
@@ -137,6 +147,20 @@ func _on_destination_entered(body: Node3D) -> void:
 		return
 	var completed: Array = state.get("completed_activities", [])
 	if activity_id in completed:
+		return
+	var stage := clampi(int(active.get("stage", 0)), 0, ACTIVITY_STAGE_COUNT - 1)
+	if stage < ACTIVITY_STAGE_COUNT - 1:
+		active["stage"] = stage + 1
+		state["active_activity"] = active
+		if not GameSave.save_game_state(state):
+			body.set("status_message", "ОШИБКА СОХРАНЕНИЯ ЭТАПА")
+			body.set("message_time", 5.0)
+			return
+		body.set("status_message", "ЭТАП 1/2 ВЫПОЛНЕН — НАПРАВЛЯЙСЯ К ФИНАЛЬНОЙ ТОЧКЕ")
+		body.set("message_time", 5.0)
+		refresh_all()
+		if has_node("/root/AudioSystem"):
+			AudioSystem.play_ui()
 		return
 	state["money"] = int(state.get("money", 0)) + reward
 	completed.append(activity_id)
