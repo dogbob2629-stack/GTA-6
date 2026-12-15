@@ -46,9 +46,9 @@ func _verify_world() -> void:
 	weather_controller.set("_day_clock", 0.9)
 	test_car.set("entered", true)
 	test_car.call("refresh_headlights")
-	print("WORLD DEBUG: entered=", test_car.get("entered"), " night=", weather_controller.call("is_night"), " headlights=", test_car.get("_headlight_nodes").size())
+	var headlight_nodes: Array = test_car.get("_headlight_nodes")
 	var visible_headlight_count := 0
-	for headlight in test_car.find_children("FunctionalHeadlight", "SpotLight3D", true, false):
+	for headlight in headlight_nodes:
 		if headlight.visible:
 			visible_headlight_count += 1
 	if visible_headlight_count < 2:
@@ -56,7 +56,7 @@ func _verify_world() -> void:
 		return
 	test_car.set("entered", false)
 	test_car.call("_process", 0.5)
-	for headlight in test_car.find_children("FunctionalHeadlight", "SpotLight3D", true, false):
+	for headlight in headlight_nodes:
 		if headlight.visible:
 			_fail("Headlights remained on after leaving the driver's seat.")
 			return
