@@ -675,6 +675,13 @@ func _verify_world() -> void:
 	if float(owned_car.call("get_tire_visual_width")) <= 1.0:
 		_fail("Tire upgrade did not widen the vehicle wheel visuals.")
 		return
+	var visible_calipers := 0
+	for caliper in owned_car.get("_brake_caliper_nodes"):
+		if is_instance_valid(caliper) and caliper.visible:
+			visible_calipers += 1
+	if visible_calipers != 4:
+		_fail("Brake upgrade did not reveal all four brake calipers.")
+		return
 	var upgraded_speed := float(owned_car.get("max_speed"))
 	owned_car.call("repair")
 	if not is_equal_approx(float(owned_car.get("max_speed")), upgraded_speed):
