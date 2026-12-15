@@ -171,7 +171,7 @@ func _verify_world() -> void:
 		return
 	lighthouse_secret.call("_on_body_entered", player)
 	secret_state = GameSave.load_game_state(migration_slot)
-	if int(secret_state.get("money", 0)) != secret_reward + 450 or secret_state.get("discovery_history", []).size() != 1 or secret_state.get("achievement_history", []).size() != 2:
+	if int(secret_state.get("money", 0)) != secret_reward + 200 or secret_state.get("discovery_history", []).size() != 1 or secret_state.get("achievement_history", []).size() != 2:
 		_fail("Duplicate secret changed save: money=%d expected=%d discovery_history=%d achievement_history=%d achievements=%s" % [int(secret_state.get("money", 0)), secret_reward + 200, secret_state.get("discovery_history", []).size(), secret_state.get("achievement_history", []).size(), str(secret_state.get("achievements", {}))])
 		return
 	world.call("_restore_saved_state")
