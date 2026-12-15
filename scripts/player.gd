@@ -121,7 +121,7 @@ func interact_nearby() -> void:
 		return
 	var nearest: Node3D = null
 	var nearest_distance := 4.5
-	for group_name in ["vehicles", "pedestrians"]:
+	for group_name in ["vehicles", "pedestrians", "shops"]:
 		for item in get_tree().get_nodes_in_group(group_name):
 			if not is_instance_valid(item):
 				continue
