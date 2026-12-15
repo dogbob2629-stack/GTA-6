@@ -364,8 +364,8 @@ func _verify_world() -> void:
 	if get_tree().paused or bool(world.hud.get("pause_overlay").visible):
 		_fail("Android back/Escape key did not resume the game.")
 		return
-	if AchievementManager.get_definitions().size() < 10:
-		_fail("Achievement catalogue is incomplete.")
+	if AchievementManager.get_definitions().size() < 21:
+		_fail("Expanded achievement catalogue is incomplete.")
 		return
 	var legacy_chapter_two := GameSave.load_game_state(migration_slot)
 	legacy_chapter_two["mission_states"] = {
@@ -408,6 +408,13 @@ func _verify_world() -> void:
 		if chapter_three_point == null or chapter_three_point.get("mission_steps").size() != 2:
 			_fail("Third story chapter is missing a multi-stage objective: " + mission_id)
 			return
+	var achievement_probe: Dictionary = second_stage_state.duplicate(true)
+	var achievement_probe_missions: Dictionary = achievement_probe.get("mission_states", {})
+	achievement_probe_missions["port_shutdown"] = "completed"
+	achievement_probe["mission_states"] = achievement_probe_missions
+	if int(AchievementManager.get_progress_summary(achievement_probe).get("chapter_three", 0)) != 1:
+		_fail("Third chapter completion achievement progress was not calculated.")
+		return
 	var chapter_three_migration: Dictionary = second_stage_state.duplicate(true)
 	var chapter_three_states: Dictionary = chapter_three_migration.get("mission_states", {})
 	chapter_three_states["harbor_signal"] = "completed"
