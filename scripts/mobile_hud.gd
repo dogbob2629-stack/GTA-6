@@ -55,6 +55,9 @@ func _process(_delta: float) -> void:
 		var in_car := active_vehicle is Node3D and is_instance_valid(active_vehicle) and active_vehicle.has_method("honk")
 		horn_button.visible = in_car
 		nitro_button.visible = in_car and active_vehicle.has_method("set_nitro_enabled")
+		nitro_status_label.visible = nitro_button.visible
+		if not nitro_button.visible and nitro_button.button_pressed:
+			nitro_button.set_pressed_no_signal(false)
 		if nitro_button.visible:
 			var charge := float(active_vehicle.call("get_nitro_charge"))
 			nitro_button.text = "НИТРО  %d%%" % int(round(charge))
