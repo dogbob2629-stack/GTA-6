@@ -17,6 +17,7 @@ var _weather_controller: Node
 
 func _ready() -> void:
 	add_to_group("vehicles")
+	add_to_group("watercraft")
 	var weather_nodes := get_tree().get_nodes_in_group("weather_controller")
 	if not weather_nodes.is_empty():
 		_weather_controller = weather_nodes[0]
