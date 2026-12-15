@@ -26,6 +26,7 @@ func _ready() -> void:
 	_build_roads()
 	_build_city()
 	_build_expansion_districts()
+	_build_district_roads()
 	_build_shops()
 	_build_garage()
 	_build_side_activities()
@@ -222,6 +223,36 @@ func _build_expansion_districts() -> void:
 	_add_box("Harbor Crane Right", Vector3(125, 7.0, 119), Vector3(1.0, 14.0, 1.0), Color(0.82, 0.56, 0.14))
 	_add_box("Harbor Crane Beam", Vector3(108, 14.0, 119), Vector3(35, 1.0, 1.0), Color(0.82, 0.56, 0.14))
 	_add_box("Harbor Crane Trolley", Vector3(113, 12.5, 119), Vector3(2.0, 2.0, 2.0), Color(0.12, 0.15, 0.17))
+
+
+func _build_district_roads() -> void:
+	# Airport access: a short branch from the boulevard approaches the terminal
+	# from the south, leaving the terminal and runway unobstructed.
+	_add_box("Airport Access Road", Vector3(55, 0.035, -48), Vector3(8.5, 0.17, 48), Color(0.075, 0.085, 0.095))
+	_add_box("Airport Terminal Approach", Vector3(71.5, 0.035, -72), Vector3(33, 0.17, 8.5), Color(0.075, 0.085, 0.095))
+	for z in range(-68, -28, 10):
+		_add_box("Airport Road Marking", Vector3(55, 0.135, z), Vector3(0.18, 0.025, 3.2), Color(0.95, 0.82, 0.47), false)
+	for x in range(60, 87, 9):
+		_add_box("Airport Approach Marking", Vector3(x, 0.135, -72), Vector3(3.0, 0.025, 0.18), Color(0.95, 0.82, 0.47), false)
+
+	# Forest road links the western city edge to the existing ranger trail.
+	_add_box("Forest Access Road", Vector3(-84.5, 0.035, 14), Vector3(53, 0.17, 8.5), Color(0.075, 0.085, 0.095))
+	for x in range(-105, -62, 9):
+		_add_box("Forest Road Marking", Vector3(x, 0.135, 14), Vector3(3.0, 0.025, 0.18), Color(0.95, 0.82, 0.47), false)
+
+	# The existing Ocean Drive continues into a port access spur.
+	_add_box("South Port Access Road", Vector3(55.5, 0.035, 103), Vector3(111, 0.17, 8.5), Color(0.075, 0.085, 0.095))
+	for x in range(8, 105, 10):
+		_add_box("Port Road Marking", Vector3(x, 0.135, 103), Vector3(3.2, 0.025, 0.18), Color(0.95, 0.82, 0.47), false)
+
+	# Low, non-colliding shoulders make the road edges readable without
+	# creating extra physics bodies on the mobile build.
+	for x in [50.0, 60.0]:
+		_add_box("Airport Road Shoulder", Vector3(x, 0.018, -48), Vector3(0.65, 0.035, 48), Color(0.36, 0.37, 0.34), false)
+	for z in [9.0, 19.0]:
+		_add_box("Forest Road Shoulder", Vector3(-84.5, 0.018, z), Vector3(53, 0.035, 0.65), Color(0.36, 0.37, 0.34), false)
+	for z in [98.0, 108.0]:
+		_add_box("Port Road Shoulder", Vector3(55.5, 0.018, z), Vector3(111, 0.035, 0.65), Color(0.36, 0.37, 0.34), false)
 
 func _add_pine_tree(pos: Vector3, scale_value: float) -> void:
 	var trunk := MeshInstance3D.new()
