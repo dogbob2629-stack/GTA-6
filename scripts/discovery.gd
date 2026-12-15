@@ -8,6 +8,7 @@ var visual: MeshInstance3D
 const LEGACY_SAVE_PATH := "user://discoveries.cfg"
 
 func _ready() -> void:
+	add_to_group("discoveries")
 	var state: Dictionary = GameSave.load_game_state()
 	var discoveries: Dictionary = state.get("discoveries", {})
 	var legacy := ConfigFile.new()
