@@ -18,7 +18,9 @@ func _ready() -> void:
 		state["discoveries"] = discoveries
 		GameSave.save_game_state(state)
 	if bool(discoveries.get(discovery_id, false)):
-		found = true
+		for achievement in unlocked_achievements:
+		body.notify_discovery("ДОСТИЖЕНИЕ: " + str(achievement.get("title", "")), str(achievement.get("description", "")) + " Награда: $" + str(achievement.get("reward", 0)))
+	found = true
 		monitoring = false
 		return
 	monitoring = true
@@ -62,6 +64,7 @@ func _on_body_entered(body: Node3D) -> void:
 	while history.size() > 100:
 		history.pop_front()
 	state["discovery_history"] = history
+	var unlocked_achievements: Array[Dictionary] = AchievementManager.evaluate(state)
 	if not GameSave.save_game_state(state):
 		return
 	found = true
