@@ -32,6 +32,7 @@ var _tire_upgrade_level := 0
 var _collision_cooldown := 0.0
 var _horn_cooldown := 0.0
 var _paint_material: StandardMaterial3D
+var paint_id := "factory_red"
 var _wheel_nodes: Array[MeshInstance3D] = []
 var _wheel_hub_nodes: Array[MeshInstance3D] = []
 var _brake_caliper_nodes: Array[MeshInstance3D] = []
@@ -319,6 +320,17 @@ func get_tire_visual_width() -> float:
 	if _wheel_nodes.is_empty():
 		return 1.0
 	return _wheel_nodes[0].scale.y
+
+
+func apply_paint(new_paint_id: String, paint_color: Color) -> void:
+	paint_id = new_paint_id
+	vehicle_color = paint_color
+	if _paint_material:
+		_paint_material.albedo_color = vehicle_color if durability >= 65.0 else vehicle_color.darkened(0.48)
+
+
+func get_paint_id() -> String:
+	return paint_id
 
 
 func set_durability(value: float) -> void:
