@@ -26,6 +26,7 @@ func _ready() -> void:
 	_build_roads()
 	_build_city()
 	_build_expansion_districts()
+	_build_east_promenade()
 	_build_district_roads()
 	_build_shops()
 	_build_garage()
@@ -280,6 +281,81 @@ func _add_pine_tree(pos: Vector3, scale_value: float) -> void:
 		crown.material_override = foliage
 		add_child(crown)
 
+func _build_east_promenade() -> void:
+	# A new walkable coastal quarter with a hotel, diner, public boardwalk and rescue point.
+	_add_box("Promenade Coastal Boulevard", Vector3(108, 0.035, 8), Vector3(8.5, 0.17, 156), Color(0.075, 0.085, 0.095))
+	for z in range(-64, 84, 10):
+		_add_box("Promenade Lane Marking", Vector3(108, 0.135, z), Vector3(0.18, 0.025, 3.2), Color(0.95, 0.82, 0.47), false)
+	for x in [103.0, 113.0]:
+		_add_box("Promenade Road Shoulder", Vector3(x, 0.018, 8), Vector3(0.65, 0.035, 156), Color(0.36, 0.37, 0.34), false)
+
+	# Hotel and diner: separate collision shells and detailed facade elements.
+	_add_box("Seabreeze Hotel", Vector3(88, 4.2, -43), Vector3(19, 8.4, 17), Color(0.72, 0.68, 0.57))
+	_add_box("Hotel Roof Canopy", Vector3(88, 8.65, -43), Vector3(20, 0.35, 18), Color(0.16, 0.28, 0.34), false)
+	_add_box("Hotel Entrance", Vector3(88, 1.8, -34.25), Vector3(5.5, 3.6, 0.18), Color(0.10, 0.25, 0.31), false)
+	_add_box("Hotel Sign", Vector3(88, 7.2, -34.0), Vector3(9.0, 1.0, 0.25), Color(0.08, 0.48, 0.58), false)
+	_add_building_windows(Vector3(88, 0, -43), 19, 8.4, 17)
+	_add_box("Coastline Diner Building", Vector3(89, 2.5, -8), Vector3(16, 5, 12), Color(0.76, 0.72, 0.62))
+	_add_box("Diner Awning", Vector3(89, 4.15, -1.65), Vector3(17, 0.45, 2.2), Color(0.72, 0.20, 0.15), false)
+	_add_box("Diner Front Glass", Vector3(89, 1.8, -1.85), Vector3(11, 2.8, 0.12), Color(0.08, 0.25, 0.31), false)
+	_add_box("Diner Sign", Vector3(89, 4.55, -1.7), Vector3(8.0, 0.75, 0.25), Color(0.96, 0.72, 0.35), false)
+
+	# Boardwalk, pier, seating and a lifeguard station.
+	_add_box("East Coast Boardwalk", Vector3(129, 0.12, 20), Vector3(9, 0.32, 106), Color(0.48, 0.32, 0.20))
+	_add_box("Boardwalk Pier", Vector3(137, 0.08, 8), Vector3(13, 0.30, 18), Color(0.43, 0.29, 0.18))
+	for z in range(-28, 72, 8):
+		_add_box("Boardwalk Plank Seam", Vector3(129, 0.29, z), Vector3(8.7, 0.025, 0.10), Color(0.28, 0.20, 0.14), false)
+	_add_box("Lifeguard Station", Vector3(120, 2.5, 60), Vector3(5.0, 5.0, 5.0), Color(0.90, 0.86, 0.72))
+	_add_box("Lifeguard Roof", Vector3(120, 5.25, 60), Vector3(6.0, 0.55, 6.0), Color(0.78, 0.20, 0.14), false)
+	_add_box("Lifeguard Front Window", Vector3(120, 3.4, 57.42), Vector3(3.2, 1.25, 0.12), Color(0.10, 0.29, 0.36), false)
+	for z in [-22.0, 2.0, 26.0, 50.0]:
+		_add_promenade_bench(Vector3(123, 0.34, z))
+	for z in [-48.0, -18.0, 12.0, 42.0, 72.0]:
+		_add_promenade_lamp(Vector3(103, 0, z))
+		_add_promenade_lamp(Vector3(134, 0, z))
+	_add_palm(Vector3(118, 0, -66), RandomNumberGenerator.new())
+	_add_palm(Vector3(137, 0, -60), RandomNumberGenerator.new())
+	_add_palm(Vector3(118, 0, 82), RandomNumberGenerator.new())
+
+	_add_shop("COAST DINER", Vector3(89, 0, -7), Color(0.72, 0.24, 0.16), [
+		{"id": "coffee", "name": "Кофе с собой", "price": 14, "category": "food"},
+		{"id": "sandwich", "name": "Сэндвич", "price": 22, "category": "food"},
+		{"id": "beach_kit", "name": "Пляжный набор", "price": 48, "category": "supplies"}
+	])
+
+func _add_promenade_lamp(pos: Vector3) -> void:
+	var post := MeshInstance3D.new()
+	var post_mesh := CylinderMesh.new()
+	post_mesh.top_radius = 0.07
+	post_mesh.bottom_radius = 0.11
+	post_mesh.height = 4.2
+	post.mesh = post_mesh
+	post.position = pos + Vector3(0, 2.1, 0)
+	var metal := StandardMaterial3D.new()
+	metal.albedo_color = Color(0.12, 0.16, 0.19)
+	metal.metallic = 0.62
+	metal.roughness = 0.38
+	post.material_override = metal
+	add_child(post)
+	var lamp := MeshInstance3D.new()
+	var lamp_mesh := SphereMesh.new()
+	lamp_mesh.radius = 0.32
+	lamp_mesh.height = 0.64
+	lamp.mesh = lamp_mesh
+	lamp.position = pos + Vector3(0, 4.15, 0)
+	var glow := StandardMaterial3D.new()
+	glow.albedo_color = Color(1.0, 0.78, 0.48)
+	glow.emission_enabled = true
+	glow.emission = Color(1.0, 0.48, 0.18) * 1.6
+	lamp.material_override = glow
+	add_child(lamp)
+
+func _add_promenade_bench(pos: Vector3) -> void:
+	_add_box("Promenade Bench Seat", pos, Vector3(2.4, 0.18, 0.65), Color(0.34, 0.22, 0.14), false)
+	_add_box("Promenade Bench Back", pos + Vector3(0, 0.52, -0.25), Vector3(2.4, 0.72, 0.16), Color(0.34, 0.22, 0.14), false)
+	for x_offset in [-0.85, 0.85]:
+		_add_box("Promenade Bench Leg", pos + Vector3(x_offset, -0.22, 0), Vector3(0.12, 0.55, 0.48), Color(0.12, 0.15, 0.17), false)
+
 func _build_shops() -> void:
 	_add_shop("24/7 MARKET", Vector3(-78, 0, -8), Color(0.12, 0.55, 0.60), [
 		{"id": "water", "name": "Бутылка воды", "price": 8, "category": "food"},
@@ -418,6 +494,33 @@ func _build_side_activities() -> void:
 		Vector3(132, 0, 124),
 		Color(0.78, 0.48, 0.14)
 	)
+	_add_side_activity(
+		"hotel_guest_luggage",
+		"Чемодан у отеля",
+		"Забери забытый чемодан у стойки отеля и доставь его на пирс.",
+		460,
+		Vector3(88, 0, -31),
+		Vector3(137, 0, 8),
+		Color(0.18, 0.52, 0.72)
+	)
+	_add_side_activity(
+		"beach_rescue_supply",
+		"Снаряжение спасателей",
+		"Доставь спасательное снаряжение на пост у восточного пляжа.",
+		520,
+		Vector3(89, 0, -1),
+		Vector3(120, 0, 60),
+		Color(0.82, 0.25, 0.18)
+	)
+	_add_side_activity(
+		"promenade_evening_delivery",
+		"Вечерняя доставка",
+		"Отнеси заказ посетителю на северной части променада.",
+		490,
+		Vector3(89, 0, -12),
+		Vector3(129, 0, -42),
+		Color(0.78, 0.60, 0.24)
+	)
 
 func _add_side_activity(id: String, title: String, description: String, reward: int, board_position: Vector3, target_position: Vector3, color: Color) -> void:
 	var activity := Node3D.new()
@@ -457,7 +560,9 @@ func _build_pedestrians() -> void:
 		[Vector3(12, 0, -78), Vector3(12, 0, -38), Vector3(12, 0, 2), Vector3(12, 0, 42), Vector3(12, 0, 82)],
 		[Vector3(70, 0, -78), Vector3(88, 0, -78), Vector3(106, 0, -78), Vector3(106, 0, -70), Vector3(88, 0, -70)],
 		[Vector3(-128, 0, -36), Vector3(-111, 0, -12), Vector3(-96, 0, 12), Vector3(-111, 0, 34)],
-		[Vector3(88, 0, 91), Vector3(106, 0, 91), Vector3(125, 0, 91), Vector3(125, 0, 111), Vector3(105, 0, 111)]
+		[Vector3(88, 0, 91), Vector3(106, 0, 91), Vector3(125, 0, 91), Vector3(125, 0, 111), Vector3(105, 0, 111)],
+		[Vector3(118, 0, -55), Vector3(118, 0, -25), Vector3(118, 0, 5), Vector3(118, 0, 35), Vector3(118, 0, 65)],
+		[Vector3(132, 0, -48), Vector3(132, 0, -18), Vector3(132, 0, 12), Vector3(132, 0, 42), Vector3(132, 0, 68)]
 	]
 	for route_index in range(routes.size()):
 		var route: Array = routes[route_index]
@@ -492,6 +597,9 @@ func _build_landmarks() -> void:
 	_add_discovery("Огни аэропорта", "Среди взлётных огней есть место, о котором не пишут в туристических буклетах.", Vector3(70, 0, -104))
 	_add_discovery("Тихий заповедник", "Старая тропа хранит метку лесных смотрителей.", Vector3(-111, 0, 34))
 	_add_discovery("Портовый сигнал", "На грузовом причале спрятан знак старой команды докеров.", Vector3(132, 0, 124))
+	_add_discovery("Огни променада", "На восточной набережной сохранилась старая отметка ночного смотрителя.", Vector3(134, 0, 42))
+	_add_discovery("Пирс на рассвете", "С конца деревянного пирса открывается тихий вид на океан.", Vector3(141, 0, 8))
+	_add_discovery("Старый отель", "У входа в Seabreeze Hotel спрятана памятная табличка.", Vector3(88, 0, -34))
 
 func _add_discovery(title: String, description: String, pos: Vector3) -> void:
 	var item := Area3D.new()
@@ -517,7 +625,8 @@ func _build_traffic() -> void:
 		[Vector3(88, 0.1, -20.8), Vector3(0, 0.1, -20.8), Vector3(-88, 0.1, -20.8), Vector3(0, 0.1, -20.8)],
 		[Vector3(55, 0.1, -27), Vector3(55, 0.1, -48), Vector3(55, 0.1, -68), Vector3(71, 0.1, -72), Vector3(55, 0.1, -68), Vector3(55, 0.1, -48)],
 		[Vector3(3.2, 0.1, 103), Vector3(55, 0.1, 103), Vector3(105, 0.1, 103), Vector3(55, 0.1, 103)],
-		[Vector3(-60, 0.1, 14), Vector3(-84, 0.1, 14), Vector3(-108, 0.1, 14), Vector3(-84, 0.1, 14)]
+		[Vector3(-60, 0.1, 14), Vector3(-84, 0.1, 14), Vector3(-108, 0.1, 14), Vector3(-84, 0.1, 14)],
+		[Vector3(106, 0.1, -65), Vector3(106, 0.1, -25), Vector3(106, 0.1, 15), Vector3(106, 0.1, 55), Vector3(106, 0.1, 85), Vector3(106, 0.1, 15)]
 	]
 	for index in range(routes.size()):
 		var car := CharacterBody3D.new()
