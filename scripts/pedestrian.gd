@@ -78,6 +78,17 @@ func _physics_process(delta: float) -> void:
 		return
 	_animation_state = "walk"
 	var direction := offset.normalized()
+	if _is_crossing_signal_blocked(direction):
+		_animation_state = "idle"
+		velocity.x = move_toward(velocity.x, 0.0, walk_speed * 4.0 * delta)
+		velocity.z = move_toward(velocity.z, 0.0, walk_speed * 4.0 * delta)
+		if not is_on_floor():
+			velocity.y -= 18.0 * delta
+		else:
+			velocity.y = -0.15
+		_update_idle_animation(delta)
+		move_and_slide()
+		return
 	_avoidance_refresh -= delta
 	if _avoidance_refresh <= 0.0:
 		_cached_avoidance = _calculate_crowd_avoidance()
@@ -229,6 +240,24 @@ func _update_daily_schedule() -> void:
 				_schedule_speed *= 0.68
 			elif weather_text.begins_with("Дождь"):
 				_schedule_speed *= 0.88
+
+func _is_crossing_signal_blocked(direction: Vector3) -> bool:
+	var horizontal_direction := direction
+	horizontal_direction.y = 0.0
+	if horizontal_direction.length_squared() < 0.01:
+		return false
+	for signal_node in get_tree().get_nodes_in_group("traffic_signals"):
+		if not is_instance_valid(signal_node) or not signal_node is Node3D:
+			continue
+		var distance := global_position.distance_to(signal_node.global_position)
+		if distance > 8.5:
+			continue
+		if signal_node.has_method("is_red_for_direction"):
+			# Pedestrians cross only while traffic moving along their crossing
+			# direction has a red signal.
+			if not bool(signal_node.call("is_red_for_direction", horizontal_direction.normalized())):
+				return true
+	return false
 
 func _get_crowd_avoidance() -> Vector3:
 	return _cached_avoidance
