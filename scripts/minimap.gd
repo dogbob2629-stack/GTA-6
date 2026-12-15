@@ -68,6 +68,23 @@ func _draw() -> void:
 		var wp := _map_point(Vector2(waypoint.x, waypoint.z), center, scale_value)
 		draw_circle(wp, 7.0 if expanded else 5.0, Color(1.0, 0.25, 0.22, 0.30))
 		draw_arc(wp, 6.0 if expanded else 4.5, 0.0, TAU, 24, Color(1.0, 0.35, 0.28), 2.0)
+	# Live points of interest: shops, garage, job boards and unlocked secrets.
+	if is_instance_valid(player_ref):
+		var tree := player_ref.get_tree()
+		for shop in tree.get_nodes_in_group("shops"):
+			if is_instance_valid(shop) and shop.is_inside_tree():
+				_draw_poi(Vector2(shop.global_position.x, shop.global_position.z), center, scale_value, Color(0.25, 0.88, 0.92), "МАГАЗИН" if expanded else "")
+		for garage in tree.get_nodes_in_group("garages"):
+			if is_instance_valid(garage) and garage.is_inside_tree():
+				_draw_poi(Vector2(garage.global_position.x, garage.global_position.z), center, scale_value, Color(1.0, 0.58, 0.22), "ГАРАЖ" if expanded else "")
+		for board in tree.get_nodes_in_group("side_activities"):
+			if is_instance_valid(board) and board.is_inside_tree() and board.visible:
+				_draw_poi(Vector2(board.global_position.x, board.global_position.z), center, scale_value, Color(0.98, 0.82, 0.30), "РАБОТА" if expanded else "")
+		for secret in tree.get_nodes_in_group("discoveries"):
+			if is_instance_valid(secret) and secret.is_inside_tree() and bool(secret.get("found")):
+				_draw_poi(Vector2(secret.global_position.x, secret.global_position.z), center, scale_value, Color(0.72, 0.58, 1.0), "СЕКРЕТ" if expanded else "")
+	if expanded:
+		draw_string(ThemeDB.fallback_font, Vector2(12, size.y - 12), "● игрок   ● цель   ● магазин   ● работа", HORIZONTAL_ALIGNMENT_LEFT, size.x - 24, 10, Color(0.88, 0.94, 0.96))
 	# Player marker and facing direction.
 	if is_instance_valid(player_ref):
 		var player_pos := player_ref.global_position
@@ -83,6 +100,12 @@ func _draw() -> void:
 	# North marker and frame.
 	draw_string(ThemeDB.fallback_font, Vector2(center.x - 4, 13), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.95, 0.98, 1.0))
 	draw_arc(center, island_size + 5.0, 0.0, TAU, 64, Color(0.55, 0.78, 0.88, 0.9), 1.5)
+
+func _draw_poi(world_xz: Vector2, center: Vector2, scale_value: float, color: Color, label: String) -> void:
+	var point := _map_point(world_xz, center, scale_value)
+	draw_circle(point, 3.2 if expanded else 2.2, color)
+	if expanded and not label.is_empty():
+		draw_string(ThemeDB.fallback_font, point + Vector2(5, 3), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, color)
 
 func _draw_road(points: Array, center: Vector2, scale_value: float) -> void:
 	for index in range(points.size() - 1):
