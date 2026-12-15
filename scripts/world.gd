@@ -28,6 +28,8 @@ var _runtime_stats: Dictionary = {}
 var _stats_last_position := Vector3.ZERO
 var _stats_last_position_valid := false
 var _last_money_balance := -1
+var world_environment_node: WorldEnvironment
+var sun_light: DirectionalLight3D
 
 func _process(delta: float) -> void:
 	_update_world_statistics(delta)
@@ -115,7 +117,7 @@ func _sync_police_units(level: int) -> void:
 func _build_environment() -> void:
 	var world_env := WorldEnvironment.new()
 	world_env.name = "WorldEnvironment"
-	world_env.add_to_group("world_graphics_environment")
+	world_environment_node = world_env
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	env.sky = Sky.new()
@@ -132,7 +134,7 @@ func _build_environment() -> void:
 	add_child(world_env)
 	var sun := DirectionalLight3D.new()
 	sun.name = "DirectionalLight3D"
-	sun.add_to_group("world_graphics_sun")
+	sun_light = sun
 	sun.rotation_degrees = Vector3(-38, -28, 0)
 	sun.shadow_bias = 0.035
 	sun.shadow_normal_bias = 1.2
