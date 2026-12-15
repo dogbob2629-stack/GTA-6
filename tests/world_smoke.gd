@@ -43,6 +43,16 @@ func _verify_world() -> void:
 		return
 	GameSave.settings["graphics_mode"] = previous_graphics_mode
 	GameSave.save_settings()
+	var siren_stream := AudioSystem.create_siren_stream()
+	if siren_stream.data.size() < AudioSystem.MIX_RATE * 3 or siren_stream.loop_mode != AudioStreamWAV.LOOP_FORWARD or siren_stream.loop_end != AudioSystem.MIX_RATE * 1.6:
+		_fail("Procedural police siren is missing its layered loop or valid sample length.")
+		return
+	var siren_peak := 0
+	for sample_index in range(0, siren_stream.data.size(), 2):
+		siren_peak = maxi(siren_peak, absi(siren_stream.data.decode_s16(sample_index)))
+	if siren_peak < 1000:
+		_fail("Procedural police siren waveform is silent.")
+		return
 	if get_tree().get_nodes_in_group("ambient_wildlife").size() != 1:
 		_fail("Coastal wildlife controller was not created.")
 		return
