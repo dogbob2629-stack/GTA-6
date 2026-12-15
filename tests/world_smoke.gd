@@ -31,6 +31,16 @@ func _verify_world() -> void:
 	if get_tree().get_nodes_in_group("pedestrians").size() < 20:
 		_fail("Expected pedestrian routes were not populated.")
 		return
+	if get_tree().get_nodes_in_group("side_activities").size() < 19:
+		_fail("Expanded city contract board is missing new delivery activities.")
+		return
+	if get_tree().get_nodes_in_group("city_events").size() < 13:
+		_fail("Expanded public city event network is incomplete.")
+		return
+	var cached_crowd_agent: Node = get_tree().get_nodes_in_group("pedestrians")[0]
+	if not cached_crowd_agent.has_method("_calculate_crowd_avoidance") or not cached_crowd_agent.has_method("_get_crowd_avoidance"):
+		_fail("Pedestrian crowd avoidance optimization is missing.")
+		return
 	var has_player_headlights := false
 	for vehicle in get_tree().get_nodes_in_group("vehicles"):
 		if is_instance_valid(vehicle) and not bool(vehicle.get("traffic_mode")) and vehicle.has_node("FunctionalHeadlight"):
