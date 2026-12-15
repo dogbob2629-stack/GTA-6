@@ -487,6 +487,19 @@ func _build_enterable_interiors() -> void:
 	cafe.position = Vector3(-104, 0, 38.0)
 	add_child(cafe)
 
+	var station := Node3D.new()
+	station.name = "ViceCoastPoliceStationDoor"
+	station.set_script(BUILDING_INTERIOR_SCRIPT)
+	station.set("building_title", "Участок полиции Vice Coast")
+	station.set("interior_origin", Vector3(180, 250, 0))
+	station.position = Vector3(22, 0, 43)
+	add_child(station)
+	_add_box("Police Station Exterior", Vector3(22, 3.2, 51), Vector3(22, 6.4, 13), Color(0.54, 0.62, 0.67))
+	_add_box("Police Station Sign", Vector3(22, 6.8, 44.2), Vector3(10, 1.0, 0.35), Color(0.08, 0.18, 0.27), false)
+	_add_box("Police Station Parking", Vector3(22, 0.035, 35), Vector3(28, 0.14, 12), Color(0.10, 0.12, 0.13))
+	for parking_x in [14.0, 22.0, 30.0]:
+		_add_box("Police Parking Line", Vector3(parking_x, 0.12, 35), Vector3(0.14, 0.025, 9.0), Color(0.90, 0.90, 0.82), false)
+
 	var home_specs: Array[Dictionary] = [
 		{"title": "Дом семьи Маркес", "position": Vector3(-113, 0, 59)},
 		{"title": "Дом у пальмовой улицы", "position": Vector3(-88, 0, 59)},
