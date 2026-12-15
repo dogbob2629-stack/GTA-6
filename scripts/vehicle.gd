@@ -316,6 +316,15 @@ func _is_red_light_ahead(direction: Vector3) -> bool:
 	var normalized_direction := direction.normalized()
 	var moved_distance := global_position.distance_to(_cached_traffic_signal_position)
 	var cache_valid := _traffic_signal_scan_timer > 0.0 and normalized_direction.dot(_cached_traffic_signal_direction) > 0.985 and moved_distance < 1.5
+	if cache_valid and is_instance_valid(_cached_traffic_signal):
+		if not _cached_traffic_signal is Node3D or not _cached_traffic_signal.is_in_group("traffic_signals"):
+			cache_valid = false
+		else:
+			var cached_offset: Vector3 = _cached_traffic_signal.global_position - global_position
+			cached_offset.y = 0.0
+			var cached_distance := cached_offset.length()
+			if cached_distance < 0.1 or cached_distance >= 12.0 or normalized_direction.dot(cached_offset.normalized()) < 0.45:
+				cache_valid = false
 	if not cache_valid or (_cached_traffic_signal != null and not is_instance_valid(_cached_traffic_signal)):
 		_traffic_signal_scan_timer = 0.12
 		_cached_traffic_signal_direction = normalized_direction
