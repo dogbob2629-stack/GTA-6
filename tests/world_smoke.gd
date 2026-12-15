@@ -76,12 +76,50 @@ func _verify_world() -> void:
 	if bool(test_car.call("are_brake_lights_on")):
 		_fail("Brake lamps did not return to normal brightness.")
 		return
+	test_car.call("_update_turn_signals", true, false, 0.1)
+	var lighting_state: Dictionary = test_car.call("get_lighting_state")
+	if not bool(lighting_state.get("left_indicator", false)) or bool(lighting_state.get("right_indicator", false)):
+		_fail("Left turn indicator state was not set correctly.")
+		return
+	test_car.call("_update_turn_signals", false, true, 0.1)
+	lighting_state = test_car.call("get_lighting_state")
+	if bool(lighting_state.get("left_indicator", false)) or not bool(lighting_state.get("right_indicator", false)):
+		_fail("Right turn indicator state was not set correctly.")
+		return
+	test_car.call("_update_turn_signals", false, false, 0.1)
+	test_car.call("_update_reverse_lights", true)
+	lighting_state = test_car.call("get_lighting_state")
+	if not bool(lighting_state.get("reverse", false)):
+		_fail("Reverse lights did not activate.")
+		return
+	test_car.call("_update_reverse_lights", false)
 	test_car.set("entered", false)
 	test_car.call("_process", 0.5)
 	for headlight in headlight_nodes:
 		if headlight.visible:
 			_fail("Headlights remained on after leaving the driver's seat.")
 			return
+	var pedestrian_test: Node3D
+	for candidate in get_tree().get_nodes_in_group("pedestrians"):
+		if is_instance_valid(candidate):
+			pedestrian_test = candidate as Node3D
+			break
+	if pedestrian_test == null:
+		_fail("Pedestrian safety test could not find a resident.")
+		return
+	var original_pedestrian_position := pedestrian_test.global_position
+	var original_car_position := test_car.global_position
+	var original_car_speed := float(test_car.get("speed"))
+	pedestrian_test.global_position = Vector3(4001.5, 0.0, 4000.0)
+	test_car.global_position = Vector3(4000.0, 0.0, 4000.0)
+	test_car.set("speed", 8.0)
+	var vehicle_avoidance: Vector3 = pedestrian_test.call("_get_crowd_avoidance")
+	if vehicle_avoidance.x <= 0.2:
+		_fail("Pedestrian did not move away from a nearby moving vehicle.")
+		return
+	pedestrian_test.global_position = original_pedestrian_position
+	test_car.global_position = original_car_position
+	test_car.set("speed", original_car_speed)
 	var player := get_node_or_null("Main/Player") as CharacterBody3D
 	if player == null:
 		_fail("Player character is missing from the world.")
