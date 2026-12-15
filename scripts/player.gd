@@ -7,6 +7,10 @@ extends CharacterBody3D
 @export var look_sensitivity := 0.0035
 @export var min_pitch_degrees := -48.0
 @export var max_pitch_degrees := 24.0
+@export var max_health := 100.0
+@export var max_stamina := 100.0
+@export var stamina_drain := 22.0
+@export var stamina_regeneration := 15.0
 
 var mobile_direction := Vector2.ZERO
 var camera_pivot: Node3D
@@ -15,6 +19,10 @@ var visual: Node3D
 var current_vehicle: Node3D
 var status_message := "VICE COAST • Добро пожаловать"
 var message_time := 0.0
+var health := 100.0
+var stamina := 100.0
+var mobile_sprinting := false
+var _fall_speed := 0.0
 var _footstep_timer := 0.0
 
 func _ready() -> void:
@@ -37,12 +45,22 @@ func _physics_process(delta: float) -> void:
 		direction = (right * direction.x + forward * direction.z)
 		direction.y = 0
 		direction = direction.normalized()
-	var speed := sprint_speed if Input.is_action_pressed("sprint") else walk_speed
+	var wants_sprint := (Input.is_action_pressed("sprint") or mobile_sprinting) and direction.length() > 0.1 and stamina > 1.0
+	var is_sprinting := wants_sprint
+	if is_sprinting:
+		stamina = maxf(0.0, stamina - stamina_drain * delta)
+	else:
+		stamina = minf(max_stamina, stamina + stamina_regeneration * delta)
+	var speed := sprint_speed if is_sprinting else walk_speed
 	velocity.x = move_toward(velocity.x, direction.x * speed, acceleration * delta)
 	velocity.z = move_toward(velocity.z, direction.z * speed, acceleration * delta)
 	if not is_on_floor():
 		velocity.y -= gravity * delta
+		_fall_speed = maxf(_fall_speed, -velocity.y)
 	else:
+		if _fall_speed > 18.0:
+			take_damage(clampf((_fall_speed - 18.0) * 2.2, 5.0, 40.0), "Неудачное приземление")
+		_fall_speed = 0.0
 		velocity.y = -0.2
 	if direction.length() > 0.1 and visual:
 		visual.rotation.y = lerp_angle(visual.rotation.y, atan2(-direction.x, -direction.z), delta * 10.0)
@@ -136,6 +154,79 @@ func interact_nearby() -> void:
 	else:
 		status_message = "Подойди ближе к жителю, машине, магазину, зданию, доске работ или городскому событию."
 	message_time = 4.0
+
+
+func set_mobile_sprint(enabled: bool) -> void:
+	mobile_sprinting = enabled
+
+func take_damage(amount: float, reason: String = "Повреждение") -> void:
+	if amount <= 0.0:
+		return
+	health = maxf(0.0, health - amount)
+	status_message = "%s • ЗДОРОВЬЕ %d%%" % [reason, int(round(health))]
+	message_time = 3.5
+	if health <= 0.0:
+		health = max_health
+		stamina = max_stamina
+		global_position = Vector3(0, 1.2, 30)
+		velocity = Vector3.ZERO
+		status_message = "Ты восстановился в безопасной точке."
+		message_time = 6.0
+
+func use_inventory_item(item_index: int) -> String:
+	if not has_node("/root/GameSave"):
+		return "Инвентарь недоступен."
+	var state: Dictionary = GameSave.load_game_state()
+	if state.is_empty():
+		return "Сначала начни прохождение."
+	var inventory: Array = state.get("inventory", [])
+	if item_index < 0 or item_index >= inventory.size():
+		return "Предмет больше не найден."
+	var item: Dictionary = inventory[item_index]
+	var item_id := str(item.get("id", ""))
+	var health_gain := 0.0
+	var stamina_gain := 0.0
+	var repair_vehicle := false
+	var refuel_vehicle := false
+	match item_id:
+		"first_aid":
+			health_gain = 45.0
+		"water":
+			stamina_gain = 30.0
+		"snack":
+			stamina_gain = 20.0
+		"coffee":
+			stamina_gain = 40.0
+		"sandwich":
+			health_gain = 8.0
+			stamina_gain = 25.0
+		"beach_kit":
+			stamina_gain = 15.0
+		"repair_kit":
+			if current_vehicle == null:
+				return "Набор ремонта можно использовать только в машине."
+			repair_vehicle = true
+		"premium_fuel":
+			if current_vehicle == null:
+				return "Топливо можно залить только находясь в машине."
+			refuel_vehicle = true
+		_:
+			return "Этот предмет нельзя использовать."
+	if health_gain <= 0.0 and stamina_gain <= 0.0 and not repair_vehicle and not refuel_vehicle:
+		return "Предмет нельзя использовать сейчас."
+	inventory.remove_at(item_index)
+	state["inventory"] = inventory
+	if not GameSave.save_game_state(state):
+		return "Не удалось сохранить использование предмета."
+	health = minf(max_health, health + health_gain)
+	stamina = minf(max_stamina, stamina + stamina_gain)
+	if repair_vehicle and current_vehicle.has_method("repair"):
+		current_vehicle.repair()
+	if refuel_vehicle:
+		current_vehicle.set("fuel", minf(100.0, float(current_vehicle.get("fuel")) + 40.0))
+	status_message = "Использовано: " + str(item.get("name", "предмет"))
+	message_time = 3.5
+	return status_message
 
 func enter_vehicle(vehicle: Node3D) -> void:
 	current_vehicle = vehicle
