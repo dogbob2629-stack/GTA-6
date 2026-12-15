@@ -36,6 +36,9 @@ func interact(actor: Node3D) -> String:
 	var state: Dictionary = GameSave.load_game_state()
 	if state.is_empty():
 		return "Сначала начни новое прохождение."
+	var active_activity: Dictionary = state.get("active_activity", {})
+	if not active_activity.is_empty():
+		return "Сначала заверши текущую работу."
 	var active: Dictionary = state.get("active_city_event", {})
 	if not active.is_empty():
 		if str(active.get("id", "")) == event_id:
