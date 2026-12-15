@@ -106,5 +106,50 @@ func _verify_world() -> void:
 	if str(migrated_state.get("active_mission", "")) != "promenade_night" or str(migrated_state.get("mission_states", {}).get("promenade_night", "")) != "active":
 		_fail("Completed legacy story saves did not unlock the new chapter.")
 		return
-	print("WORLD SMOKE TEST: passed ocean, weather, beaches, pedestrians, vehicle lights, interiors and story migration.")
+	var services: Dictionary = {}
+	for service in get_tree().get_nodes_in_group("building_services"):
+		services[str(service.get("service_type"))] = service
+	if services.size() < 4:
+		_fail("Hotel, diner, cafe and police services were not created.")
+		return
+	var service_state: Dictionary = GameSave.load_game_state(migration_slot)
+	service_state["money"] = 1000
+	service_state["player_health"] = 45.0
+	service_state["player_stamina"] = 15.0
+	GameSave.save_game_state(service_state, migration_slot)
+	player.health = 45.0
+	player.stamina = 15.0
+	services["rest"].call("interact", player)
+	service_state = GameSave.load_game_state(migration_slot)
+	if float(service_state.get("player_health", 0.0)) < 99.0 or float(service_state.get("player_stamina", 0.0)) < 99.0 or int(service_state.get("money", 0)) != 925:
+		_fail("Hotel rest service did not restore needs and charge the correct price.")
+		return
+	service_state["player_health"] = 85.0
+	service_state["player_stamina"] = 30.0
+	GameSave.save_game_state(service_state, migration_slot)
+	player.health = 85.0
+	player.stamina = 30.0
+	services["meal"].call("interact", player)
+	service_state = GameSave.load_game_state(migration_slot)
+	if float(service_state.get("player_health", 0.0)) < 95.0 or float(service_state.get("player_stamina", 0.0)) < 70.0 or int(service_state.get("money", 0)) != 897:
+		_fail("Diner meal service did not apply its recovery and price.")
+		return
+	service_state["player_stamina"] = 40.0
+	GameSave.save_game_state(service_state, migration_slot)
+	player.stamina = 40.0
+	services["coffee"].call("interact", player)
+	service_state = GameSave.load_game_state(migration_slot)
+	if float(service_state.get("player_stamina", 0.0)) < 75.0 or int(service_state.get("money", 0)) != 879:
+		_fail("Cafe coffee service did not restore stamina and charge correctly.")
+		return
+	WantedSystem.report_incident(45.0, "CI test")
+	service_state = GameSave.load_game_state(migration_slot)
+	service_state["wanted_state"] = WantedSystem.get_save_data()
+	GameSave.save_game_state(service_state, migration_slot)
+	services["police_fine"].call("interact", player)
+	service_state = GameSave.load_game_state(migration_slot)
+	if WantedSystem.wanted_level != 0 or int(service_state.get("money", 0)) != 129 or float(service_state.get("wanted_state", {}).get("heat", 1.0)) != 0.0:
+		_fail("Police station fine service did not clear wanted level and save the payment.")
+		return
+	print("WORLD SMOKE TEST: passed ocean, weather, beaches, pedestrians, vehicle lights, interiors, story migration and building services.")
 	get_tree().quit(0)
