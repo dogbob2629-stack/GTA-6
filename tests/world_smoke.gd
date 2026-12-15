@@ -151,6 +151,9 @@ func _verify_world() -> void:
 	if services.size() < 6:
 		_fail("Hotel, diner, cafe and police services were not created.")
 		return
+	if get_tree().get_nodes_in_group("marina_services").size() != 2:
+		_fail("Marina service markers were not registered for the map.")
+		return
 	var service_state: Dictionary = GameSave.load_game_state(migration_slot)
 	service_state["money"] = 1000
 	service_state["player_health"] = 45.0
