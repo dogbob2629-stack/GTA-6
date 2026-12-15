@@ -53,6 +53,9 @@ func _verify_world() -> void:
 	if get_tree().get_nodes_in_group("building_facades").size() < 40:
 		_fail("Four-sided building facade window system is missing.")
 		return
+	if get_tree().get_nodes_in_group("cargo_container_details").size() < 48:
+		_fail("Port cargo container ribs and top rails are incomplete.")
+		return
 	var facade_nodes := get_tree().get_nodes_in_group("building_facades")
 	world.call("_set_window_lighting", true)
 	var facade_glass := facade_nodes[0].get("material_override") as StandardMaterial3D
