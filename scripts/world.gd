@@ -949,7 +949,14 @@ func _build_missions() -> void:
 	_add_mission("palm_grove_witness", "Свидетель из Palm Grove", "Найди жителя района, который видел машину с портовыми номерами.", Vector3(-119, 0, 77), 1850, "police_briefing")
 	_add_mission("police_briefing", "Дело Vice Coast", "Передай найденные сведения в участок и узнай, что скрывает старый отчёт.", Vector3(22, 0, 35), 2100, "airport_record")
 	_add_mission("airport_record", "Запись последнего рейса", "Сверь журнал Coastline Airport и установи, кто покинул остров.", Vector3(88, 0, -77), 2450, "marina_finale")
-	_add_mission("marina_finale", "Тайна старой марины", "Вернись к марине и передай финальные документы. Первая глава истории завершится.", Vector3(52, 0, 72), 3800, "")
+
+	_add_mission("marina_finale", "Тайна старой марины", "Вернись к марине и передай финальные документы. Первая глава истории завершится.", Vector3(52, 0, 72), 3800, "hotel_guest")
+	_add_mission("hotel_guest", "Гость из Seabreeze", "В отеле появился постоялец, который знает больше, чем говорит. Проверь его сообщение.", Vector3(88, 0, -34), 2200, "market_receipt")
+	_add_mission("market_receipt", "Чек из центра", "Найди магазин, где был оформлен странный заказ, и изучи оставленный чек.", Vector3(-14, 0, -24), 2400, "promenade_courier")
+	_add_mission("promenade_courier", "Ночной курьер", "На восточном променаде найди курьера и выясни, кому предназначалась посылка.", Vector3(134, 0, 42), 2600, "forest_archive")
+	_add_mission("forest_archive", "Архив смотрителя", "В заповеднике сохранилась запись о старом маршруте. Найди архивный ящик.", Vector3(-111, 0, 34), 2900, "airport_manifest")
+	_add_mission("airport_manifest", "Груз без отправителя", "Проверь грузовой манифест в аэропорту и сопоставь его с портовыми документами.", Vector3(88, 0, -77), 3300, "harbor_signal")
+	_add_mission("harbor_signal", "Сигнал с причала", "Вернись в порт и раскрой, кто отправлял ночные сигналы. Заверши вторую главу истории.", Vector3(132, 0, 124), 4800, "")
 
 func _add_mission(id: String, title: String, description: String, pos: Vector3, reward: int, next_id: String) -> void:
 	var point := Area3D.new()
@@ -1238,6 +1245,11 @@ func _restore_saved_state() -> void:
 		state["mission_states"] = mission_states
 		state["active_mission"] = "promenade_night"
 		GameSave.save_game_state(state)
+	if str(mission_states.get("marina_finale", "")) == "completed" and str(state.get("active_mission", "")).is_empty() and not mission_states.has("hotel_guest"):
+		mission_states["hotel_guest"] = "active"
+		state["mission_states"] = mission_states
+		state["active_mission"] = "hotel_guest"
+		GameSave.save_game_state(state)
 	var saved_position: Variant = state.get("player_position", player.global_position)
 	if saved_position is Vector3:
 		player.global_position = saved_position
@@ -1295,6 +1307,18 @@ func _mission_action_label(id: String) -> String:
 			return "ОСМОТРЕТЬ МЕСТО"
 		"marina_visit", "marina_finale":
 			return "ПОГОВОРИТЬ С СОТРУДНИКОМ"
+		"hotel_guest":
+			return "ПРОВЕРИТЬ СООБЩЕНИЕ"
+		"market_receipt":
+			return "ИЗУЧИТЬ ЧЕК"
+		"promenade_courier":
+			return "ПОГОВОРИТЬ С КУРЬЕРОМ"
+		"forest_archive":
+			return "ОТКРЫТЬ АРХИВ"
+		"airport_manifest":
+			return "СВЕРИТЬ МАНИФЕСТ"
+		"harbor_signal":
+			return "РАСКРЫТЬ ИСТОЧНИК СИГНАЛА"
 		"airport_transfer", "airport_record":
 			return "ПРОВЕРИТЬ ЖУРНАЛ"
 		"forest_watch":
