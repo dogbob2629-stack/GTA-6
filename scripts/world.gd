@@ -19,6 +19,18 @@ var player: CharacterBody3D
 var hud: CanvasLayer
 var police_units: Array[Node3D] = []
 var weather_controller: Node3D
+var _street_light_clock := 0.0
+var _street_light_count := 0
+
+func _process(delta: float) -> void:
+	_street_light_clock += delta
+	if _street_light_clock < 0.75:
+		return
+	_street_light_clock = 0.0
+	var night := is_instance_valid(weather_controller) and weather_controller.has_method("is_night") and bool(weather_controller.call("is_night"))
+	for light_node in get_tree().get_nodes_in_group("street_lights"):
+		if is_instance_valid(light_node) and light_node is OmniLight3D:
+			light_node.visible = night
 
 func _ready() -> void:
 	_build_environment()
@@ -356,6 +368,18 @@ func _add_promenade_lamp(pos: Vector3) -> void:
 	glow.emission = Color(1.0, 0.48, 0.18) * 1.6
 	lamp.material_override = glow
 	add_child(lamp)
+	_street_light_count += 1
+	if _street_light_count % 2 == 0:
+		var street_light := OmniLight3D.new()
+		street_light.name = "NightStreetLight"
+		street_light.position = pos + Vector3(0, 3.75, 0)
+		street_light.light_color = Color(1.0, 0.72, 0.43)
+		street_light.light_energy = 0.72
+		street_light.omni_range = 8.5
+		street_light.shadow_enabled = false
+		street_light.visible = false
+		street_light.add_to_group("street_lights")
+		add_child(street_light)
 
 func _add_promenade_bench(pos: Vector3) -> void:
 	_add_box("Promenade Bench Seat", pos, Vector3(2.4, 0.18, 0.65), Color(0.34, 0.22, 0.14), false)
