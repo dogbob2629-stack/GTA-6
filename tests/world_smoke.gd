@@ -282,7 +282,8 @@ func _verify_world() -> void:
 		_fail("Pedestrian did not cache the nearby crossing signal.")
 		return
 	cached_crowd_agent.call("_is_crossing_signal_blocked", Vector3.FORWARD)
-	if (cached_crowd_agent.get("_cached_crossing_signals") as Array).size() != cached_crossings.size():
+	var cached_crossings_after: Array = cached_crowd_agent.get("_cached_crossing_signals")
+	if cached_crossings_after.size() != cached_crossings.size():
 		_fail("Pedestrian crossing cache changed during its valid interval.")
 		return
 	var saved_traffic_position := traffic_car.global_position
