@@ -27,6 +27,7 @@ var _street_light_count := 0
 var _runtime_stats: Dictionary = {}
 var _stats_last_position := Vector3.ZERO
 var _stats_last_position_valid := false
+var _last_money_balance := -1
 
 func _process(delta: float) -> void:
 	_update_world_statistics(delta)
@@ -1280,8 +1281,12 @@ func _load_world_statistics() -> void:
 		"play_seconds": 0.0,
 		"walking_distance_m": 0.0,
 		"driving_distance_m": 0.0,
-		"total_distance_m": 0.0
+		"total_distance_m": 0.0,
+		"money_earned": 0,
+		"money_spent": 0,
+		"transactions_count": 0
 	}, false)
+	_last_money_balance = int(state.get("money", 0))
 	_stats_last_position = player.global_position if is_instance_valid(player) else Vector3.ZERO
 	_stats_last_position_valid = is_instance_valid(player)
 
@@ -1292,6 +1297,15 @@ func _update_world_statistics(delta: float) -> void:
 	if _runtime_stats.is_empty():
 		_load_world_statistics()
 	_runtime_stats["play_seconds"] = float(_runtime_stats.get("play_seconds", 0.0)) + maxf(delta, 0.0)
+	var current_balance := int(GameSave.active_state.get("money", 0))
+	if _last_money_balance >= 0 and current_balance != _last_money_balance:
+		var balance_change := current_balance - _last_money_balance
+		if balance_change > 0:
+			_runtime_stats["money_earned"] = int(_runtime_stats.get("money_earned", 0)) + balance_change
+		else:
+			_runtime_stats["money_spent"] = int(_runtime_stats.get("money_spent", 0)) + abs(balance_change)
+		_runtime_stats["transactions_count"] = int(_runtime_stats.get("transactions_count", 0)) + 1
+	_last_money_balance = current_balance
 	var current_position := player.global_position
 	if _stats_last_position_valid:
 		var moved := current_position.distance_to(_stats_last_position)
