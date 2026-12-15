@@ -122,6 +122,7 @@ func _process_impact_damage() -> void:
 func repair() -> void:
 	durability = 100.0
 	max_speed = _base_max_speed
+	_apply_damage_visuals()
 
 
 func set_durability(value: float) -> void:
@@ -219,6 +220,7 @@ func _build_boat() -> void:
 	hull_mesh.size = Vector3(2.25, 0.68, 5.6)
 	hull.mesh = hull_mesh
 	hull.position.y = 0.38
+	hull.set_meta("base_y", hull.position.y)
 	_hull_material = StandardMaterial3D.new()
 	_hull_material.albedo_color = Color(0.035, 0.22, 0.28)
 	_hull_material.metallic = 0.42
