@@ -34,6 +34,9 @@ var _animation_state := "idle"
 var _idle_clock := 0.0
 var _emergency_yield_timer := 0.0
 var _emergency_yield_direction := Vector3.ZERO
+var _emergency_scan_timer := 0.0
+var _emergency_scan_position := Vector3.ZERO
+var _cached_emergency_direction := Vector3.ZERO
 var _crossing_signal_scan_timer := 0.0
 var _crossing_signal_scan_position := Vector3.ZERO
 var _cached_crossing_signals: Array[Node3D] = []
@@ -43,12 +46,18 @@ func _ready() -> void:
 	_rng.seed = int(get_instance_id()) ^ 2629
 	_personal_speed = _rng.randf_range(0.88, 1.14)
 	_blink_timer = _rng.randf_range(2.2, 5.8)
+	# Spread periodic AI work across frames to avoid synchronized CPU spikes.
+	_reaction_scan = _rng.randf_range(0.04, 0.48)
+	_weather_check = _rng.randf_range(0.1, 8.0)
+	_avoidance_refresh = _rng.randf_range(0.02, 0.18)
+	_emergency_scan_timer = _rng.randf_range(0.01, 0.16)
 	_build_visual()
 	if patrol_points.size() > 1:
 		_target_index = 1
 
 func _physics_process(delta: float) -> void:
 	_crossing_signal_scan_timer = maxf(0.0, _crossing_signal_scan_timer - delta)
+	_emergency_scan_timer = maxf(0.0, _emergency_scan_timer - delta)
 	_weather_check -= delta
 	if _weather_check <= 0.0:
 		_weather_check = 8.0
@@ -151,7 +160,11 @@ func get_emergency_yield_direction() -> Vector3:
 
 
 func _update_emergency_yield(delta: float) -> bool:
-	var detected_direction := get_emergency_yield_direction()
+	if _emergency_scan_timer <= 0.0 or global_position.distance_to(_emergency_scan_position) > 1.0:
+		_emergency_scan_timer = 0.14
+		_emergency_scan_position = global_position
+		_cached_emergency_direction = get_emergency_yield_direction()
+	var detected_direction := _cached_emergency_direction
 	if detected_direction.length_squared() > 0.01:
 		_emergency_yield_direction = detected_direction
 		_emergency_yield_timer = maxf(_emergency_yield_timer, 1.0)
