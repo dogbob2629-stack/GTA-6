@@ -108,6 +108,11 @@ func _verify_world() -> void:
 		return
 	boat.global_position = Vector3(149.0, 0.16, 28.0)
 	boat.fuel = 100.0
+	boat.set_durability(34.0)
+	boat.call("repair")
+	if not is_equal_approx(float(boat.durability), 100.0):
+		_fail("Speedboat repair did not restore hull condition.")
+		return
 	boat.durability = 100.0
 	if get_tree().get_nodes_in_group("buildings").size() < 8:
 		_fail("Enterable buildings and exit points were not created.")
@@ -126,6 +131,7 @@ func _verify_world() -> void:
 	var legacy_state: Dictionary = GameSave.load_game_state(migration_slot)
 	legacy_state["mission_states"] = {"harbor_shift": "completed"}
 	legacy_state["active_mission"] = ""
+	legacy_state["watercraft_state"] = boat.call("get_save_data")
 	if not GameSave.save_game_state(legacy_state, migration_slot):
 		_fail("Could not prepare completed first-chapter save.")
 		return
@@ -133,6 +139,9 @@ func _verify_world() -> void:
 	GameSave.save_profile()
 	world.call("_restore_saved_state")
 	var migrated_state: Dictionary = GameSave.load_game_state(migration_slot)
+	if not migrated_state.get("watercraft_state", {}) is Dictionary:
+		_fail("Versioned save did not preserve the speedboat state dictionary.")
+		return
 	if str(migrated_state.get("active_mission", "")) != "promenade_night" or str(migrated_state.get("mission_states", {}).get("promenade_night", "")) != "active":
 		_fail("Completed legacy story saves did not unlock the new chapter.")
 		return
