@@ -481,6 +481,20 @@ func _save_current_state() -> void:
 	if state.is_empty():
 		return
 	state["player_position"] = player.global_position
+	var owned_vehicle_states: Array[Dictionary] = []
+	for vehicle in get_tree().get_nodes_in_group("vehicles"):
+		if not is_instance_valid(vehicle):
+			continue
+		var vehicle_id := str(vehicle.get("owner_vehicle_id"))
+		if vehicle_id.is_empty():
+			continue
+		owned_vehicle_states.append({
+			"id": vehicle_id,
+			"position": vehicle.global_position,
+			"rotation": vehicle.global_rotation,
+			"durability": float(vehicle.get("durability"))
+		})
+	state["owned_vehicle_states"] = owned_vehicle_states
 	if has_node("/root/WantedSystem"):
 		state["wanted_state"] = WantedSystem.get_save_data()
 	GameSave.save_game_state(state)
