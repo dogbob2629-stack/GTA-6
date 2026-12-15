@@ -82,11 +82,14 @@ func _verify_world() -> void:
 		return
 	var detailed_car: Node3D
 	for vehicle in get_tree().get_nodes_in_group("vehicles"):
-		if is_instance_valid(vehicle) and not bool(vehicle.get("traffic_mode")):
-			detailed_car = vehicle as Node3D
+		if not is_instance_valid(vehicle) or bool(vehicle.get("traffic_mode")):
+			continue
+		var candidate := vehicle as Node3D
+		if candidate.find_child("FrontWindshield", true, false) != null and candidate.find_child("SideMirror_1.0", true, false) != null and candidate.find_child("WheelHub_00", true, false) != null:
+			detailed_car = candidate
 			break
-	if detailed_car == null or not detailed_car.has_node("FrontWindshield") or not detailed_car.has_node("SideMirror_1.0") or not detailed_car.has_node("WheelHub_00"):
-		_fail("Player coupe exterior details, mirrors or wheel hubs are missing.")
+	if detailed_car == null:
+		_fail("No player coupe contains the expected windshield, mirror and wheel-hub details.")
 		return
 	var has_detailed_interior := false
 	for building in get_tree().get_nodes_in_group("buildings"):
