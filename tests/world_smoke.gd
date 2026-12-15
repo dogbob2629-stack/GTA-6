@@ -799,6 +799,29 @@ func _verify_world() -> void:
 	if int(capped_result.get("rapport", 0)) != 5 or int(maximum_rapport.get("reputation", 0)) != 2:
 		_fail("Resident rapport exceeded its five-level cap or kept granting reputation after max trust.")
 		return
+	var resident_achievement_probe: Dictionary = GameSave._default_state()
+	var probe_contacts: Array = []
+	var probe_known: Array = []
+	for resident_index in range(5):
+		var probe_id := "rapport_probe_%d" % resident_index
+		probe_known.append(probe_id)
+		probe_contacts.append({
+			"id": probe_id,
+			"name": "Тестовый житель %d" % resident_index,
+			"rapport": 5 if resident_index == 0 else 3,
+			"conversations": 4,
+			"last_rapport_unix": 1000
+		})
+	resident_achievement_probe["known_residents"] = probe_known
+	resident_achievement_probe["resident_contacts"] = probe_contacts
+	var resident_progress: Dictionary = AchievementManager.get_progress_summary(resident_achievement_probe)
+	if int(resident_progress.get("trusted_residents", 0)) != 5 or int(resident_progress.get("close_residents", 0)) != 1:
+		_fail("Resident trust milestone progress did not count rapport tiers correctly.")
+		return
+	var resident_unlocked: Array[Dictionary] = AchievementManager.evaluate(resident_achievement_probe)
+	if resident_unlocked.size() != 3 or not bool(resident_achievement_probe.get("achievements", {}).get("trusted_neighbor", false)) or not bool(resident_achievement_probe.get("achievements", {}).get("neighborhood_circle", false)) or not bool(resident_achievement_probe.get("achievements", {}).get("local_guide", false)) or int(resident_achievement_probe.get("money", 0)) != 1130:
+		_fail("Resident trust milestones did not unlock their achievements and rewards exactly.")
+		return
 	var secret_reward := int(lighthouse_secret.get("reward"))
 	lighthouse_secret.call("_on_body_entered", player)
 	var secret_state: Dictionary = GameSave.load_game_state(migration_slot)
