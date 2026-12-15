@@ -35,6 +35,7 @@ var _cached_pedestrian_ahead := false
 var _cached_pedestrian_direction := Vector3.ZERO
 var _vehicle_scan_timer := 0.0
 var _cached_vehicle_ahead := false
+var _cached_vehicle_ahead_node: Node3D = null
 var _cached_vehicle_direction := Vector3.ZERO
 var _traffic_signal_scan_timer := 0.0
 var _cached_traffic_signal: Node = null
@@ -234,10 +235,12 @@ func _is_vehicle_ahead(direction: Vector3) -> bool:
 		return false
 	var normalized_direction := direction.normalized()
 	if _vehicle_scan_timer > 0.0 and _cached_vehicle_direction.length_squared() > 0.01 and normalized_direction.dot(_cached_vehicle_direction) > 0.985:
+		_cached_vehicle_ahead = _is_cached_vehicle_still_ahead(normalized_direction)
 		return _cached_vehicle_ahead
 	_vehicle_scan_timer = 0.12
 	_cached_vehicle_direction = normalized_direction
 	_cached_vehicle_ahead = false
+	_cached_vehicle_ahead_node = null
 	for candidate in get_tree().get_nodes_in_group("vehicles"):
 		if candidate == self or not is_instance_valid(candidate):
 			continue
@@ -248,11 +251,32 @@ func _is_vehicle_ahead(direction: Vector3) -> bool:
 		var distance := offset.length()
 		if distance < 0.5 or distance > 7.0:
 			continue
-		var forward_distance := direction.dot(offset)
-		if forward_distance > 0.0 and forward_distance > 3.0 and absf(direction.cross(offset.normalized()).y) < 0.42:
+		var forward_distance := normalized_direction.dot(offset)
+		if forward_distance > 3.0 and absf(normalized_direction.cross(offset.normalized()).y) < 0.42:
+			_cached_vehicle_ahead_node = candidate
 			_cached_vehicle_ahead = true
 			return true
-	return _cached_vehicle_ahead
+	return false
+
+
+func _is_cached_vehicle_still_ahead(direction: Vector3) -> bool:
+	if not is_instance_valid(_cached_vehicle_ahead_node):
+		_cached_vehicle_ahead_node = null
+		return false
+	if not _cached_vehicle_ahead_node is Node3D or not _cached_vehicle_ahead_node.is_in_group("vehicles"):
+		_cached_vehicle_ahead_node = null
+		return false
+	var offset: Vector3 = _cached_vehicle_ahead_node.global_position - global_position
+	offset.y = 0.0
+	var distance := offset.length()
+	if distance < 0.5 or distance > 7.0:
+		_cached_vehicle_ahead_node = null
+		return false
+	var forward_distance := direction.dot(offset)
+	if forward_distance <= 3.0 or absf(direction.cross(offset.normalized()).y) >= 0.42:
+		_cached_vehicle_ahead_node = null
+		return false
+	return true
 
 
 func _is_emergency_vehicle_behind(direction: Vector3) -> bool:
