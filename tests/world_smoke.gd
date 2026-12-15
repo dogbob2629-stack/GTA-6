@@ -107,6 +107,18 @@ func _verify_world() -> void:
 	if pedestrian_test == null:
 		_fail("Pedestrian safety test could not find a resident.")
 		return
+	var dialogue_lines: Array = pedestrian_test.call("get_dialogue_lines")
+	if dialogue_lines.size() < 6:
+		_fail("Resident dialogue did not include enough contextual lines.")
+		return
+	var has_personal_context := false
+	for dialogue_line in dialogue_lines:
+		if str(dialogue_line).contains(str(pedestrian_test.get("district_name"))) or str(dialogue_line).contains(str(pedestrian_test.get("occupation"))):
+			has_personal_context = true
+			break
+	if not has_personal_context:
+		_fail("Resident dialogue did not reference the resident's district or occupation.")
+		return
 	var original_pedestrian_position := pedestrian_test.global_position
 	var original_car_position := test_car.global_position
 	var original_car_speed := float(test_car.get("speed"))
