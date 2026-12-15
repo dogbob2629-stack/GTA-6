@@ -347,11 +347,59 @@ func _build_city() -> void:
 			var color := Color(0.55 + tint, 0.59 + tint, 0.61 + tint)
 			_add_box("Building", pos, Vector3(width, h, depth), color)
 			_add_building_windows(pos, width, h, depth)
+			if h >= 12.0:
+				_add_rooftop_equipment(pos, width, h, depth, rng)
 			if rng.randf() > 0.48:
 				_add_palm(Vector3(pos.x + width * 0.8, 0, pos.z + depth * 0.7), rng)
 	for i in range(8):
 		_add_box("Low coastal house", Vector3(-82 + i * 22, 3.2, 72), Vector3(13, 6.4, 10), Color(0.78, 0.63, 0.48))
 
+
+
+func _add_rooftop_equipment(pos: Vector3, width: float, height: float, depth: float, rng: RandomNumberGenerator) -> void:
+	var rooftop := Node3D.new()
+	rooftop.name = "RooftopEquipment"
+	rooftop.add_to_group("rooftop_details")
+	rooftop.position = pos + Vector3(0, height * 0.5 + 0.35, 0)
+	add_child(rooftop)
+	var equipment_count := rng.randi_range(1, 2)
+	for index in range(equipment_count):
+		var unit := MeshInstance3D.new()
+		unit.name = "RooftopHVAC_%02d" % index
+		var unit_mesh := BoxMesh.new()
+		unit_mesh.size = Vector3(minf(2.0, width * 0.28), 0.72, minf(1.45, depth * 0.28))
+		unit.mesh = unit_mesh
+		unit.position = Vector3(rng.randf_range(-width * 0.22, width * 0.22), 0.42, rng.randf_range(-depth * 0.20, depth * 0.20))
+		var casing := StandardMaterial3D.new()
+		casing.albedo_color = Color(0.34, 0.39, 0.41)
+		casing.metallic = 0.42
+		casing.roughness = 0.68
+		unit.material_override = casing
+		rooftop.add_child(unit)
+		var vent := MeshInstance3D.new()
+		vent.name = "RooftopVent_%02d" % index
+		var vent_mesh := BoxMesh.new()
+		vent_mesh.size = Vector3(0.9, 0.12, 0.62)
+		vent.mesh = vent_mesh
+		vent.position = unit.position + Vector3(0, 0.42, 0)
+		var vent_material := StandardMaterial3D.new()
+		vent_material.albedo_color = Color(0.19, 0.23, 0.25)
+		vent.material_override = vent_material
+		rooftop.add_child(vent)
+	if rng.randf() < 0.38:
+		var tank := MeshInstance3D.new()
+		tank.name = "RooftopWaterTank"
+		var tank_mesh := CylinderMesh.new()
+		tank_mesh.top_radius = 0.48
+		tank_mesh.bottom_radius = 0.52
+		tank_mesh.height = 1.45
+		tank.mesh = tank_mesh
+		tank.position = Vector3(width * 0.22, 0.78, depth * 0.18)
+		var tank_material := StandardMaterial3D.new()
+		tank_material.albedo_color = Color(0.49, 0.54, 0.55)
+		tank_material.metallic = 0.52
+		tank.material_override = tank_material
+		rooftop.add_child(tank)
 
 
 func _add_building_windows(pos: Vector3, width: float, height: float, depth: float) -> void:
