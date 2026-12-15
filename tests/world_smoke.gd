@@ -104,6 +104,10 @@ func _verify_world() -> void:
 	if detailed_car == null:
 		_fail("No player coupe contains the expected windshield, mirror and wheel-hub details.")
 		return
+	for cockpit_part in ["CockpitDashboard", "CockpitSteeringWheel", "CockpitRearViewMirror", "CockpitDriverSeat"]:
+		if detailed_car.find_child(cockpit_part, true, false) == null:
+			_fail("Player coupe cockpit part is missing: " + cockpit_part)
+			return
 	var has_detailed_interior := false
 	for building in get_tree().get_nodes_in_group("buildings"):
 		if is_instance_valid(building) and building.find_child("ReceptionMonitor", true, false) != null:
