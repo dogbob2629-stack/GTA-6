@@ -190,7 +190,7 @@ func _verify_world() -> void:
 		_fail("First resident conversation did not save reputation, contact details and its achievement.")
 		return
 	var contact_money := int(contact_state.get("money", 0))
-	var contact_achievement_count := contact_state.get("achievement_history", []).size()
+	var contact_achievement_count: int = contact_state.get("achievement_history", []).size()
 	resident.call("interact", player)
 	contact_state = GameSave.load_game_state(migration_slot)
 	if int(contact_state.get("reputation", 0)) != 1 or contact_state.get("known_residents", []).size() != 1 or int(contact_state.get("money", 0)) != contact_money or contact_state.get("achievement_history", []).size() != contact_achievement_count:
