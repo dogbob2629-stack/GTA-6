@@ -23,6 +23,7 @@ var map_clear_button: Button
 var inventory_button: Button
 var journal_button: Button
 var sprint_button: Button
+var horn_button: Button
 var stats_label: Label
 var map_expanded := false
 const MAP_SCRIPT = preload("res://scripts/minimap.gd")
@@ -37,6 +38,9 @@ func _process(_delta: float) -> void:
 		wanted_label.text = WantedSystem.get_display_text()
 	if target_player and info_label:
 		info_label.text = target_player.status_message
+	if horn_button and target_player:
+		var active_vehicle: Variant = target_player.current_vehicle
+		horn_button.visible = active_vehicle is Node3D and is_instance_valid(active_vehicle) and active_vehicle.has_method("honk")
 	if stats_label and target_player:
 		stats_label.text = "ЗДОРОВЬЕ %d%%   •   ВЫНОСЛИВОСТЬ %d%%   •   РЕПУТАЦИЯ %d" % [int(round(target_player.health)), int(round(target_player.stamina)), int(GameSave.active_state.get("reputation", 0)) if has_node("/root/GameSave") else 0]
 	if money_label and has_node("/root/GameSave"):
@@ -239,6 +243,13 @@ func _build_ui() -> void:
 	sprint_button.custom_minimum_size = Vector2(126, 42)
 	sprint_button.toggled.connect(_on_sprint_toggled)
 	root.add_child(sprint_button)
+	horn_button = Button.new()
+	horn_button.text = "СИГНАЛ"
+	horn_button.custom_minimum_size = Vector2(112, 42)
+	horn_button.visible = false
+	horn_button.z_index = 20
+	horn_button.pressed.connect(_on_horn_pressed)
+	root.add_child(horn_button)
 	if has_node("/root/WantedSystem"):
 		WantedSystem.wanted_level_changed.connect(_on_wanted_level_changed)
 		WantedSystem.wanted_message_changed.connect(_on_wanted_message_changed)
@@ -354,6 +365,8 @@ func _layout_ui() -> void:
 		journal_button.position = Vector2(size.x - 112, 108)
 	if sprint_button:
 		sprint_button.position = Vector2(size.x - 158, size.y - 164)
+	if horn_button:
+		horn_button.position = Vector2(size.x - 158, size.y - 214)
 	if map_view:
 		map_view.position = (size - map_view.size) * 0.5 if map_expanded else Vector2(size.x - map_view.size.x - 16, 60)
 	if map_clear_button and map_view:
@@ -811,6 +824,14 @@ func _close_shop() -> void:
 	if shop_panel and is_instance_valid(shop_panel):
 		shop_panel.queue_free()
 	shop_panel = null
+
+func _on_horn_pressed() -> void:
+	if not target_player or not is_instance_valid(target_player.current_vehicle):
+		return
+	var vehicle: Node3D = target_player.current_vehicle
+	if vehicle.has_method("honk"):
+		vehicle.call("honk")
+
 
 func _on_action_pressed() -> void:
 	if target_player and target_player.has_method("interact_nearby"):
