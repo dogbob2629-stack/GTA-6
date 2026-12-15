@@ -99,14 +99,15 @@ func _build_rain() -> void:
 	_rain.gravity = Vector3(0, -24, 0)
 	_rain.initial_velocity_min = 22.0
 	_rain.initial_velocity_max = 29.0
-	_rain.mesh = QuadMesh.new()
-	_rain.mesh.size = Vector2(0.025, 0.62)
+	var rain_mesh := QuadMesh.new()
+	rain_mesh.size = Vector2(0.025, 0.62)
 	var rain_material := StandardMaterial3D.new()
 	rain_material.albedo_color = Color(0.55, 0.70, 0.82, 0.58)
 	rain_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	rain_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	rain_material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	_rain.material = rain_material
+	rain_mesh.material = rain_material
+	_rain.mesh = rain_mesh
 	add_child(_rain)
 	if has_node("/root/AudioSystem"):
 		_rain_audio = AudioStreamPlayer3D.new()
