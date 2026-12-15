@@ -9,8 +9,11 @@ var owner_vehicle_id := ""
 @export var steering_speed := 1.8
 @export var traffic_mode := false
 @export var traffic_speed := 9.0
+@export var traffic_vehicle_type := "car"
+@export var traffic_stop_indices: Array[int] = []
 @export var patrol_points: Array[Vector3] = []
 var _traffic_target := 1
+var _traffic_stop_timer := 0.0
 var driver: Node3D
 var speed := 0.0
 var entered := false
@@ -70,10 +73,21 @@ func _physics_process(delta: float) -> void:
 	_update_engine_audio()
 
 func _drive_traffic(delta: float) -> void:
+	if _traffic_stop_timer > 0.0:
+		_traffic_stop_timer = maxf(0.0, _traffic_stop_timer - delta)
+		speed = move_toward(speed, 0.0, braking * delta)
+		velocity = -global_basis.z * speed
+		velocity.y = -0.15 if is_on_floor() else velocity.y - 18.0 * delta
+		move_and_slide()
+		_update_engine_audio()
+		return
+
 	var target: Vector3 = patrol_points[_traffic_target]
 	var offset := target - global_position
 	offset.y = 0.0
-	if offset.length() < 3.0:
+	if offset.length() < 3.2:
+		if _traffic_target in traffic_stop_indices:
+			_traffic_stop_timer = 4.5
 		_traffic_target = (_traffic_target + 1) % patrol_points.size()
 		target = patrol_points[_traffic_target]
 		offset = target - global_position
@@ -84,8 +98,10 @@ func _drive_traffic(delta: float) -> void:
 		var desired_yaw := atan2(-direction.x, -direction.z)
 		rotation.y = rotate_toward(rotation.y, desired_yaw, steering_speed * delta)
 	var red_light := _is_red_light_ahead(direction)
-	var target_speed := 0.0 if red_light else traffic_speed
-	var response := braking * 1.35 if red_light else acceleration * 0.55
+	var vehicle_ahead := _is_vehicle_ahead(direction)
+	var should_stop := red_light or vehicle_ahead
+	var target_speed := 0.0 if should_stop else traffic_speed
+	var response := braking * 1.35 if should_stop else acceleration * 0.55
 	speed = move_toward(speed, target_speed, response * delta)
 	velocity = -global_basis.z * speed
 	velocity.y -= 18.0 * delta
@@ -93,6 +109,24 @@ func _drive_traffic(delta: float) -> void:
 	_process_impact_damage()
 	_rotate_wheels(delta)
 	_update_engine_audio()
+
+func _is_vehicle_ahead(direction: Vector3) -> bool:
+	if direction.length_squared() < 0.01:
+		return false
+	for candidate in get_tree().get_nodes_in_group("vehicles"):
+		if candidate == self or not is_instance_valid(candidate):
+			continue
+		if not candidate is Node3D:
+			continue
+		var offset: Vector3 = candidate.global_position - global_position
+		offset.y = 0.0
+		var distance := offset.length()
+		if distance < 0.5 or distance > 7.0:
+			continue
+		var forward_distance := direction.dot(offset)
+		if forward_distance > 0.0 and forward_distance > 3.0 and absf(direction.cross(offset.normalized()).y) < 0.42:
+			return true
+	return false
 
 func _is_red_light_ahead(direction: Vector3) -> bool:
 	if direction.length_squared() < 0.01:
@@ -187,35 +221,58 @@ func interact(actor: Node3D) -> String:
 	return "Машина занята."
 
 func _build_car() -> void:
+	var is_bus := traffic_vehicle_type == "bus"
 	var body := MeshInstance3D.new()
 	body.name = "VehicleBody"
 	var mesh := BoxMesh.new()
-	mesh.size = Vector3(2.0, 0.72, 4.2)
+	mesh.size = Vector3(2.35, 1.15, 7.0) if is_bus else Vector3(2.0, 0.72, 4.2)
 	body.mesh = mesh
 	_paint_material = StandardMaterial3D.new()
 	_paint_material.albedo_color = vehicle_color
-	_paint_material.metallic = 0.55
-	_paint_material.roughness = 0.28
+	_paint_material.metallic = 0.38 if is_bus else 0.55
+	_paint_material.roughness = 0.34 if is_bus else 0.28
 	body.material_override = _paint_material
-	body.position.y = 0.8
+	body.position.y = 1.12 if is_bus else 0.8
 	add_child(body)
+
 	var cabin := MeshInstance3D.new()
 	var cabin_mesh := BoxMesh.new()
-	cabin_mesh.size = Vector3(1.65, 0.68, 1.8)
+	cabin_mesh.size = Vector3(2.18, 1.0, 6.45) if is_bus else Vector3(1.65, 0.68, 1.8)
 	cabin.mesh = cabin_mesh
-	cabin.position = Vector3(0, 1.45, -0.25)
+	cabin.position = Vector3(0, 2.15, -0.05) if is_bus else Vector3(0, 1.45, -0.25)
 	var glass := StandardMaterial3D.new()
-	glass.albedo_color = Color(0.12, 0.22, 0.29, 0.78)
+	glass.albedo_color = Color(0.07, 0.20, 0.26, 0.82)
 	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	cabin.material_override = glass
 	add_child(cabin)
-	for x in [-0.92, 0.92]:
-		for z in [-1.35, 1.35]:
+
+	if is_bus:
+		for side in [-1.0, 1.0]:
+			for window_index in range(5):
+				var window := MeshInstance3D.new()
+				var window_mesh := BoxMesh.new()
+				window_mesh.size = Vector3(0.045, 0.58, 0.86)
+				window.mesh = window_mesh
+				window.position = Vector3(side * 1.19, 2.18, -2.35 + float(window_index) * 1.05)
+				window.material_override = glass
+				add_child(window)
+		var destination_sign := Label3D.new()
+		destination_sign.text = "VICE COAST • CITY LINE"
+		destination_sign.font_size = 24
+		destination_sign.pixel_size = 0.006
+		destination_sign.position = Vector3(0, 2.62, -3.53)
+		destination_sign.modulate = Color(1.0, 0.88, 0.42)
+		destination_sign.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+		add_child(destination_sign)
+
+	var wheel_z_positions: Array[float] = [-2.45, 2.45] if is_bus else [-1.35, 1.35]
+	for x in ([-1.08, 1.08] if is_bus else [-0.92, 0.92]):
+		for z in wheel_z_positions:
 			var wheel := MeshInstance3D.new()
 			var wheel_mesh := CylinderMesh.new()
-			wheel_mesh.top_radius = 0.38
-			wheel_mesh.bottom_radius = 0.38
-			wheel_mesh.height = 0.22
+			wheel_mesh.top_radius = 0.40 if is_bus else 0.38
+			wheel_mesh.bottom_radius = 0.40 if is_bus else 0.38
+			wheel_mesh.height = 0.24 if is_bus else 0.22
 			wheel.mesh = wheel_mesh
 			wheel.rotation_degrees.z = 90
 			wheel.position = Vector3(x, 0.42, z)
@@ -224,26 +281,30 @@ func _build_car() -> void:
 			wheel.material_override = rubber
 			add_child(wheel)
 			_wheel_nodes.append(wheel)
+
 	var collision := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
-	shape.size = Vector3(2.0, 1.5, 4.2)
+	shape.size = Vector3(2.35, 2.25, 7.0) if is_bus else Vector3(2.0, 1.5, 4.2)
 	collision.shape = shape
-	collision.position.y = 0.8
+	collision.position.y = 1.12 if is_bus else 0.8
 	add_child(collision)
 
-	_add_lamp(Vector3(-0.66, 0.91, -2.105), Color(1.0, 0.91, 0.68))
-	_add_lamp(Vector3(0.66, 0.91, -2.105), Color(1.0, 0.91, 0.68))
-	_add_lamp(Vector3(-0.66, 0.91, 2.105), Color(0.8, 0.025, 0.018))
-	_add_lamp(Vector3(0.66, 0.91, 2.105), Color(0.8, 0.025, 0.018))
-	var grille := MeshInstance3D.new()
-	var grille_mesh := BoxMesh.new()
-	grille_mesh.size = Vector3(0.72, 0.18, 0.035)
-	grille.mesh = grille_mesh
-	grille.position = Vector3(0, 0.72, -2.12)
-	var dark := StandardMaterial3D.new()
-	dark.albedo_color = Color(0.025, 0.035, 0.04)
-	grille.material_override = dark
-	add_child(grille)
+	var front_z := -3.52 if is_bus else -2.105
+	_add_lamp(Vector3(-0.72, 1.02 if is_bus else 0.91, front_z), Color(1.0, 0.91, 0.68))
+	_add_lamp(Vector3(0.72, 1.02 if is_bus else 0.91, front_z), Color(1.0, 0.91, 0.68))
+	var rear_z := 3.52 if is_bus else 2.105
+	_add_lamp(Vector3(-0.72, 1.02 if is_bus else 0.91, rear_z), Color(0.8, 0.025, 0.018))
+	_add_lamp(Vector3(0.72, 1.02 if is_bus else 0.91, rear_z), Color(0.8, 0.025, 0.018))
+	if not is_bus:
+		var grille := MeshInstance3D.new()
+		var grille_mesh := BoxMesh.new()
+		grille_mesh.size = Vector3(0.72, 0.18, 0.035)
+		grille.mesh = grille_mesh
+		grille.position = Vector3(0, 0.72, -2.12)
+		var dark := StandardMaterial3D.new()
+		dark.albedo_color = Color(0.025, 0.035, 0.04)
+		grille.material_override = dark
+		add_child(grille)
 
 func _add_lamp(pos: Vector3, color: Color) -> void:
 	var lamp := MeshInstance3D.new()
