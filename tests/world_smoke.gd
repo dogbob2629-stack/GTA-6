@@ -276,6 +276,19 @@ func _verify_world() -> void:
 		_fail("Traffic signal cache did not refresh after its timer expired.")
 		traffic_car.global_position = saved_traffic_position
 		return
+	traffic_car.global_position = crossing_signal.global_position + Vector3(0.0, 0.0, 0.5)
+	traffic_car.set("_traffic_signal_scan_timer", 0.0)
+	traffic_car.call("_is_red_light_ahead", signal_test_direction)
+	if traffic_car.get("_cached_traffic_signal") != crossing_signal:
+		_fail("Traffic failed to cache a signal immediately ahead.")
+		traffic_car.global_position = saved_traffic_position
+		return
+	traffic_car.global_position = crossing_signal.global_position + Vector3(0.0, 0.0, -0.5)
+	traffic_car.call("_is_red_light_ahead", signal_test_direction)
+	if traffic_car.get("_cached_traffic_signal") == crossing_signal:
+		_fail("Traffic kept using a signal after passing its stop line.")
+		traffic_car.global_position = saved_traffic_position
+		return
 	traffic_car.global_position = saved_traffic_position
 	if float(crossing_signal.call("get_seconds_to_phase_change")) <= 0.0:
 		_fail("Traffic signal phase countdown must remain positive.")
