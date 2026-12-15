@@ -43,6 +43,13 @@ func _verify_world() -> void:
 		return
 	GameSave.settings["graphics_mode"] = previous_graphics_mode
 	GameSave.save_settings()
+	if get_tree().get_nodes_in_group("ambient_wildlife").size() != 1:
+		_fail("Coastal wildlife controller was not created.")
+		return
+	var wildlife_controller := get_tree().get_nodes_in_group("ambient_wildlife")[0]
+	if wildlife_controller.get_child_count() < 6:
+		_fail("The coastal bird flock is missing procedural birds.")
+		return
 	if get_tree().get_nodes_in_group("beach_amenities").size() < 12:
 		_fail("Beach amenity clusters were not built.")
 		return
