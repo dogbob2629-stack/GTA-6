@@ -20,6 +20,8 @@ var _weather_check := 0.0
 var _schedule_speed := 1.0
 var _walk_clock := 0.0
 var _weather_controller: Node
+var _avoidance_refresh := 0.0
+var _cached_avoidance := Vector3.ZERO
 
 func _ready() -> void:
 	add_to_group("pedestrians")
@@ -60,7 +62,11 @@ func _physics_process(delta: float) -> void:
 		_pause = _rng.randf_range(0.7, 2.2) / maxf(0.65, _schedule_speed)
 		return
 	var direction := offset.normalized()
-	direction = (direction + _get_crowd_avoidance()).normalized()
+	_avoidance_refresh -= delta
+	if _avoidance_refresh <= 0.0:
+		_cached_avoidance = _calculate_crowd_avoidance()
+		_avoidance_refresh = 0.18
+	direction = (direction + _cached_avoidance).normalized()
 	var current_speed := walk_speed * _personal_speed * _schedule_speed
 	velocity.x = move_toward(velocity.x, direction.x * current_speed, 5.0 * delta)
 	velocity.z = move_toward(velocity.z, direction.z * current_speed, 5.0 * delta)
@@ -89,6 +95,9 @@ func _update_daily_schedule() -> void:
 				_schedule_speed *= 0.88
 
 func _get_crowd_avoidance() -> Vector3:
+	return _cached_avoidance
+
+func _calculate_crowd_avoidance() -> Vector3:
 	var avoidance := Vector3.ZERO
 	for other in get_tree().get_nodes_in_group("pedestrians"):
 		if other == self or not is_instance_valid(other) or not other is Node3D:
