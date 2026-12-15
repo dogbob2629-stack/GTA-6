@@ -33,6 +33,7 @@ var _collision_cooldown := 0.0
 var _horn_cooldown := 0.0
 var _paint_material: StandardMaterial3D
 var _wheel_nodes: Array[MeshInstance3D] = []
+var _wheel_hub_nodes: Array[MeshInstance3D] = []
 var _headlight_nodes: Array[SpotLight3D] = []
 var _brake_lamp_nodes: Array[MeshInstance3D] = []
 var _brake_lights_active := false
@@ -293,6 +294,23 @@ func apply_upgrades(levels: Dictionary) -> void:
 	braking = _base_braking + float(_brake_upgrade_level) * 3.0
 	steering_speed = _base_steering_speed + float(_handling_upgrade_level) * 0.15
 	_apply_condition_effects()
+	_apply_tire_visuals()
+
+
+func _apply_tire_visuals() -> void:
+	var width_scale := 1.0 + float(_tire_upgrade_level) * 0.055
+	for wheel in _wheel_nodes:
+		if is_instance_valid(wheel):
+			wheel.scale.y = width_scale
+	for hub in _wheel_hub_nodes:
+		if is_instance_valid(hub):
+			hub.scale.y = width_scale
+
+
+func get_tire_visual_width() -> float:
+	if _wheel_nodes.is_empty():
+		return 1.0
+	return _wheel_nodes[0].scale.y
 
 
 func set_durability(value: float) -> void:
@@ -586,6 +604,7 @@ func _build_coupe_details() -> void:
 		hub_material.roughness = 0.25
 		hub.material_override = hub_material
 		add_child(hub)
+		_wheel_hub_nodes.append(hub)
 
 func _add_detail_box(node_name: String, box_size: Vector3, local_position: Vector3, material: Material, rotation_degrees: Vector3 = Vector3.ZERO) -> MeshInstance3D:
 	var detail := MeshInstance3D.new()
