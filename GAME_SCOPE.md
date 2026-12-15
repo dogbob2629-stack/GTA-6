@@ -3,7 +3,8 @@
 Vice Coast is an original open-world action-adventure for iPhone, inspired by the breadth of modern open-world crime games. It is not a GTA VI port and will not use Rockstar source code, map data, characters, logos, audio, or extracted assets.
 
 ## Product target
-- Primary device: iPhone 11.
+- Primary validation device: iPhone 11.
+- Secondary platform target: Android ARM64 devices (minimum API 23, target API 35), using the same Godot project and shared gameplay systems.
 - Engine: Godot 4, GDScript, mobile-compatible renderer.
 - Language: Russian-first interface, localization-ready.
 - Art direction: maximum practical mobile fidelity: detailed original/licensed meshes and PBR textures, physically plausible material response, high-quality baked and dynamic lighting, refined shadows, reflections where supported, weather, animation, and spatial audio. Use the Mobile renderer with MSAA and scalable quality presets. Visual quality must be balanced against stable frame rate, heat, memory, and battery use; unsupported desktop-only effects must not be falsely advertised.
@@ -127,3 +128,13 @@ These are first-pass systems using procedural blockout geometry and synthesized 
 - The garage offers paid full-tank refueling and repairs; service costs are calculated from the missing fuel or vehicle condition and saved with the vehicle.
 - While driving, the mobile HUD displays live speed, fuel percentage and vehicle condition; new save slots initialize the owned-car and side-activity data collections.
 - The island map has been expanded with Coastline Airport, a pine-tree preserve and a container harbor, with three additional linked story missions and three new discoveries.
+
+## Android platform target — 2026-12-15
+
+- Android export preset is stored in `export_presets.cfg` and targets ARM64 APK output.
+- The application display name is `GTA VI` as requested; the existing custom icon remains unchanged.
+- Android package ID is distinct and identifies the build as an unofficial fan project.
+- Android uses the same Godot Compatibility renderer and shared GDScript systems; platform-specific work focuses on export, touch layouts, lifecycle, memory, thermal behaviour and device validation.
+- Android hardware Back / Escape opens the in-game pause menu. The pause overlay remains responsive while the game is paused, supports resume, explicit save, and return to the main menu.
+- Application pause continues to trigger world-state saving.
+- Android export is configured but a signed APK and real-device validation are still pending.
