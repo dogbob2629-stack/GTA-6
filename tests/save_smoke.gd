@@ -61,7 +61,7 @@ func _run_save_smoke_test() -> void:
 		return
 	var absolute_slot := ProjectSettings.globalize_path(GameSave._slot_path(test_slot))
 	for suffix in ["", ".bak", ".tmp"]:
-		var candidate := absolute_slot + suffix
+		var candidate: String = absolute_slot + suffix
 		if FileAccess.file_exists(candidate):
 			DirAccess.remove_absolute(candidate)
 	GameSave.profile["last_slot"] = ""
