@@ -16,6 +16,7 @@ var _engine_audio: AudioStreamPlayer3D
 var _weather_controller: Node
 var _base_max_speed := 19.0
 var _impact_cooldown := 0.0
+var _horn_cooldown := 0.0
 
 func _ready() -> void:
 	add_to_group("vehicles")
@@ -36,6 +37,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_impact_cooldown = maxf(0.0, _impact_cooldown - delta)
+	_horn_cooldown = maxf(0.0, _horn_cooldown - delta)
 	if not entered or not is_instance_valid(driver):
 		if _engine_audio and _engine_audio.playing:
 			_engine_audio.stop()
@@ -63,6 +65,24 @@ func _physics_process(delta: float) -> void:
 		if not _engine_audio.playing:
 			_engine_audio.play()
 		_engine_audio.pitch_scale = clampf(0.82 + absf(speed) * 0.02, 0.82, 1.35)
+
+func honk() -> bool:
+	if _horn_cooldown > 0.0 or not has_node("/root/AudioSystem"):
+		return false
+	_horn_cooldown = 1.5
+	var horn := AudioStreamPlayer3D.new()
+	horn.name = "SpeedboatHorn"
+	horn.stream = AudioSystem.create_boat_horn_stream()
+	horn.bus = "SFX"
+	horn.volume_db = -2.0
+	horn.max_distance = 100.0
+	horn.unit_size = 26.0
+	horn.position = Vector3(0.0, 0.85, -1.0)
+	add_child(horn)
+	horn.finished.connect(horn.queue_free)
+	horn.play()
+	return true
+
 
 func _get_weather_grip() -> float:
 	if is_instance_valid(_weather_controller) and _weather_controller.has_method("get_weather_mode"):
