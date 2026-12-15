@@ -1,6 +1,7 @@
 extends Node
 
 const CITY_EVENT_SCRIPT = preload("res://scripts/city_event.gd")
+const SIDE_ACTIVITY_SCRIPT = preload("res://scripts/side_activity.gd")
 
 var world: Node3D
 
@@ -1191,5 +1192,13 @@ func _verify_world() -> void:
 		_fail("City event stages do not route through the saved intermediate and final checkpoints.")
 		return
 	city_event_probe.free()
+	var side_activity_probe := SIDE_ACTIVITY_SCRIPT.new() as Node3D
+	side_activity_probe.call("configure", "smoke_contract", "Тестовая работа", "Тест", 100, Vector3(-10, 0, 0), Vector3(30, 0, 20), Color.CYAN)
+	var first_contract_stage: Vector3 = side_activity_probe.call("_checkpoint_position_for_stage", 0)
+	var final_contract_stage: Vector3 = side_activity_probe.call("_checkpoint_position_for_stage", 1)
+	if first_contract_stage.distance_to(Vector3(20, 0, 10)) > 0.01 or final_contract_stage.distance_to(Vector3(40, 0, 20)) > 0.01:
+		_fail("Side contract stages do not route through the saved intermediate and final checkpoints.")
+		return
+	side_activity_probe.free()
 	print("WORLD SMOKE TEST: passed world systems, boat persistence, repair, refuelling, marina affordability, interiors and story migration.")
 	get_tree().quit(0)
