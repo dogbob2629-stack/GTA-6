@@ -19,6 +19,24 @@ jobs:
           version: 4.4.1
           use-dotnet: false
       - name: Import and parse project
-        run: godot --headless --editor --path . --quit
+        shell: bash
+        run: |
+          set -o pipefail
+          output=$(godot --headless --editor --path . --quit 2>&1) || status=$?
+          status=${status:-0}
+          printf '%s\n' "$output"
+          if [ "$status" -ne 0 ] || grep -E 'SCRIPT ERROR:|Parse Error:|Compile Error:|Failed to load script|ERROR:' <<< "$output"; then
+            echo "Godot import reported script or resource errors."
+            exit 1
+          fi
       - name: Launch main scene headlessly
-        run: godot --headless --path . --quit-after 120
+        shell: bash
+        run: |
+          set -o pipefail
+          output=$(godot --headless --path . --quit-after 120 2>&1) || status=$?
+          status=${status:-0}
+          printf '%s\n' "$output"
+          if [ "$status" -ne 0 ] || grep -E 'SCRIPT ERROR:|Parse Error:|Compile Error:|Failed to load script|ERROR:' <<< "$output"; then
+            echo "Godot runtime reported script or resource errors."
+            exit 1
+          fi
