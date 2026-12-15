@@ -137,6 +137,25 @@ func _verify_world() -> void:
 		return
 	GameSave.profile["last_slot"] = migration_slot
 	GameSave.save_profile()
+	var lighthouse_secret: Area3D
+	for discovery in get_tree().get_nodes_in_group("discoveries"):
+		if is_instance_valid(discovery) and str(discovery.get("discovery_id")) == "Секрет маяка":
+			lighthouse_secret = discovery as Area3D
+			break
+	if lighthouse_secret == null:
+		_fail("Lighthouse discovery was not created.")
+		return
+	var secret_reward := int(lighthouse_secret.get("reward"))
+	lighthouse_secret.call("_on_body_entered", player)
+	var secret_state: Dictionary = GameSave.load_game_state(migration_slot)
+	if int(secret_state.get("money", 0)) != secret_reward or not bool(secret_state.get("discoveries", {}).get("Секрет маяка", false)) or secret_state.get("discovery_history", []).size() != 1:
+		_fail("Finding a secret did not grant and save its reward and journal entry.")
+		return
+	lighthouse_secret.call("_on_body_entered", player)
+	secret_state = GameSave.load_game_state(migration_slot)
+	if int(secret_state.get("money", 0)) != secret_reward or secret_state.get("discovery_history", []).size() != 1:
+		_fail("A discovered secret granted its reward more than once.")
+		return
 	world.call("_restore_saved_state")
 	var migrated_state: Dictionary = GameSave.load_game_state(migration_slot)
 	if not migrated_state.get("watercraft_state", {}) is Dictionary:
