@@ -128,10 +128,13 @@ func interact(actor: Node3D) -> String:
 	while history.size() > 100:
 		history.pop_front()
 	state["mission_history"] = history
+	var unlocked_achievements: Array[Dictionary] = AchievementManager.evaluate(state)
 	if not GameSave.save_game_state(state):
 		if actor.has_method("notify_discovery"):
 			actor.notify_discovery("Ошибка сохранения", "Задание не засчитано: не удалось записать прогресс.")
 		return "Не удалось сохранить задание. Попробуй ещё раз."
+	for achievement in unlocked_achievements:
+		actor.notify_discovery("ДОСТИЖЕНИЕ: " + str(achievement.get("title", "")), str(achievement.get("description", "")) + " Награда: $" + str(achievement.get("reward", 0)))
 	completed = true
 	player_in_range = false
 	if actor.has_method("notify_discovery"):
