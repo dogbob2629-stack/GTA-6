@@ -74,8 +74,9 @@ func _draw() -> void:
 		var pp := _map_point(Vector2(player_pos.x, player_pos.z), center, scale_value)
 		draw_circle(pp, 7.0 if expanded else 5.0, Color(0.15, 0.86, 1.0))
 		var yaw := 0.0
-		if "camera_pivot" in player_ref and player_ref.camera_pivot:
-			yaw = player_ref.camera_pivot.global_rotation.y
+		var camera_pivot = player_ref.get("camera_pivot")
+		if camera_pivot is Node3D:
+			yaw = camera_pivot.global_rotation.y
 		var facing := Vector2(sin(yaw), -cos(yaw))
 		var tip := pp + facing * (15.0 if expanded else 10.0)
 		draw_line(pp, tip, Color(0.70, 0.96, 1.0), 2.5)
