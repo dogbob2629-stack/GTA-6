@@ -381,6 +381,41 @@ func interact(actor: Node3D) -> String:
 		return "Ты сел за руль. Используй джойстик или WASD."
 	return "Машина занята."
 
+func _build_registration_plates(is_bus: bool) -> void:
+	if is_bus:
+		return
+	var identity := owner_vehicle_id
+	if identity.is_empty():
+		identity = "%d_%d" % [int(round(global_position.x * 10.0)), int(round(global_position.z * 10.0))]
+	var plate_number := abs(hash(identity)) % 10000
+	var plate_text := "VC • %04d" % plate_number
+	for is_front in [true, false]:
+		var plate := MeshInstance3D.new()
+		plate.name = "RegistrationPlate_Front" if is_front else "RegistrationPlate_Rear"
+		var plate_mesh := BoxMesh.new()
+		plate_mesh.size = Vector3(0.76, 0.22, 0.035)
+		plate.mesh = plate_mesh
+		plate.position = Vector3(0.0, 0.79, -2.135 if is_front else 2.135)
+		var plate_material := StandardMaterial3D.new()
+		plate_material.albedo_color = Color(0.88, 0.90, 0.84)
+		plate_material.metallic = 0.12
+		plate_material.roughness = 0.52
+		plate.material_override = plate_material
+		add_child(plate)
+		var lettering := Label3D.new()
+		lettering.name = "RegistrationText_Front" if is_front else "RegistrationText_Rear"
+		lettering.text = plate_text
+		lettering.font_size = 30
+		lettering.pixel_size = 0.0038
+		lettering.modulate = Color(0.035, 0.055, 0.065)
+		lettering.outline_size = 0
+		lettering.position = Vector3(0.0, 0.79, -2.158 if is_front else 2.158)
+		if is_front:
+			lettering.rotation.y = PI
+		add_child(lettering)
+		add_to_group("vehicle_registration_plates")
+
+
 func _build_car() -> void:
 	var is_bus := traffic_vehicle_type == "bus"
 	var body := MeshInstance3D.new()
@@ -470,6 +505,7 @@ func _build_car() -> void:
 	collision.shape = shape
 	collision.position.y = 1.12 if is_bus else 0.8
 	add_child(collision)
+	_build_registration_plates(is_bus)
 
 	var front_z := -3.52 if is_bus else -2.105
 	_add_lamp(Vector3(-0.72, 1.02 if is_bus else 0.91, front_z), Color(1.0, 0.91, 0.68))
