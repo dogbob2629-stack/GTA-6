@@ -11,6 +11,8 @@ extends CharacterBody3D
 var _target_index := 0
 var _pause := 0.0
 var _visual: Node3D
+var _arm_nodes: Array[MeshInstance3D] = []
+var _leg_nodes: Array[MeshInstance3D] = []
 var _conversation_index := 0
 var _reaction_scan := 0.0
 var _player_close := false
@@ -78,6 +80,10 @@ func _physics_process(delta: float) -> void:
 	if _visual:
 		_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(-direction.x, -direction.z), delta * 5.0)
 		_visual.position.y = absf(sin(_walk_clock)) * 0.035
+		for limb_index in range(_leg_nodes.size()):
+			_leg_nodes[limb_index].rotation.x = sin(_walk_clock + float(limb_index) * PI) * 0.34
+		for limb_index in range(_arm_nodes.size()):
+			_arm_nodes[limb_index].rotation.x = sin(_walk_clock + float(limb_index + 1) * PI) * 0.22
 	move_and_slide()
 
 func _update_daily_schedule() -> void:
@@ -221,11 +227,12 @@ func _build_visual() -> void:
 	_visual = Node3D.new()
 	add_child(_visual)
 	var body := MeshInstance3D.new()
+	body.name = "PedestrianTorso"
 	var capsule := CapsuleMesh.new()
-	capsule.radius = 0.27
-	capsule.height = 1.35
+	capsule.radius = 0.25
+	capsule.height = 0.92
 	body.mesh = capsule
-	body.position.y = 0.83
+	body.position.y = 1.02
 	var coat := StandardMaterial3D.new()
 	var palette := [
 		Color(0.12, 0.25, 0.42),
@@ -239,6 +246,41 @@ func _build_visual() -> void:
 	coat.roughness = 0.82
 	body.material_override = coat
 	_visual.add_child(body)
+	var trousers := StandardMaterial3D.new()
+	trousers.albedo_color = Color(0.10, 0.13, 0.18) if _rng.randf() > 0.35 else Color(0.28, 0.25, 0.20)
+	trousers.roughness = 0.9
+	var footwear := StandardMaterial3D.new()
+	footwear.albedo_color = Color(0.035, 0.04, 0.045)
+	for side in [-1.0, 1.0]:
+		var leg := MeshInstance3D.new()
+		leg.name = "PedestrianLeg_L" if side < 0.0 else "PedestrianLeg_R"
+		var leg_mesh := CapsuleMesh.new()
+		leg_mesh.radius = 0.105
+		leg_mesh.height = 0.62
+		leg.mesh = leg_mesh
+		leg.position = Vector3(side * 0.13, 0.48, 0.0)
+		leg.material_override = trousers
+		_visual.add_child(leg)
+		_leg_nodes.append(leg)
+		var shoe := MeshInstance3D.new()
+		shoe.name = "PedestrianShoe_L" if side < 0.0 else "PedestrianShoe_R"
+		var shoe_mesh := BoxMesh.new()
+		shoe_mesh.size = Vector3(0.20, 0.12, 0.32)
+		shoe.mesh = shoe_mesh
+		shoe.position = Vector3(side * 0.13, 0.16, -0.055)
+		shoe.material_override = footwear
+		_visual.add_child(shoe)
+		var arm := MeshInstance3D.new()
+		arm.name = "PedestrianArm_L" if side < 0.0 else "PedestrianArm_R"
+		var arm_mesh := CapsuleMesh.new()
+		arm_mesh.radius = 0.095
+		arm_mesh.height = 0.66
+		arm.mesh = arm_mesh
+		arm.position = Vector3(side * 0.31, 1.04, 0.0)
+		arm.rotation.z = side * -0.10
+		arm.material_override = coat
+		_visual.add_child(arm)
+		_arm_nodes.append(arm)
 	var head := MeshInstance3D.new()
 	var sphere := SphereMesh.new()
 	sphere.radius = 0.19
