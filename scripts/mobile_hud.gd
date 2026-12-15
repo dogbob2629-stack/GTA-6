@@ -535,12 +535,15 @@ func open_mission_journal() -> void:
 	stats_heading.add_theme_font_size_override("font_size", 13)
 	layout.add_child(stats_heading)
 	var stats_label := Label.new()
-	stats_label.text = "Время в игре: %d ч %d мин\nПешком: %.2f км  •  За рулём: %.2f км\nВсего пройдено: %.2f км" % [
+	stats_label.text = "Время в игре: %d ч %d мин\nПешком: %.2f км  •  За рулём: %.2f км\nВсего пройдено: %.2f км\nЗаработано: $%d  •  Потрачено: $%d\nОпераций с деньгами: %d" % [
 		play_hours,
 		play_minutes,
 		float(world_stats.get("walking_distance_m", 0.0)) / 1000.0,
 		float(world_stats.get("driving_distance_m", 0.0)) / 1000.0,
-		float(world_stats.get("total_distance_m", 0.0)) / 1000.0
+		float(world_stats.get("total_distance_m", 0.0)) / 1000.0,
+		int(world_stats.get("money_earned", 0)),
+		int(world_stats.get("money_spent", 0)),
+		int(world_stats.get("transactions_count", 0))
 	]
 	stats_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	journal_content.add_child(stats_label)
