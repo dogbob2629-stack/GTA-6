@@ -6,9 +6,11 @@ const CAR_SCRIPT = preload("res://scripts/vehicle.gd")
 const DISCOVERY_SCRIPT = preload("res://scripts/discovery.gd")
 const MISSION_SCRIPT = preload("res://scripts/mission_point.gd")
 const PEDESTRIAN_SCRIPT = preload("res://scripts/pedestrian.gd")
+const POLICE_SCRIPT = preload("res://scripts/police_unit.gd")
 
 var player: CharacterBody3D
 var hud: CanvasLayer
+var police_units: Array[Node3D] = []
 
 func _ready() -> void:
 	_build_environment()
@@ -25,6 +27,38 @@ func _ready() -> void:
 	_build_missions()
 	_restore_saved_state()
 	_build_hud()
+	if has_node("/root/WantedSystem"):
+		WantedSystem.wanted_level_changed.connect(_on_wanted_level_changed)
+		_sync_police_units(WantedSystem.wanted_level)
+
+func _on_wanted_level_changed(level: int) -> void:
+	_sync_police_units(level)
+	if player:
+		player.status_message = ("Уровень розыска: %d/5. Патруль направляется к тебе." % level) if level > 0 else "Розыск прекращён."
+		player.message_time = 4.0
+
+func _sync_police_units(level: int) -> void:
+	var desired_count := 0
+	if level >= 1:
+		desired_count = 1
+	if level >= 3:
+		desired_count = 2
+	if level >= 5:
+		desired_count = 3
+	while police_units.size() > desired_count:
+		var unit: Node3D = police_units.pop_back()
+		if is_instance_valid(unit):
+			unit.queue_free()
+	while police_units.size() < desired_count and player:
+		var index := police_units.size()
+		var unit := CharacterBody3D.new()
+		unit.name = "PoliceUnit_%02d" % (index + 1)
+		unit.set_script(POLICE_SCRIPT)
+		var angle := float(index) * TAU / 3.0
+		unit.position = player.global_position + Vector3(cos(angle) * 24.0, 0.15, sin(angle) * 24.0)
+		add_child(unit)
+		unit.set("target_player", player)
+		police_units.append(unit)
 
 func _build_environment() -> void:
 	var world_env := WorldEnvironment.new()
