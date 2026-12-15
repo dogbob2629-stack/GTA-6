@@ -32,6 +32,8 @@ var _collision_cooldown := 0.0
 var _paint_material: StandardMaterial3D
 var _wheel_nodes: Array[MeshInstance3D] = []
 var _headlight_nodes: Array[SpotLight3D] = []
+var _brake_lamp_nodes: Array[MeshInstance3D] = []
+var _brake_lights_active := false
 var _light_check_clock := 0.0
 var _weather_controller: Node
 var _engine_audio: AudioStreamPlayer3D
@@ -89,6 +91,7 @@ func _physics_process(delta: float) -> void:
 	var drive := Vector2.ZERO
 	if driver.has_method("get_drive_input"):
 		drive = driver.get_drive_input()
+	var previous_speed := speed
 	var throttle := -drive.y
 	var steering := drive.x
 	if fuel <= 0.0 and throttle > 0.0:
@@ -99,6 +102,7 @@ func _physics_process(delta: float) -> void:
 	var target_speed := throttle * max_speed * (0.92 if grip < 1.0 else 1.0)
 	var rate := (braking if abs(throttle) < 0.05 else acceleration) * grip
 	speed = move_toward(speed, target_speed, rate * delta)
+	_update_brake_lights(absf(speed) < absf(previous_speed) - 0.08 and absf(previous_speed) > 0.45)
 	if abs(speed) > 0.15:
 		rotation.y -= steering * steering_speed * (0.78 if grip < 1.0 else 1.0) * delta * clamp(abs(speed) / max_speed, 0.18, 1.0) * sign(speed)
 	velocity = -global_basis.z * speed
@@ -139,8 +143,10 @@ func _drive_traffic(delta: float) -> void:
 	var should_stop := red_light or vehicle_ahead
 	var grip := _get_weather_grip()
 	var target_speed := 0.0 if should_stop else traffic_speed * (0.90 if grip < 1.0 else 1.0)
+	var previous_speed := speed
 	var response := (braking * 1.35 if should_stop else acceleration * 0.55) * grip
 	speed = move_toward(speed, target_speed, response * delta)
+	_update_brake_lights(should_stop or (absf(speed) < absf(previous_speed) - 0.08 and absf(previous_speed) > 0.45))
 	velocity = -global_basis.z * speed
 	velocity.y -= 18.0 * delta
 	move_and_slide()
@@ -374,8 +380,8 @@ func _build_car() -> void:
 	_add_lamp(Vector3(-0.72, 1.02 if is_bus else 0.91, front_z), Color(1.0, 0.91, 0.68))
 	_add_lamp(Vector3(0.72, 1.02 if is_bus else 0.91, front_z), Color(1.0, 0.91, 0.68))
 	var rear_z := 3.52 if is_bus else 2.105
-	_add_lamp(Vector3(-0.72, 1.02 if is_bus else 0.91, rear_z), Color(0.8, 0.025, 0.018))
-	_add_lamp(Vector3(0.72, 1.02 if is_bus else 0.91, rear_z), Color(0.8, 0.025, 0.018))
+	_brake_lamp_nodes.append(_add_lamp(Vector3(-0.72, 1.02 if is_bus else 0.91, rear_z), Color(0.8, 0.025, 0.018)))
+	_brake_lamp_nodes.append(_add_lamp(Vector3(0.72, 1.02 if is_bus else 0.91, rear_z), Color(0.8, 0.025, 0.018)))
 	if not is_bus and not traffic_mode:
 		for headlight_x in [-0.62, 0.62]:
 			var headlight := SpotLight3D.new()
@@ -401,7 +407,22 @@ func _build_car() -> void:
 		grille.material_override = dark
 		add_child(grille)
 
-func _add_lamp(pos: Vector3, color: Color) -> void:
+func _update_brake_lights(active: bool) -> void:
+	_brake_lights_active = active
+	for lamp in _brake_lamp_nodes:
+		if not is_instance_valid(lamp):
+			continue
+		var material := lamp.material_override as StandardMaterial3D
+		if material:
+			material.emission_energy_multiplier = 2.8 if active else 0.65
+			material.albedo_color = Color(1.0, 0.035, 0.02) if active else Color(0.8, 0.025, 0.018)
+
+
+func are_brake_lights_on() -> bool:
+	return _brake_lights_active
+
+
+func _add_lamp(pos: Vector3, color: Color) -> MeshInstance3D:
 	var lamp := MeshInstance3D.new()
 	var shape := BoxMesh.new()
 	shape.size = Vector3(0.34, 0.16, 0.055)
@@ -413,3 +434,4 @@ func _add_lamp(pos: Vector3, color: Color) -> void:
 	material.emission = color * 0.65
 	lamp.material_override = material
 	add_child(lamp)
+	return lamp
