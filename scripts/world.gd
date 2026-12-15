@@ -692,6 +692,67 @@ func _build_city_events() -> void:
 		Color(0.94, 0.62, 0.22)
 	)
 
+	_add_city_event(
+		"beach_rescue_supply",
+		"Срочная доставка спасателям",
+		"Доставь аптечку на пост спасателей восточного пляжа.",
+		420,
+		Vector3(84, 0, 8),
+		Vector3(120, 0, 60),
+		Color(0.96, 0.36, 0.22),
+		420
+	)
+	_add_city_event(
+		"airport_lost_luggage",
+		"Потерянный багаж",
+		"Найди забытый чемодан у дороги и доставь его к терминалу.",
+		390,
+		Vector3(30, 0, -72),
+		Vector3(88, 0, -77),
+		Color(0.34, 0.62, 0.96),
+		360
+	)
+	_add_city_event(
+		"forest_ranger_radio",
+		"Сигнал лесного рейнджера",
+		"Отвези запасную радиостанцию к сторожевой тропе заповедника.",
+		460,
+		Vector3(-58, 0, 18),
+		Vector3(-111, 0, 34),
+		Color(0.32, 0.78, 0.42),
+		480
+	)
+	_add_city_event(
+		"marina_fuel_parts",
+		"Запчасти для марины",
+		"Доставь коробку с деталями на причал у марины.",
+		340,
+		Vector3(16, 0, 24),
+		Vector3(52, 0, 72),
+		Color(0.90, 0.72, 0.28),
+		300
+	)
+	_add_city_event(
+		"palm_grove_community",
+		"Соседская помощь",
+		"Отнеси набор инструментов организаторам общественного парка.",
+		280,
+		Vector3(-72, 0, 42),
+		Vector3(-119, 0, 77),
+		Color(0.72, 0.52, 0.88),
+		300
+	)
+	_add_city_event(
+		"night_diner_delivery",
+		"Ночной заказ закусочной",
+		"Доставь заказ к закусочной Coastline Diner.",
+		315,
+		Vector3(64, 0, 22),
+		Vector3(89, 0, -7),
+		Color(0.98, 0.62, 0.34),
+		300
+	)
+
 func _add_city_event(id: String, title: String, description: String, reward: int, start_position: Vector3, target_position: Vector3, color: Color) -> void:
 	var event_node := Node3D.new()
 	event_node.name = "CityEvent_" + id
