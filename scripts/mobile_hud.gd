@@ -460,11 +460,77 @@ func open_garage(garage: Node) -> void:
 	fuel_button.custom_minimum_size = Vector2(0, 46)
 	fuel_button.pressed.connect(func(): _refuel_garage_vehicle(garage))
 	layout.add_child(fuel_button)
+	var tuning_button := Button.new()
+	tuning_button.text = "ТЮНИНГ  •  УЛУЧШИТЬ МАШИНУ"
+	tuning_button.custom_minimum_size = Vector2(0, 42)
+	tuning_button.pressed.connect(func(): open_vehicle_tuning(garage))
+	layout.add_child(tuning_button)
 	var close_button := Button.new()
 	close_button.text = "ЗАКРЫТЬ"
 	close_button.custom_minimum_size = Vector2(0, 40)
 	close_button.pressed.connect(_close_shop)
 	layout.add_child(close_button)
+
+func open_vehicle_tuning(garage: Node) -> void:
+	if shop_panel and is_instance_valid(shop_panel):
+		shop_panel.queue_free()
+	var viewport_size := get_viewport().get_visible_rect().size
+	shop_panel = PanelContainer.new()
+	shop_panel.name = "VehicleTuningPanel"
+	shop_panel.size = Vector2(minf(360.0, viewport_size.x - 24.0), minf(340.0, viewport_size.y - 24.0))
+	shop_panel.custom_minimum_size = shop_panel.size
+	shop_panel.position = (viewport_size - shop_panel.size) * 0.5
+	shop_panel.z_index = 21
+	_ui_root.add_child(shop_panel)
+	var layout := VBoxContainer.new()
+	layout.add_theme_constant_override("separation", 8)
+	shop_panel.add_child(layout)
+	var heading := Label.new()
+	heading.text = "VICE AUTO  •  ТЮНИНГ"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_size_override("font_size", 17)
+	layout.add_child(heading)
+	var levels: Dictionary = garage.get_upgrade_levels(target_player)
+	if levels.is_empty():
+		var missing := Label.new()
+		missing.text = "Подгони личный автомобиль к сервисной зоне или сядь в него."
+		missing.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		layout.add_child(missing)
+	else:
+		var upgrade_costs: Dictionary = {
+			"engine": [750, 1300, 2100],
+			"handling": [600, 1100, 1800],
+			"brakes": [500, 950, 1600]
+		}
+		var upgrade_names := {
+			"engine": "ДВИГАТЕЛЬ",
+			"handling": "УПРАВЛЯЕМОСТЬ",
+			"brakes": "ТОРМОЗА"
+		}
+		for upgrade_type in ["engine", "handling", "brakes"]:
+			var level := clampi(int(levels.get(upgrade_type, 0)), 0, 3)
+			var button := Button.new()
+			button.custom_minimum_size = Vector2(0, 46)
+			if level >= 3:
+				button.text = "%s  •  МАКСИМУМ 3/3" % str(upgrade_names[upgrade_type])
+				button.disabled = true
+			else:
+				var price := int(upgrade_costs[upgrade_type][level])
+				button.text = "%s  •  УРОВЕНЬ %d/3  •  $%d" % [str(upgrade_names[upgrade_type]), level, price]
+				button.pressed.connect(func(): _upgrade_garage_vehicle(garage, upgrade_type))
+			layout.add_child(button)
+	var close_button := Button.new()
+	close_button.text = "НАЗАД В ГАРАЖ"
+	close_button.custom_minimum_size = Vector2(0, 40)
+	close_button.pressed.connect(func(): open_garage(garage))
+	layout.add_child(close_button)
+
+
+func _upgrade_garage_vehicle(garage: Node, upgrade_type: String) -> void:
+	var result := str(garage.upgrade_nearby(target_player, upgrade_type))
+	_show_garage_result(result)
+	open_vehicle_tuning(garage)
+
 
 func _buy_garage_vehicle(garage: Node, index: int) -> void:
 	var result := str(garage.buy_vehicle(index))
