@@ -42,7 +42,10 @@ func _process(_delta: float) -> void:
 		var city_event: Dictionary = GameSave.active_state.get("active_city_event", {})
 		var current_objective: Dictionary = active if not active.is_empty() else city_event
 		if current_objective.is_empty():
-			objective_label.text = "РАБОТЫ И СОБЫТИЯ  •  ищи значки в городе"
+			var event_stats: Dictionary = GameSave.active_state.get("city_event_stats", {})
+			var event_count := int(event_stats.get("completed", 0))
+			var event_earnings := int(event_stats.get("earned", 0))
+			objective_label.text = "СОБЫТИЯ  •  %d выполнено  •  +$%d" % [event_count, event_earnings] if event_count > 0 else "РАБОТЫ И СОБЫТИЯ  •  ищи значки в городе"
 		else:
 			var destination: Variant = current_objective.get("destination", target_player.global_position)
 			var distance_text := ""
