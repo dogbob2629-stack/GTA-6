@@ -135,6 +135,18 @@ func _verify_world() -> void:
 		_fail("Traffic yielded to a police unit that was no longer pursuing.")
 		test_police.queue_free()
 		return
+	var yield_test_pedestrian := get_tree().get_nodes_in_group("pedestrians")[0]
+	(yield_test_pedestrian as Node3D).global_position = test_police.global_position + (-test_police.global_basis.z * 6.0)
+	if (yield_test_pedestrian as Node3D).has_method("get_emergency_yield_direction"):
+		if (yield_test_pedestrian as Node3D).call("get_emergency_yield_direction").length_squared() < 0.5:
+			_fail("Pedestrians did not detect an approaching police response vehicle.")
+			test_police.queue_free()
+			return
+	test_police.call("_set_response_state", "SEARCH")
+	if (yield_test_pedestrian as Node3D).has_method("get_emergency_yield_direction") and (yield_test_pedestrian as Node3D).call("get_emergency_yield_direction").length_squared() > 0.01:
+		_fail("Pedestrians reacted to a patrol that was no longer pursuing.")
+		test_police.queue_free()
+		return
 	test_police.queue_free()
 	await get_tree().process_frame
 
