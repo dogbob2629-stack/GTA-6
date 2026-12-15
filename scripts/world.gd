@@ -1327,6 +1327,36 @@ func _mission_steps_for(id: String) -> Array[Dictionary]:
 	return steps
 
 
+func _mission_step_positions_for(id: String, fallback: Vector3) -> Array[Vector3]:
+	var positions: Array[Vector3] = []
+	match id:
+		"hotel_guest":
+			positions = [Vector3(88, 0, -34), Vector3(78, 0, 12)]
+		"market_receipt":
+			positions = [Vector3(-14, 0, -24), Vector3(0, 0, -2)]
+		"promenade_courier":
+			positions = [Vector3(134, 0, 42), Vector3(118, 0, 65)]
+		"forest_archive":
+			positions = [Vector3(-111, 0, 34), Vector3(-126, 0, -42)]
+		"airport_manifest":
+			positions = [Vector3(88, 0, -77), Vector3(70, 0, -89)]
+		"harbor_signal":
+			positions = [Vector3(132, 0, 124), Vector3(78, 0, 119)]
+		"signal_trace":
+			positions = [Vector3(0, 0, -24), Vector3(22, 0, 35)]
+		"coast_guard":
+			positions = [Vector3(120, 0, 60), Vector3(132, 0, 42)]
+		"tower_records":
+			positions = [Vector3(70, 0, -89), Vector3(88, 0, -77)]
+		"forest_relay":
+			positions = [Vector3(-111, 0, 34), Vector3(-88, 0, 52)]
+		"port_shutdown":
+			positions = [Vector3(132, 0, 124), Vector3(78, 0, 119)]
+	if positions.size() != _mission_steps_for(id).size():
+		return []
+	return positions
+
+
 func _add_mission(id: String, title: String, description: String, pos: Vector3, reward: int, next_id: String) -> void:
 	var point := Area3D.new()
 	point.name = "Mission_" + id
@@ -1338,6 +1368,7 @@ func _add_mission(id: String, title: String, description: String, pos: Vector3, 
 	point.set("next_mission_id", next_id)
 	point.set("action_label", _mission_action_label(id))
 	point.set("mission_steps", _mission_steps_for(id))
+	point.set("mission_step_positions", _mission_step_positions_for(id, pos))
 	point.position = pos
 	add_child(point)
 
