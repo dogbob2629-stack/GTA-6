@@ -206,8 +206,8 @@ func open_garage(garage: Node) -> void:
 		shop_panel.queue_free()
 	shop_panel = PanelContainer.new()
 	shop_panel.name = "GaragePanel"
-	shop_panel.custom_minimum_size = Vector2(320, 350)
-	shop_panel.size = Vector2(320, 350)
+	shop_panel.custom_minimum_size = Vector2(320, 410)
+	shop_panel.size = Vector2(320, 410)
 	shop_panel.position = (get_viewport().get_visible_rect().size - shop_panel.size) * 0.5
 	shop_panel.z_index = 20
 	_ui_root.add_child(shop_panel)
@@ -236,6 +236,11 @@ func open_garage(garage: Node) -> void:
 	repair_button.custom_minimum_size = Vector2(0, 46)
 	repair_button.pressed.connect(func(): _repair_garage_vehicle(garage))
 	layout.add_child(repair_button)
+	var fuel_button := Button.new()
+	fuel_button.text = "ЗАПРАВИТЬ ДО ПОЛНОГО"
+	fuel_button.custom_minimum_size = Vector2(0, 46)
+	fuel_button.pressed.connect(func(): _refuel_garage_vehicle(garage))
+	layout.add_child(fuel_button)
 	var close_button := Button.new()
 	close_button.text = "ЗАКРЫТЬ"
 	close_button.custom_minimum_size = Vector2(0, 40)
@@ -248,6 +253,10 @@ func _buy_garage_vehicle(garage: Node, index: int) -> void:
 
 func _repair_garage_vehicle(garage: Node) -> void:
 	var result := str(garage.repair_nearby(target_player))
+	_show_garage_result(result)
+
+func _refuel_garage_vehicle(garage: Node) -> void:
+	var result := str(garage.refuel_nearby(target_player))
 	_show_garage_result(result)
 
 func _show_garage_result(result: String) -> void:
