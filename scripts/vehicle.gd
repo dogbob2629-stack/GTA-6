@@ -53,6 +53,7 @@ var _left_indicator_active := false
 var _right_indicator_active := false
 var _reverse_lights_active := false
 var _light_check_clock := 0.0
+var _headlights_last_state := false
 var _weather_controller: Node
 var _engine_audio: AudioStreamPlayer3D
 var _nitro_flame_nodes: Array[CPUParticles3D] = []
@@ -88,11 +89,12 @@ func _process(delta: float) -> void:
 
 func refresh_headlights() -> void:
 	var night := false
-	for weather in get_tree().get_nodes_in_group("weather_controller"):
-		if is_instance_valid(weather) and weather.has_method("is_night"):
-			night = bool(weather.call("is_night"))
-			break
+	if is_instance_valid(_weather_controller) and _weather_controller.has_method("is_night"):
+		night = bool(_weather_controller.call("is_night"))
 	var headlights_on := entered and night
+	if headlights_on == _headlights_last_state:
+		return
+	_headlights_last_state = headlights_on
 	for headlight in _headlight_nodes:
 		if is_instance_valid(headlight):
 			headlight.visible = headlights_on
