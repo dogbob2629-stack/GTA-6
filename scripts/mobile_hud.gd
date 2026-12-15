@@ -70,8 +70,17 @@ func _process(_delta: float) -> void:
 				for mission_point in get_tree().get_nodes_in_group("mission_points"):
 					if is_instance_valid(mission_point) and str(mission_point.get("mission_id")) == active_mission:
 						var mission_distance := int(round(target_player.global_position.distance_to(mission_point.global_position)))
-						objective_label.text = "СЮЖЕТ  •  %s  •  %d м  •  $%d" % [
+						var mission_steps: Array = mission_point.get("mission_steps")
+						var progress: Dictionary = GameSave.active_state.get("mission_objective_steps", {})
+						var step_index := int(progress.get(active_mission, 0))
+						var step_text := ""
+						if not mission_steps.is_empty():
+							var safe_index := clampi(step_index, 0, mission_steps.size() - 1)
+							var step_data: Dictionary = mission_steps[safe_index]
+							step_text = "  •  ЭТАП %d/%d: %s" % [safe_index + 1, mission_steps.size(), str(step_data.get("title", ""))]
+						objective_label.text = "СЮЖЕТ  •  %s%s  •  %d м  •  $%d" % [
 							str(mission_point.get("title")),
+							step_text,
 							mission_distance,
 							int(mission_point.get("reward"))
 						]
