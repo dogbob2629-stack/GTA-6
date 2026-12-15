@@ -3,6 +3,7 @@ extends Area3D
 @export var discovery_id := "coastal_secret"
 @export var title := "Секрет"
 @export_multiline var description := "Ты нашёл скрытое место."
+@export_range(0, 5000, 25) var reward := 100
 var found := false
 var visual: MeshInstance3D
 const LEGACY_SAVE_PATH := "user://discoveries.cfg"
@@ -55,11 +56,19 @@ func _on_body_entered(body: Node3D) -> void:
 	var discoveries: Dictionary = state.get("discoveries", {})
 	discoveries[discovery_id] = true
 	state["discoveries"] = discoveries
+	state["money"] = int(state.get("money", 0)) + reward
+	var history: Array = state.get("discovery_history", [])
+	history.append({"id": discovery_id, "title": title, "reward": reward})
+	while history.size() > 100:
+		history.pop_front()
+	state["discovery_history"] = history
 	if not GameSave.save_game_state(state):
 		return
 	found = true
 	if body.has_method("notify_discovery"):
-		body.notify_discovery(title, description)
+		body.notify_discovery(title, description + " Награда: $" + str(reward))
+		body.set("status_message", "СЕКРЕТ НАЙДЕН: " + title + "  +$" + str(reward))
+		body.set("message_time", 6.0)
 	if visual:
 		visual.visible = false
 	monitoring = false
