@@ -24,14 +24,24 @@ var inventory_button: Button
 var journal_button: Button
 var sprint_button: Button
 var horn_button: Button
+var pause_button: Button
+var pause_overlay: Control
+var pause_status_label: Label
 var stats_label: Label
 var map_expanded := false
 const MAP_SCRIPT = preload("res://scripts/minimap.gd")
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build_ui()
 	get_viewport().size_changed.connect(_layout_ui)
 	_layout_ui()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+		_toggle_pause_menu()
+		get_viewport().set_input_as_handled()
+
 
 func _process(_delta: float) -> void:
 	if wanted_label and has_node("/root/WantedSystem"):
@@ -250,6 +260,13 @@ func _build_ui() -> void:
 	horn_button.z_index = 20
 	horn_button.pressed.connect(_on_horn_pressed)
 	root.add_child(horn_button)
+	pause_button = Button.new()
+	pause_button.text = "ПАУЗА"
+	pause_button.custom_minimum_size = Vector2(96, 38)
+	pause_button.z_index = 32
+	pause_button.pressed.connect(_toggle_pause_menu)
+	root.add_child(pause_button)
+	_build_pause_overlay(root)
 	if has_node("/root/WantedSystem"):
 		WantedSystem.wanted_level_changed.connect(_on_wanted_level_changed)
 		WantedSystem.wanted_message_changed.connect(_on_wanted_message_changed)
@@ -363,6 +380,8 @@ func _layout_ui() -> void:
 		inventory_button.position = Vector2(size.x - 112, 62)
 	if journal_button:
 		journal_button.position = Vector2(size.x - 112, 108)
+	if pause_button:
+		pause_button.position = Vector2(size.x - 112, 154)
 	if sprint_button:
 		sprint_button.position = Vector2(size.x - 158, size.y - 164)
 	if horn_button:
@@ -824,6 +843,92 @@ func _close_shop() -> void:
 	if shop_panel and is_instance_valid(shop_panel):
 		shop_panel.queue_free()
 	shop_panel = null
+
+func _build_pause_overlay(root: Control) -> void:
+	pause_overlay = Control.new()
+	pause_overlay.name = "PauseOverlay"
+	pause_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pause_overlay.visible = false
+	pause_overlay.z_index = 100
+	root.add_child(pause_overlay)
+	var shade := ColorRect.new()
+	shade.color = Color(0.015, 0.025, 0.045, 0.82)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_STOP
+	pause_overlay.add_child(shade)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pause_overlay.add_child(center)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(290, 0)
+	center.add_child(panel)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 12)
+	panel.add_child(column)
+	var heading := Label.new()
+	heading.text = "ПАУЗА"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_size_override("font_size", 26)
+	column.add_child(heading)
+	pause_status_label = Label.new()
+	pause_status_label.text = "Игра приостановлена"
+	pause_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pause_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(pause_status_label)
+	var resume := Button.new()
+	resume.text = "ПРОДОЛЖИТЬ"
+	resume.custom_minimum_size = Vector2(0, 48)
+	resume.pressed.connect(_close_pause_menu)
+	column.add_child(resume)
+	var save_button := Button.new()
+	save_button.text = "СОХРАНИТЬ"
+	save_button.custom_minimum_size = Vector2(0, 48)
+	save_button.pressed.connect(_save_from_pause_menu)
+	column.add_child(save_button)
+	var menu_button := Button.new()
+	menu_button.text = "СОХРАНИТЬ И В МЕНЮ"
+	menu_button.custom_minimum_size = Vector2(0, 48)
+	menu_button.pressed.connect(_return_to_main_menu)
+	column.add_child(menu_button)
+
+
+func _toggle_pause_menu() -> void:
+	if pause_overlay == null:
+		return
+	if pause_overlay.visible:
+		_close_pause_menu()
+	else:
+		pause_overlay.visible = true
+		get_tree().paused = true
+
+
+func _close_pause_menu() -> void:
+	if pause_overlay:
+		pause_overlay.visible = false
+	get_tree().paused = false
+
+
+func _save_world_state() -> bool:
+	var world := get_parent()
+	if world and world.has_method("_save_current_state"):
+		world.call("_save_current_state")
+		return true
+	if has_node("/root/GameSave") and not GameSave.active_slot_id.is_empty():
+		return GameSave.save_game_state(GameSave.active_state)
+	return false
+
+
+func _save_from_pause_menu() -> void:
+	var saved := _save_world_state()
+	if pause_status_label:
+		pause_status_label.text = "СОХРАНЕНО" if saved else "НЕ УДАЛОСЬ СОХРАНИТЬ"
+
+
+func _return_to_main_menu() -> void:
+	_save_world_state()
+	get_tree().paused = false
+	get_tree().change_scene_to_file("res://scenes/menu.tscn")
+
 
 func _on_horn_pressed() -> void:
 	if not target_player or not is_instance_valid(target_player.current_vehicle):
