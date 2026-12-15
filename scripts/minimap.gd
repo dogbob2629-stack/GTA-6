@@ -15,7 +15,7 @@ const LANDMARKS := [
 	{"name": "АЭРОПОРТ", "position": Vector2(91, -105), "color": Color(0.95, 0.95, 0.86)},
 	{"name": "ЛЕС", "position": Vector2(-111, 14), "color": Color(0.42, 0.88, 0.48)},
 	{"name": "ПОРТ", "position": Vector2(111, 103), "color": Color(1.0, 0.62, 0.25)},
-	{"name": "МАЯК", "position": Vector2(88, -82), "color": Color(1.0, 0.82, 0.42)}
+	{"name": "МАЯК", "position": Vector2(88, -82), "color": Color(1.0, 0.82, 0.42)},
 	{"name": "ОТЕЛЬ", "position": Vector2(88, -43), "color": Color(0.94, 0.76, 0.52)},
 	{"name": "ПРОМЕНАД", "position": Vector2(129, 20), "color": Color(0.35, 0.88, 0.92)},
 	{"name": "ПИРС", "position": Vector2(137, 8), "color": Color(0.80, 0.68, 0.46)}
