@@ -104,7 +104,6 @@ func interact(actor: Node) -> String:
 		"reward": reward,
 		"destination": destination
 	}
-	var unlocked_achievements: Array[Dictionary] = AchievementManager.evaluate(state)
 	if not GameSave.save_game_state(state):
 		return "Не удалось сохранить работу. Попробуй ещё раз."
 	refresh_all()
@@ -143,6 +142,7 @@ func _on_destination_entered(body: Node3D) -> void:
 	completed.append(activity_id)
 	state["completed_activities"] = completed
 	state["active_activity"] = {}
+	var unlocked_achievements: Array[Dictionary] = AchievementManager.evaluate(state)
 	if not GameSave.save_game_state(state):
 		if body.has_method("notify_discovery"):
 			body.notify_discovery("ОШИБКА СОХРАНЕНИЯ", "Работа не засчитана: не удалось записать прогресс.")
