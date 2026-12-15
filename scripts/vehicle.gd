@@ -28,6 +28,7 @@ var _base_steering_speed := 1.8
 var _engine_upgrade_level := 0
 var _handling_upgrade_level := 0
 var _brake_upgrade_level := 0
+var _tire_upgrade_level := 0
 var _collision_cooldown := 0.0
 var _horn_cooldown := 0.0
 var _paint_material: StandardMaterial3D
@@ -176,10 +177,10 @@ func _get_weather_grip() -> float:
 	if is_instance_valid(_weather_controller) and _weather_controller.has_method("get_weather_mode"):
 		var weather_mode := str(_weather_controller.call("get_weather_mode"))
 		if weather_mode == "storm":
-			return 0.58 * (1.0 + float(_handling_upgrade_level) * 0.04)
+			return 0.58 * (1.0 + float(_handling_upgrade_level) * 0.04 + float(_tire_upgrade_level) * 0.035)
 		if weather_mode == "rain":
-			return 0.72 * (1.0 + float(_handling_upgrade_level) * 0.04)
-	return 1.0 + float(_handling_upgrade_level) * 0.04
+			return 0.72 * (1.0 + float(_handling_upgrade_level) * 0.04 + float(_tire_upgrade_level) * 0.035)
+	return 1.0 + float(_handling_upgrade_level) * 0.04 + float(_tire_upgrade_level) * 0.035
 
 func _is_vehicle_ahead(direction: Vector3) -> bool:
 	if direction.length_squared() < 0.01:
@@ -278,7 +279,8 @@ func get_upgrade_data() -> Dictionary:
 	return {
 		"engine": _engine_upgrade_level,
 		"handling": _handling_upgrade_level,
-		"brakes": _brake_upgrade_level
+		"brakes": _brake_upgrade_level,
+		"tires": _tire_upgrade_level
 	}
 
 
@@ -286,6 +288,7 @@ func apply_upgrades(levels: Dictionary) -> void:
 	_engine_upgrade_level = clampi(int(levels.get("engine", 0)), 0, 3)
 	_handling_upgrade_level = clampi(int(levels.get("handling", 0)), 0, 3)
 	_brake_upgrade_level = clampi(int(levels.get("brakes", 0)), 0, 3)
+	_tire_upgrade_level = clampi(int(levels.get("tires", 0)), 0, 3)
 	acceleration = _base_acceleration + float(_engine_upgrade_level) * 1.6
 	braking = _base_braking + float(_brake_upgrade_level) * 3.0
 	steering_speed = _base_steering_speed + float(_handling_upgrade_level) * 0.15
