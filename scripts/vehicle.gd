@@ -30,6 +30,9 @@ var _handling_upgrade_level := 0
 var _brake_upgrade_level := 0
 var _tire_upgrade_level := 0
 var _collision_cooldown := 0.0
+var _pedestrian_scan_timer := 0.0
+var _cached_pedestrian_ahead := false
+var _cached_pedestrian_direction := Vector3.ZERO
 var _horn_cooldown := 0.0
 var nitro_charge := 100.0
 var nitro_enabled := false
@@ -96,6 +99,7 @@ func refresh_headlights() -> void:
 
 func _physics_process(delta: float) -> void:
 	_collision_cooldown = maxf(0.0, _collision_cooldown - delta)
+	_pedestrian_scan_timer = maxf(0.0, _pedestrian_scan_timer - delta)
 	_horn_cooldown = maxf(0.0, _horn_cooldown - delta)
 	if is_instance_valid(passenger):
 		passenger.global_position = global_position + Vector3(0, 0.85 if traffic_vehicle_type == "bus" else 1.4, 0)
@@ -264,6 +268,12 @@ func _get_emergency_vehicle_behind_distance(direction: Vector3) -> float:
 func _is_pedestrian_ahead(direction: Vector3) -> bool:
 	if direction.length_squared() < 0.01:
 		return false
+	var normalized_direction := direction.normalized()
+	if _pedestrian_scan_timer > 0.0 and _cached_pedestrian_direction.length_squared() > 0.01 and normalized_direction.dot(_cached_pedestrian_direction) > 0.985:
+		return _cached_pedestrian_ahead
+	_pedestrian_scan_timer = 0.22
+	_cached_pedestrian_direction = normalized_direction
+	_cached_pedestrian_ahead = false
 	for pedestrian in get_tree().get_nodes_in_group("pedestrians"):
 		if not is_instance_valid(pedestrian) or not pedestrian is Node3D:
 			continue
@@ -277,8 +287,9 @@ func _is_pedestrian_ahead(direction: Vector3) -> bool:
 			continue
 		var lateral_distance := absf(direction.cross(offset.normalized()).y) * distance
 		if lateral_distance <= 1.75:
+			_cached_pedestrian_ahead = true
 			return true
-	return false
+	return _cached_pedestrian_ahead
 
 
 func _is_red_light_ahead(direction: Vector3) -> bool:
