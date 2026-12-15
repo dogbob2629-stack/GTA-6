@@ -149,11 +149,29 @@ func _verify_world() -> void:
 		test_traffic_obstacle.remove_from_group("vehicles")
 		test_traffic_obstacle.queue_free()
 		return
-	test_traffic_obstacle.remove_from_group("vehicles")
-	test_traffic_obstacle.queue_free()
 	if not bool(traffic_car.call("_is_vehicle_ahead", test_direction)):
-		_fail("Traffic vehicle detection cache did not retain its short valid result.")
+		_fail("Traffic vehicle detection cache did not retain a still-valid obstacle.")
+		test_traffic_obstacle.remove_from_group("vehicles")
+		test_traffic_obstacle.queue_free()
 		return
+	test_traffic_obstacle.global_position = traffic_car.global_position + Vector3(5.0, 0.0, 0.0)
+	if bool(traffic_car.call("_is_vehicle_ahead", test_direction)):
+		_fail("Traffic vehicle cache did not revalidate an obstacle that moved out of the lane.")
+		test_traffic_obstacle.remove_from_group("vehicles")
+		test_traffic_obstacle.queue_free()
+		return
+	test_traffic_obstacle.global_position = traffic_car.global_position + test_direction * 5.0
+	if not bool(traffic_car.call("_is_vehicle_ahead", test_direction)):
+		_fail("Traffic vehicle cache did not recognize the obstacle after it returned to the lane.")
+		test_traffic_obstacle.remove_from_group("vehicles")
+		test_traffic_obstacle.queue_free()
+		return
+	test_traffic_obstacle.remove_from_group("vehicles")
+	if bool(traffic_car.call("_is_vehicle_ahead", test_direction)):
+		_fail("Traffic vehicle cache retained an obstacle after it left the vehicles group.")
+		test_traffic_obstacle.queue_free()
+		return
+	test_traffic_obstacle.queue_free()
 	traffic_car.set("_vehicle_scan_timer", 0.0)
 	if bool(traffic_car.call("_is_vehicle_ahead", test_direction)):
 		_fail("Traffic vehicle detection cache did not refresh after its timer expired.")
