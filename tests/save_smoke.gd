@@ -59,6 +59,20 @@ func _run_save_smoke_test() -> void:
 	if verify.load(GameSave._slot_path(test_slot)) != OK or int(verify.get_value("meta", "version", 0)) != GameSave.SAVE_VERSION:
 		_fail("Recovered save was not rewritten in the current format.")
 		return
+	for corrupt_path in [GameSave._slot_path(test_slot), GameSave._slot_path(test_slot) + ".bak"]:
+		var corrupt_file := FileAccess.open(corrupt_path, FileAccess.WRITE)
+		if corrupt_file == null:
+			_fail("Could not prepare unreadable-slot menu fixture.")
+			return
+		corrupt_file.store_string("invalid save")
+		corrupt_file.close()
+	var damaged_slot_reported := false
+	for slot in GameSave.list_slots():
+		if str(slot.get("id", "")) == test_slot:
+			damaged_slot_reported = bool(slot.get("exists", false)) and not bool(slot.get("valid", true))
+	if not damaged_slot_reported:
+		_fail("Menu slot listing must distinguish damaged occupied slots from empty slots.")
+		return
 	var absolute_slot := ProjectSettings.globalize_path(GameSave._slot_path(test_slot))
 	for suffix in ["", ".bak", ".tmp"]:
 		var candidate: String = absolute_slot + suffix
