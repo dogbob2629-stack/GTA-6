@@ -83,7 +83,9 @@ func _update_daily_schedule() -> void:
 			_schedule_speed = 0.76
 		if _weather_controller.has_method("get_weather_text"):
 			var weather_text := str(_weather_controller.call("get_weather_text"))
-			if weather_text.begins_with("Дождь"):
+			if weather_text.begins_with("Гроза"):
+				_schedule_speed *= 0.68
+			elif weather_text.begins_with("Дождь"):
 				_schedule_speed *= 0.88
 
 func _get_crowd_avoidance() -> Vector3:
