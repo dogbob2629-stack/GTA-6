@@ -672,6 +672,9 @@ func _verify_world() -> void:
 	if int(upgrade_levels.get("engine", 0)) != 1 or int(upgrade_levels.get("handling", 0)) != 1 or int(upgrade_levels.get("brakes", 0)) != 1 or int(upgrade_levels.get("tires", 0)) != 1 or not found_saved_upgrades:
 		_fail("Engine, handling and brake upgrades were not applied and persisted.")
 		return
+	if float(owned_car.call("get_tire_visual_width")) <= 1.0:
+		_fail("Tire upgrade did not widen the vehicle wheel visuals.")
+		return
 	var upgraded_speed := float(owned_car.get("max_speed"))
 	owned_car.call("repair")
 	if not is_equal_approx(float(owned_car.get("max_speed")), upgraded_speed):
