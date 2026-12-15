@@ -36,6 +36,10 @@ var _cached_pedestrian_direction := Vector3.ZERO
 var _vehicle_scan_timer := 0.0
 var _cached_vehicle_ahead := false
 var _cached_vehicle_direction := Vector3.ZERO
+var _traffic_signal_scan_timer := 0.0
+var _cached_traffic_signal: Node = null
+var _cached_traffic_signal_direction := Vector3.ZERO
+var _cached_traffic_signal_position := Vector3.ZERO
 var _horn_cooldown := 0.0
 var nitro_charge := 100.0
 var nitro_enabled := false
@@ -106,6 +110,7 @@ func _physics_process(delta: float) -> void:
 	_collision_cooldown = maxf(0.0, _collision_cooldown - delta)
 	_pedestrian_scan_timer = maxf(0.0, _pedestrian_scan_timer - delta)
 	_vehicle_scan_timer = maxf(0.0, _vehicle_scan_timer - delta)
+	_traffic_signal_scan_timer = maxf(0.0, _traffic_signal_scan_timer - delta)
 	_horn_cooldown = maxf(0.0, _horn_cooldown - delta)
 	if is_instance_valid(passenger):
 		passenger.global_position = global_position + Vector3(0, 0.85 if traffic_vehicle_type == "bus" else 1.4, 0)
@@ -308,22 +313,29 @@ func _is_pedestrian_ahead(direction: Vector3) -> bool:
 func _is_red_light_ahead(direction: Vector3) -> bool:
 	if direction.length_squared() < 0.01:
 		return false
-	var nearest_distance := 12.0
-	var nearest_signal: Node = null
-	for signal_node in get_tree().get_nodes_in_group("traffic_signals"):
-		if not is_instance_valid(signal_node):
-			continue
-		var to_signal: Vector3 = signal_node.global_position - global_position
-		to_signal.y = 0.0
-		var distance := to_signal.length()
-		if distance >= nearest_distance or distance < 0.1:
-			continue
-		if direction.dot(to_signal.normalized()) < 0.45:
-			continue
-		nearest_distance = distance
-		nearest_signal = signal_node
-	if nearest_signal and nearest_signal.has_method("is_red_for_direction"):
-		return bool(nearest_signal.call("is_red_for_direction", direction))
+	var normalized_direction := direction.normalized()
+	var moved_distance := global_position.distance_to(_cached_traffic_signal_position)
+	var cache_valid := _traffic_signal_scan_timer > 0.0 and normalized_direction.dot(_cached_traffic_signal_direction) > 0.985 and moved_distance < 1.5
+	if not cache_valid or (_cached_traffic_signal != null and not is_instance_valid(_cached_traffic_signal)):
+		_traffic_signal_scan_timer = 0.12
+		_cached_traffic_signal_direction = normalized_direction
+		_cached_traffic_signal_position = global_position
+		_cached_traffic_signal = null
+		var nearest_distance := 12.0
+		for signal_node in get_tree().get_nodes_in_group("traffic_signals"):
+			if not is_instance_valid(signal_node) or not signal_node is Node3D:
+				continue
+			var to_signal: Vector3 = signal_node.global_position - global_position
+			to_signal.y = 0.0
+			var distance := to_signal.length()
+			if distance >= nearest_distance or distance < 0.1:
+				continue
+			if normalized_direction.dot(to_signal.normalized()) < 0.45:
+				continue
+			nearest_distance = distance
+			_cached_traffic_signal = signal_node
+	if is_instance_valid(_cached_traffic_signal) and _cached_traffic_signal.has_method("is_red_for_direction"):
+		return bool(_cached_traffic_signal.call("is_red_for_direction", direction))
 	return false
 
 func _update_engine_audio() -> void:
