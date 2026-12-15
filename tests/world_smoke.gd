@@ -110,6 +110,27 @@ func _verify_world() -> void:
 	await get_tree().process_frame
 
 	var cached_crowd_agent: Node = get_tree().get_nodes_in_group("pedestrians")[0]
+	var crossing_signal: Node3D
+	for candidate_signal in get_tree().get_nodes_in_group("traffic_signals"):
+		if is_instance_valid(candidate_signal):
+			crossing_signal = candidate_signal as Node3D
+			break
+	if crossing_signal == null or not cached_crowd_agent.has_method("_is_crossing_signal_blocked"):
+		_fail("Pedestrian traffic-signal crossing logic is missing.")
+		return
+	var saved_green_axis := str(crossing_signal.get("_green_axis"))
+	var saved_pedestrian_position := (cached_crowd_agent as Node3D).global_position
+	(cached_crowd_agent as Node3D).global_position = crossing_signal.global_position + Vector3(0, 0, 2)
+	crossing_signal.set("_green_axis", "x")
+	if not bool(cached_crowd_agent.call("_is_crossing_signal_blocked", Vector3(1, 0, 0))):
+		_fail("Pedestrian crossed while same-axis traffic had a green signal.")
+		return
+	crossing_signal.set("_green_axis", "z")
+	if bool(cached_crowd_agent.call("_is_crossing_signal_blocked", Vector3(1, 0, 0))):
+		_fail("Pedestrian did not accept a safe crossing phase.")
+		return
+	crossing_signal.set("_green_axis", saved_green_axis)
+	(cached_crowd_agent as Node3D).global_position = saved_pedestrian_position
 	if cached_crowd_agent.find_child("PedestrianArm_L", true, false) == null or cached_crowd_agent.find_child("PedestrianLeg_R", true, false) == null or cached_crowd_agent.find_child("PedestrianShoe_L", true, false) == null or cached_crowd_agent.find_child("PedestrianHair", true, false) == null or cached_crowd_agent.find_child("PedestrianCollar", true, false) == null:
 		_fail("Pedestrian limb, clothing, hair or collar geometry is missing.")
 	var pedestrian_shoes: Array = cached_crowd_agent.get("_shoe_nodes")
