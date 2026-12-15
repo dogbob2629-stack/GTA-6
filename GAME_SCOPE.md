@@ -125,4 +125,5 @@ These are first-pass systems using procedural blockout geometry and synthesized 
 
 - Vehicle fuel now drains during driving; empty tanks prevent forward acceleration. Fuel level is stored with each owned car and restored from the save.
 - The garage offers paid full-tank refueling and repairs; service costs are calculated from the missing fuel or vehicle condition and saved with the vehicle.
+- While driving, the mobile HUD displays live speed, fuel percentage and vehicle condition; new save slots initialize the owned-car and side-activity data collections.
 - The island map has been expanded with Coastline Airport, a pine-tree preserve and a container harbor, with three additional linked story missions and three new discoveries.
