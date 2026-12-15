@@ -454,6 +454,7 @@ func _build_car() -> void:
 			add_child(headlight)
 			_headlight_nodes.append(headlight)
 	if not is_bus:
+		_build_exhaust_details()
 		var grille := MeshInstance3D.new()
 		var grille_mesh := BoxMesh.new()
 		grille_mesh.size = Vector3(0.72, 0.18, 0.035)
@@ -498,6 +499,45 @@ func _build_coupe_cockpit() -> void:
 	steering_wheel.material_override = trim
 	add_child(steering_wheel)
 	_add_detail_box("CockpitSteeringColumn", Vector3(0.09, 0.10, 0.30), Vector3(-0.48, 1.30, -0.30), dashboard, Vector3(-22, 0, 0))
+
+func _build_exhaust_details() -> void:
+	var metal := StandardMaterial3D.new()
+	metal.albedo_color = Color(0.28, 0.31, 0.33)
+	metal.metallic = 0.86
+	metal.roughness = 0.28
+	for side in [-1.0, 1.0]:
+		var exhaust := MeshInstance3D.new()
+		exhaust.name = "ExhaustPipe_%s" % str(side)
+		var pipe_mesh := CylinderMesh.new()
+		pipe_mesh.top_radius = 0.085
+		pipe_mesh.bottom_radius = 0.11
+		pipe_mesh.height = 0.32
+		exhaust.mesh = pipe_mesh
+		exhaust.rotation_degrees.x = 90.0
+		exhaust.position = Vector3(side * 0.58, 0.48, 2.12)
+		exhaust.material_override = metal
+		add_child(exhaust)
+	var exhaust_particles := CPUParticles3D.new()
+	exhaust_particles.name = "VehicleExhaust"
+	exhaust_particles.amount = 10
+	exhaust_particles.lifetime = 1.1
+	exhaust_particles.emitting = true
+	exhaust_particles.direction = Vector3(0, 0, 1)
+	exhaust_particles.spread = 12.0
+	exhaust_particles.gravity = Vector3(0, 0.35, 0)
+	exhaust_particles.initial_velocity_min = 0.25
+	exhaust_particles.initial_velocity_max = 0.65
+	exhaust_particles.scale_amount_min = 0.035
+	exhaust_particles.scale_amount_max = 0.075
+	exhaust_particles.color = Color(0.58, 0.64, 0.68, 0.22)
+	var puff := SphereMesh.new()
+	puff.radius = 0.12
+	puff.height = 0.24
+	exhaust_particles.mesh = puff
+	exhaust_particles.position = Vector3(0, 0.55, 2.22)
+	add_child(exhaust_particles)
+	exhaust_particles.add_to_group("vehicle_exhaust")
+
 
 func _build_coupe_details() -> void:
 	var trim := StandardMaterial3D.new()
