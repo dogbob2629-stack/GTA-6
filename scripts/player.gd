@@ -22,6 +22,7 @@ var message_time := 0.0
 var health := 100.0
 var stamina := 100.0
 var mobile_sprinting := false
+var _bus_passenger_mode := false
 var _fall_speed := 0.0
 var _footstep_timer := 0.0
 
@@ -238,10 +239,16 @@ func use_inventory_item(item_index: int) -> String:
 
 func enter_vehicle(vehicle: Node3D, passenger_mode: bool = false) -> void:
 	current_vehicle = vehicle
+	_bus_passenger_mode = passenger_mode
 	visual.visible = false
 	for child in get_children():
 		if child is CollisionShape3D:
 			child.disabled = true
+	if passenger_mode and camera_pivot and camera:
+		camera_pivot.position = Vector3(0, 1.5, 0)
+		camera.position = Vector3(0, 0.15, -2.8)
+		camera.rotation = Vector3.ZERO
+		camera.fov = 75.0
 	status_message = "Ты едешь пассажиром. Нажми ДЕЙСТВИЕ, чтобы выйти." if passenger_mode else "Ты за рулём. Управляй джойстиком."
 	message_time = 5.0
 
@@ -252,7 +259,13 @@ func exit_vehicle(exit_position: Vector3) -> void:
 	for child in get_children():
 		if child is CollisionShape3D:
 			child.disabled = false
-	status_message = "Ты вышел из машины."
+	if _bus_passenger_mode and camera_pivot and camera:
+		camera_pivot.position = Vector3(0, 2.4, 0)
+		camera.position = Vector3(0, 2.2, 6.8)
+		camera.rotation_degrees.x = -12.0
+		camera.fov = 72.0
+	_bus_passenger_mode = false
+	status_message = "Ты вышел из транспорта."
 	message_time = 4.0
 
 func get_drive_input() -> Vector2:
