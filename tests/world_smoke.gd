@@ -659,6 +659,7 @@ func _verify_world() -> void:
 	garage_node.call("upgrade_nearby", player, "engine")
 	garage_node.call("upgrade_nearby", player, "handling")
 	garage_node.call("upgrade_nearby", player, "brakes")
+	garage_node.call("upgrade_nearby", player, "tires")
 	var upgrade_levels: Dictionary = owned_car.call("get_upgrade_data")
 	service_state = GameSave.load_game_state(migration_slot)
 	var saved_owned_states: Array = service_state.get("owned_vehicle_states", [])
@@ -666,9 +667,9 @@ func _verify_world() -> void:
 	for saved_vehicle in saved_owned_states:
 		if str(saved_vehicle.get("id", "")) == "sunset_gt":
 			var saved_upgrades: Dictionary = saved_vehicle.get("upgrades", {})
-			found_saved_upgrades = int(saved_upgrades.get("engine", 0)) == 1 and int(saved_upgrades.get("handling", 0)) == 1 and int(saved_upgrades.get("brakes", 0)) == 1
+			found_saved_upgrades = int(saved_upgrades.get("engine", 0)) == 1 and int(saved_upgrades.get("handling", 0)) == 1 and int(saved_upgrades.get("brakes", 0)) == 1 and int(saved_upgrades.get("tires", 0)) == 1
 			break
-	if int(upgrade_levels.get("engine", 0)) != 1 or int(upgrade_levels.get("handling", 0)) != 1 or int(upgrade_levels.get("brakes", 0)) != 1 or not found_saved_upgrades:
+	if int(upgrade_levels.get("engine", 0)) != 1 or int(upgrade_levels.get("handling", 0)) != 1 or int(upgrade_levels.get("brakes", 0)) != 1 or int(upgrade_levels.get("tires", 0)) != 1 or not found_saved_upgrades:
 		_fail("Engine, handling and brake upgrades were not applied and persisted.")
 		return
 	var upgraded_speed := float(owned_car.get("max_speed"))
@@ -691,10 +692,10 @@ func _verify_world() -> void:
 		garage_node.call("upgrade_nearby", player, "brakes")
 	var maxed_levels: Dictionary = owned_car.call("get_upgrade_data")
 	service_state = GameSave.load_game_state(migration_slot)
-	if int(maxed_levels.get("engine", 0)) != 3 or int(maxed_levels.get("handling", 0)) != 3 or int(maxed_levels.get("brakes", 0)) != 3 or not bool(service_state.get("achievements", {}).get("master_tuner", false)):
+	if int(maxed_levels.get("engine", 0)) != 3 or int(maxed_levels.get("handling", 0)) != 3 or int(maxed_levels.get("brakes", 0)) != 3 or int(maxed_levels.get("tires", 0)) != 1 or not bool(service_state.get("achievements", {}).get("master_tuner", false)):
 		_fail("Fully upgraded vehicle did not unlock the master tuner achievement.")
 		return
-	if int(service_state.get("money", 0)) != 1550:
+	if int(service_state.get("money", 0)) != 1100:
 		_fail("Tuning costs or master tuner reward were not recorded correctly.")
 		return
 	player.current_vehicle = null
