@@ -110,6 +110,9 @@ func _verify_world() -> void:
 		_fail("Reverse lights did not activate.")
 		return
 	test_car.call("_update_reverse_lights", false)
+	if not bool(test_car.call("honk")) or bool(test_car.call("honk")):
+		_fail("Vehicle horn did not play or its cooldown did not prevent rapid repeats.")
+		return
 	test_car.set("entered", false)
 	test_car.call("_process", 0.5)
 	for headlight in headlight_nodes:
@@ -161,6 +164,9 @@ func _verify_world() -> void:
 	var boat := get_node_or_null("Main/ViceCoastSpeedboat") as Node3D
 	if boat == null or not boat.has_method("interact"):
 		_fail("Drivable east-coast speedboat is missing.")
+		return
+	if not bool(boat.call("honk")) or bool(boat.call("honk")):
+		_fail("Speedboat horn did not play or its cooldown did not prevent rapid repeats.")
 		return
 	boat.call("interact", player)
 	player.set_mobile_direction(Vector2(0, -1))
