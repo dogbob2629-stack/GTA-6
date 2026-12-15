@@ -1,5 +1,7 @@
 extends Node
 
+const CITY_EVENT_SCRIPT = preload("res://scripts/city_event.gd")
+
 var world: Node3D
 
 
