@@ -37,6 +37,12 @@ func setup(environment_node: WorldEnvironment, sun_node: DirectionalLight3D, tar
 	_update_sun()
 	_apply_weather()
 
+func is_night() -> bool:
+	return _day_clock < 0.22 or _day_clock > 0.76
+
+func get_day_progress() -> float:
+	return _day_clock
+
 func get_weather_text() -> String:
 	var weather_name := "Дождь" if _weather_mode == "rain" else ("Облачно" if _weather_mode == "cloudy" else "Ясно")
 	var hour := int(_day_clock * 24.0)
