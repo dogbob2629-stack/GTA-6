@@ -14,6 +14,7 @@ var _ui_root: Control
 var shop_panel: PanelContainer
 var money_label: Label
 var weather_label: Label
+var objective_label: Label
 
 func _ready() -> void:
 	_build_ui()
@@ -29,6 +30,21 @@ func _process(_delta: float) -> void:
 		var weather := target_player.get_parent().get_node_or_null("WeatherController")
 		if weather and weather.has_method("get_weather_text"):
 			weather_label.text = weather.get_weather_text()
+	if objective_label and target_player and has_node("/root/GameSave"):
+		var active: Dictionary = GameSave.active_state.get("active_activity", {})
+		if active.is_empty():
+			objective_label.text = "РАБОТЫ  •  доступны на досках города"
+		else:
+			var destination: Variant = active.get("destination", target_player.global_position)
+			var distance_text := ""
+			if destination is Vector3:
+				var distance := int(round(target_player.global_position.distance_to(destination)))
+				distance_text = "  •  %d м" % distance
+			objective_label.text = "ЗАДАНИЕ  •  %s%s  •  $%d" % [
+				str(active.get("title", "Доставка")),
+				distance_text,
+				int(active.get("reward", 0))
+			]
 
 func _on_wanted_level_changed(level: int) -> void:
 	if wanted_label and has_node("/root/WantedSystem"):
@@ -65,6 +81,12 @@ func _build_ui() -> void:
 	weather_label.add_theme_font_size_override("font_size", 13)
 	weather_label.add_theme_color_override("font_color", Color(0.75, 0.88, 0.98))
 	root.add_child(weather_label)
+	objective_label = Label.new()
+	objective_label.position = Vector2(24, 154)
+	objective_label.add_theme_font_size_override("font_size", 12)
+	objective_label.add_theme_color_override("font_color", Color(0.98, 0.86, 0.58))
+	objective_label.text = "РАБОТЫ  •  доступны на досках города"
+	root.add_child(objective_label)
 	wanted_label = Label.new()
 	wanted_label.text = "РОЗЫСК  ☆☆☆☆☆"
 	wanted_label.add_theme_font_size_override("font_size", 16)
