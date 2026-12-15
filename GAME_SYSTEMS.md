@@ -513,3 +513,7 @@ Development and validation are currently focused on the iPhone build. Android ex
 ## Third story chapter: After the signal
 
 Five new story missions continue the investigation after the harbor signal: Source of Interference, Coast Guard Station, Dispatch Tower Records, Quiet Relay and The Last Signal. Each mission has two persistent objective stages. Completing the second chapter's final harbor objective unlocks the new chapter; legacy saves that already completed that objective are migrated forward automatically. The new city contracts and public events add four repeatable delivery routes each, while pedestrian avoidance scans are cached briefly to reduce repeated crowd/vehicle lookups on mobile hardware.
+
+## Expanded island activities and secrets
+
+The public activity board now includes four additional repeatable delivery contracts, and the city-event network includes four additional timed public requests. The island discovery collection has grown from ten to thirteen hidden locations; the all-secrets achievement now tracks all thirteen. The third story chapter's completion also has its own achievement, alongside new long-term milestones for jobs, events, resident contacts and collecting the vehicle catalogue.
