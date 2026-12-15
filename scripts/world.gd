@@ -21,6 +21,7 @@ var police_units: Array[Node3D] = []
 var weather_controller: Node3D
 var _street_light_clock := 0.0
 var _autosave_clock := 0.0
+var _street_light_count := 0
 
 func _process(delta: float) -> void:
 	_autosave_clock += delta
