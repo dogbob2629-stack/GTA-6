@@ -13,6 +13,7 @@ config/description="Unofficial fan project inspired by the scale of GTA VI. Vice
 GameSave="*res://scripts/game_save.gd"
 WantedSystem="*res://scripts/wanted_system.gd"
 AudioSystem="*res://scripts/audio_system.gd"
+AchievementManager="*res://scripts/achievement_manager.gd"
 
 [display]
 window/size/viewport_width=1280
