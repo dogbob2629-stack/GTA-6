@@ -77,6 +77,14 @@ func _verify_world() -> void:
 	if not has_player_headlights:
 		_fail("Player-driven vehicle headlights were not created.")
 		return
+	var detailed_car: Node3D
+	for vehicle in get_tree().get_nodes_in_group("vehicles"):
+		if is_instance_valid(vehicle) and not bool(vehicle.get("traffic_mode")):
+			detailed_car = vehicle as Node3D
+			break
+	if detailed_car == null or not detailed_car.has_node("FrontWindshield") or not detailed_car.has_node("SideMirror_1.0") or not detailed_car.has_node("WheelHub_0"):
+		_fail("Player coupe exterior details, mirrors or wheel hubs are missing.")
+		return
 	var test_car: Node3D
 	for vehicle in get_tree().get_nodes_in_group("vehicles"):
 		if is_instance_valid(vehicle) and not bool(vehicle.get("traffic_mode")):
