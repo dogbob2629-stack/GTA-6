@@ -49,6 +49,9 @@ func _process(delta: float) -> void:
 	if _light_check_clock < 0.4:
 		return
 	_light_check_clock = 0.0
+	refresh_headlights()
+
+func refresh_headlights() -> void:
 	var night := false
 	for weather in get_tree().get_nodes_in_group("weather_controller"):
 		if is_instance_valid(weather) and weather.has_method("is_night"):
