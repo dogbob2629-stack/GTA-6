@@ -42,9 +42,13 @@ func buy_vehicle(index: int) -> String:
 	state["money"] = int(state.get("money", 0)) - price
 	owned.append(id)
 	state["owned_vehicles"] = owned
+	var unlocked_achievements: Array[Dictionary] = AchievementManager.evaluate(state)
 	if not GameSave.save_game_state(state):
 		return "Не удалось сохранить покупку."
 	_spawn_owned_vehicle(item)
+	for achievement in unlocked_achievements:
+		if has_node("/root/AudioSystem"):
+			AudioSystem.play_ui()
 	return "Куплен %s. Автомобиль доставлен к гаражу." % str(item.name)
 
 func spawn_owned_vehicles() -> void:
