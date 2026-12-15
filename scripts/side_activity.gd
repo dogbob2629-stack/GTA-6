@@ -90,6 +90,9 @@ func interact(actor: Node) -> String:
 	var completed: Array = state.get("completed_activities", [])
 	if activity_id in completed:
 		return "Эта работа уже выполнена. Спасибо!"
+	var active_city_event: Dictionary = state.get("active_city_event", {})
+	if not active_city_event.is_empty():
+		return "Сначала заверши текущее городское событие."
 	var active: Dictionary = state.get("active_activity", {})
 	if not active.is_empty():
 		if str(active.get("id", "")) == activity_id:
