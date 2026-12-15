@@ -21,17 +21,16 @@ var _last_countdown_z := ""
 
 func _ready() -> void:
 	add_to_group("traffic_signals")
-	_clock = fposmod(phase_offset, _get_safe_cycle_duration())
+	cycle_duration = _get_safe_cycle_duration()
+	_clock = fposmod(phase_offset, cycle_duration)
 	_build_signal()
 	_update_phase()
 
 func _process(delta: float) -> void:
-	_clock = fposmod(_clock + delta, _get_safe_cycle_duration())
+	cycle_duration = _get_safe_cycle_duration()
+	_clock = fposmod(_clock + maxf(delta, 0.0), cycle_duration)
 	_update_phase()
 
-
-func _get_safe_cycle_duration() -> float:
-	return maxf(cycle_duration, 1.0)
 
 func _get_safe_cycle_duration() -> float:
 	return maxf(cycle_duration, 1.0)
@@ -55,12 +54,12 @@ func get_seconds_to_phase_change() -> float:
 	var safe_duration := _get_safe_cycle_duration()
 	var phase_clock := fposmod(_clock, safe_duration)
 	if phase_clock < safe_duration * 0.42:
-		return safe_duration * 0.42 - phase_clock
+		return maxf(safe_duration * 0.42 - phase_clock, 0.01)
 	if phase_clock < safe_duration * 0.5:
-		return safe_duration * 0.5 - phase_clock
+		return maxf(safe_duration * 0.5 - phase_clock, 0.01)
 	if phase_clock < safe_duration * 0.92:
-		return safe_duration * 0.92 - phase_clock
-	return safe_duration - phase_clock
+		return maxf(safe_duration * 0.92 - phase_clock, 0.01)
+	return maxf(safe_duration - phase_clock, 0.01)
 
 
 func get_pedestrian_signal_text(direction: Vector3) -> String:
