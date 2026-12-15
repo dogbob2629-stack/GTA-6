@@ -323,6 +323,13 @@ func _verify_world() -> void:
 	if float(crossing_signal.call("get_seconds_to_phase_change")) <= 0.0:
 		_fail("Traffic signal phase countdown must remain positive.")
 		return
+	var saved_cycle_duration := float(crossing_signal.get("cycle_duration"))
+	crossing_signal.set("cycle_duration", 0.0)
+	if float(crossing_signal.call("get_seconds_to_phase_change")) <= 0.0 or not bool(crossing_signal.call("_is_vehicle_phase_active")):
+		_fail("Traffic signal timing did not recover safely from a zero-length cycle.")
+		crossing_signal.set("cycle_duration", saved_cycle_duration)
+		return
+	crossing_signal.set("cycle_duration", saved_cycle_duration)
 	var countdown_label := crossing_signal.find_child("PedestrianSignalCountdown_X", true, false) as Label3D
 	var previous_countdown_text := countdown_label.text
 	var signal_clock := float(crossing_signal.get("_clock"))
