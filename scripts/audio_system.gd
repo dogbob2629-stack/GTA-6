@@ -126,6 +126,9 @@ func play_impact(position: Vector3, strength: float = 1.0) -> void:
 	player.finished.connect(player.queue_free)
 	player.play()
 
+func create_rain_stream() -> AudioStreamWAV:
+	return _make_tone(118.0, 3.0, 0.16, "noise", 0.94, true)
+
 func create_siren_stream() -> AudioStreamWAV:
 	var duration := 1.6
 	var count := int(MIX_RATE * duration)
