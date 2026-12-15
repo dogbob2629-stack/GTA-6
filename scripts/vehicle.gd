@@ -259,9 +259,7 @@ func _apply_condition_effects() -> void:
 
 func repair() -> void:
 	durability = 100.0
-	max_speed = _base_max_speed
-	if _paint_material:
-		_paint_material.albedo_color = vehicle_color
+	_apply_condition_effects()
 
 func interact(actor: Node3D) -> String:
 	if traffic_vehicle_type == "bus":
