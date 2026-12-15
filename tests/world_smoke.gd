@@ -165,6 +165,9 @@ func _verify_world() -> void:
 	if int(progressed_state.get("money", 0)) != money_before_story + 1650 or progressed_state.get("mission_history", []).size() != 1:
 		_fail("Story reward or mission journal was not saved correctly.")
 		return
+	if world.hud == null or not world.hud.has_method("open_mission_journal"):
+		_fail("Mobile story journal is not available from the HUD.")
+		return
 	story_point.call("interact", player)
 	var duplicate_state: Dictionary = GameSave.load_game_state(migration_slot)
 	if int(duplicate_state.get("money", 0)) != money_before_story + 1650 or duplicate_state.get("mission_history", []).size() != 1:
