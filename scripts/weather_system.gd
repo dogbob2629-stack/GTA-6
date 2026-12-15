@@ -11,9 +11,15 @@ var _weather_mode := "clear"
 var _rain: CPUParticles3D
 var _rain_audio: AudioStreamPlayer3D
 var _sky_material: ProceduralSkyMaterial
+var _lightning_clock := 18.0
+var _lightning_flash_timer := 0.0
+var _thunder_delay := -1.0
+var _thunder_rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	add_to_group("weather_controller")
+	_thunder_rng.randomize()
+	_lightning_clock = _thunder_rng.randf_range(8.0, 16.0)
 	_build_rain()
 	_apply_weather()
 
@@ -25,6 +31,7 @@ func _process(delta: float) -> void:
 		_weather_clock = 0.0
 		_weather_duration = randf_range(85.0, 145.0)
 		_cycle_weather()
+	_update_storm_effects(delta)
 	if is_instance_valid(follow_target) and _rain:
 		_rain.global_position = follow_target.global_position + Vector3(0, 22, 0)
 
@@ -48,24 +55,28 @@ func get_weather_mode() -> String:
 	return _weather_mode
 
 func get_weather_text() -> String:
-	var weather_name := "Дождь" if _weather_mode == "rain" else ("Облачно" if _weather_mode == "cloudy" else "Ясно")
+	var weather_name := "Гроза" if _weather_mode == "storm" else ("Дождь" if _weather_mode == "rain" else ("Облачно" if _weather_mode == "cloudy" else "Ясно"))
 	var hour := int(_day_clock * 24.0)
 	return "%s  •  %02d:00" % [weather_name, hour]
 
 func _cycle_weather() -> void:
 	var roll := randf()
-	if _weather_mode == "rain":
-		_weather_mode = "cloudy" if roll < 0.72 else "clear"
-	elif roll < 0.18:
+	if _weather_mode == "storm":
+		_weather_mode = "rain" if roll < 0.48 else ("cloudy" if roll < 0.86 else "clear")
+	elif _weather_mode == "rain":
+		_weather_mode = "storm" if roll < 0.12 else ("cloudy" if roll < 0.76 else "clear")
+	elif roll < 0.10:
+		_weather_mode = "storm"
+	elif roll < 0.30:
 		_weather_mode = "rain"
-	elif roll < 0.52:
+	elif roll < 0.62:
 		_weather_mode = "cloudy"
 	else:
 		_weather_mode = "clear"
 	_apply_weather()
 
 func _apply_weather() -> void:
-	var raining := _weather_mode == "rain"
+	var raining := _weather_mode == "rain" or _weather_mode == "storm"
 	if _rain:
 		_rain.emitting = raining
 	if _rain_audio:
@@ -76,10 +87,13 @@ func _apply_weather() -> void:
 	if world_environment and world_environment.environment:
 		var env := world_environment.environment
 		env.fog_enabled = _weather_mode != "clear"
-		env.fog_density = 0.0014 if _weather_mode == "cloudy" else (0.0028 if raining else 0.0007)
-		env.ambient_light_energy = 0.58 if raining else (0.66 if _weather_mode == "cloudy" else 0.78)
+		env.fog_density = 0.0038 if _weather_mode == "storm" else (0.0014 if _weather_mode == "cloudy" else (0.0028 if raining else 0.0007))
+		env.ambient_light_energy = 0.42 if _weather_mode == "storm" else (0.58 if raining else (0.66 if _weather_mode == "cloudy" else 0.78))
 	if _sky_material:
-		if raining:
+		if _weather_mode == "storm":
+			_sky_material.sky_top_color = Color(0.018, 0.028, 0.045)
+			_sky_material.sky_horizon_color = Color(0.12, 0.16, 0.20)
+		elif raining:
 			_sky_material.sky_top_color = Color(0.055, 0.085, 0.13)
 			_sky_material.sky_horizon_color = Color(0.27, 0.32, 0.36)
 		elif _weather_mode == "cloudy":
@@ -98,8 +112,60 @@ func _update_sun() -> void:
 			intensity *= 0.72
 		elif _weather_mode == "rain":
 			intensity *= 0.48
+		elif _weather_mode == "storm":
+			intensity *= 0.28
 		sun.light_energy = intensity
 		sun.light_color = Color(1.0, 0.78, 0.60) if daylight < 0.12 else Color(1.0, 0.96, 0.86)
+
+func is_storming() -> bool:
+	return _weather_mode == "storm"
+
+
+func is_lightning_flash_active() -> bool:
+	return _lightning_flash_timer > 0.0
+
+
+func _update_storm_effects(delta: float) -> void:
+	if _weather_mode != "storm":
+		_lightning_flash_timer = 0.0
+		_thunder_delay = -1.0
+		return
+	_lightning_clock -= delta
+	if _lightning_clock <= 0.0:
+		_lightning_clock = _thunder_rng.randf_range(14.0, 26.0)
+		_lightning_flash_timer = 0.18
+		_thunder_delay = _thunder_rng.randf_range(0.8, 2.2)
+	_lightning_flash_timer = maxf(0.0, _lightning_flash_timer - delta)
+	if _lightning_flash_timer > 0.0:
+		if sun:
+			sun.light_energy = maxf(sun.light_energy, 3.2)
+		if world_environment and world_environment.environment:
+			world_environment.environment.ambient_light_energy = maxf(world_environment.environment.ambient_light_energy, 1.25)
+	if _thunder_delay >= 0.0:
+		_thunder_delay -= delta
+		if _thunder_delay <= 0.0:
+			_play_thunder()
+			_thunder_delay = -1.0
+
+
+func _play_thunder() -> void:
+	if not has_node("/root/AudioSystem"):
+		return
+	var thunder := AudioStreamPlayer3D.new()
+	thunder.name = "DistantThunder"
+	thunder.stream = AudioSystem.create_thunder_stream()
+	thunder.bus = "Ambience"
+	thunder.volume_db = -5.0
+	thunder.max_distance = 220.0
+	thunder.unit_size = 30.0
+	if is_instance_valid(follow_target):
+		var angle := _thunder_rng.randf_range(0.0, TAU)
+		var distance := _thunder_rng.randf_range(35.0, 90.0)
+		thunder.global_position = follow_target.global_position + Vector3(cos(angle) * distance, 14.0, sin(angle) * distance)
+	add_child(thunder)
+	thunder.finished.connect(thunder.queue_free)
+	thunder.play()
+
 
 func _build_rain() -> void:
 	_rain = CPUParticles3D.new()
