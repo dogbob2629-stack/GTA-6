@@ -31,6 +31,9 @@ var _brake_upgrade_level := 0
 var _tire_upgrade_level := 0
 var _collision_cooldown := 0.0
 var _horn_cooldown := 0.0
+var nitro_charge := 100.0
+var nitro_enabled := false
+var nitro_active := false
 var _paint_material: StandardMaterial3D
 var paint_id := "factory_red"
 var _wheel_nodes: Array[MeshInstance3D] = []
@@ -95,6 +98,9 @@ func _physics_process(delta: float) -> void:
 	if is_instance_valid(passenger):
 		passenger.global_position = global_position + Vector3(0, 0.85 if traffic_vehicle_type == "bus" else 1.4, 0)
 	if not entered or not is_instance_valid(driver):
+		nitro_active = false
+		nitro_enabled = false
+		nitro_charge = minf(100.0, nitro_charge + 10.0 * delta)
 		if traffic_mode and patrol_points.size() > 1:
 			_drive_traffic(delta)
 			_update_engine_audio()
@@ -116,8 +122,14 @@ func _physics_process(delta: float) -> void:
 	if throttle > 0.05:
 		fuel = maxf(0.0, fuel - fuel_consumption * throttle * delta)
 	var grip := _get_weather_grip()
-	var target_speed := throttle * max_speed * (0.92 if grip < 1.0 else 1.0)
-	var rate := (braking if abs(throttle) < 0.05 else acceleration) * grip
+	nitro_active = nitro_enabled and nitro_charge > 0.0 and throttle > 0.35 and not traffic_mode and traffic_vehicle_type != "bus"
+	if nitro_active:
+		nitro_charge = maxf(0.0, nitro_charge - 34.0 * delta)
+	else:
+		nitro_charge = minf(100.0, nitro_charge + 11.0 * delta)
+	var nitro_multiplier := 1.28 if nitro_active else 1.0
+	var target_speed := throttle * max_speed * nitro_multiplier * (0.92 if grip < 1.0 else 1.0)
+	var rate := (braking if abs(throttle) < 0.05 else acceleration * (1.42 if nitro_active else 1.0)) * grip
 	speed = move_toward(speed, target_speed, rate * delta)
 	_update_brake_lights(absf(speed) < absf(previous_speed) - 0.08 and absf(previous_speed) > 0.45)
 	_update_reverse_lights(speed < -0.35)
@@ -259,6 +271,25 @@ func _process_impact_damage() -> void:
 			WantedSystem.report_incident(clampf(impact_speed * 1.4, 12.0, 38.0), "ДТП с другим автомобилем")
 	if is_instance_valid(driver) and driver.has_method("show_vehicle_damage"):
 		driver.show_vehicle_damage(int(round(damage)), int(round(durability)))
+
+func set_nitro_enabled(enabled: bool) -> void:
+	nitro_enabled = enabled and not traffic_mode and traffic_vehicle_type != "bus" and nitro_charge > 0.5
+
+
+func get_nitro_charge() -> float:
+	return nitro_charge
+
+
+func is_nitro_active() -> bool:
+	return nitro_active
+
+
+func set_nitro_charge(value: float) -> void:
+	nitro_charge = clampf(value, 0.0, 100.0)
+	if nitro_charge <= 0.0:
+		nitro_active = false
+		nitro_enabled = false
+
 
 func honk() -> bool:
 	if _horn_cooldown > 0.0 or not has_node("/root/AudioSystem"):
