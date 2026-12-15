@@ -24,6 +24,8 @@ var inventory_button: Button
 var journal_button: Button
 var sprint_button: Button
 var horn_button: Button
+var nitro_button: Button
+var nitro_status_label: Label
 var pause_button: Button
 var pause_overlay: Control
 var pause_status_label: Label
@@ -50,7 +52,14 @@ func _process(_delta: float) -> void:
 		info_label.text = target_player.status_message
 	if horn_button and target_player:
 		var active_vehicle: Variant = target_player.current_vehicle
-		horn_button.visible = active_vehicle is Node3D and is_instance_valid(active_vehicle) and active_vehicle.has_method("honk")
+		var in_car := active_vehicle is Node3D and is_instance_valid(active_vehicle) and active_vehicle.has_method("honk")
+		horn_button.visible = in_car
+		nitro_button.visible = in_car and active_vehicle.has_method("set_nitro_enabled")
+		if nitro_button.visible:
+			var charge := float(active_vehicle.call("get_nitro_charge"))
+			nitro_button.text = "НИТРО  %d%%" % int(round(charge))
+			nitro_button.disabled = charge < 1.0
+			nitro_status_label.text = "УСКОРЕНИЕ" if bool(active_vehicle.call("is_nitro_active")) else "ЗАРЯД НИТРО: %d%%" % int(round(charge))
 	if stats_label and target_player:
 		stats_label.text = "ЗДОРОВЬЕ %d%%   •   ВЫНОСЛИВОСТЬ %d%%   •   РЕПУТАЦИЯ %d" % [int(round(target_player.health)), int(round(target_player.stamina)), int(GameSave.active_state.get("reputation", 0)) if has_node("/root/GameSave") else 0]
 	if money_label and has_node("/root/GameSave"):
@@ -269,6 +278,19 @@ func _build_ui() -> void:
 	horn_button.z_index = 20
 	horn_button.pressed.connect(_on_horn_pressed)
 	root.add_child(horn_button)
+	nitro_button = Button.new()
+	nitro_button.text = "НИТРО  100%"
+	nitro_button.toggle_mode = true
+	nitro_button.custom_minimum_size = Vector2(132, 42)
+	nitro_button.visible = false
+	nitro_button.z_index = 20
+	nitro_button.toggled.connect(_on_nitro_toggled)
+	root.add_child(nitro_button)
+	nitro_status_label = Label.new()
+	nitro_status_label.add_theme_font_size_override("font_size", 11)
+	nitro_status_label.add_theme_color_override("font_color", Color(0.55, 0.9, 1.0))
+	nitro_status_label.visible = false
+	root.add_child(nitro_status_label)
 	pause_button = Button.new()
 	pause_button.text = "ПАУЗА"
 	pause_button.custom_minimum_size = Vector2(96, 38)
@@ -395,6 +417,11 @@ func _layout_ui() -> void:
 		sprint_button.position = Vector2(size.x - 158, size.y - 164)
 	if horn_button:
 		horn_button.position = Vector2(size.x - 158, size.y - 214)
+	if nitro_button:
+		nitro_button.position = Vector2(size.x - 158, size.y - 264)
+	if nitro_status_label:
+		nitro_status_label.position = Vector2(size.x - 166, size.y - 286)
+	nitro_status_label.visible = nitro_button.visible
 	if map_view:
 		map_view.position = (size - map_view.size) * 0.5 if map_expanded else Vector2(size.x - map_view.size.x - 16, 60)
 	if map_clear_button and map_view:
@@ -958,6 +985,18 @@ func _return_to_main_menu() -> void:
 	_save_world_state()
 	get_tree().paused = false
 	get_tree().change_scene_to_file("res://scenes/menu.tscn")
+
+
+func _on_nitro_toggled(enabled: bool) -> void:
+	if target_player == null:
+		return
+	var active_vehicle: Variant = target_player.current_vehicle
+	if active_vehicle is Node3D and is_instance_valid(active_vehicle) and active_vehicle.has_method("set_nitro_enabled"):
+		active_vehicle.call("set_nitro_enabled", enabled)
+		if enabled and float(active_vehicle.call("get_nitro_charge")) <= 0.5:
+			nitro_button.button_pressed = false
+			target_player.status_message = "ЗАРЯД НИТРО ИСЧЕРПАН"
+			target_player.message_time = 2.5
 
 
 func _on_horn_pressed() -> void:
