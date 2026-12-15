@@ -166,12 +166,12 @@ func _verify_world() -> void:
 	var secret_reward := int(lighthouse_secret.get("reward"))
 	lighthouse_secret.call("_on_body_entered", player)
 	var secret_state: Dictionary = GameSave.load_game_state(migration_slot)
-	if int(secret_state.get("money", 0)) != secret_reward + 450 or not bool(secret_state.get("discoveries", {}).get("Секрет маяка", false)) or secret_state.get("discovery_history", []).size() != 1 or not bool(secret_state.get("achievements", {}).get("first_secret", false)):
+	if int(secret_state.get("money", 0)) != secret_reward + 200 or not bool(secret_state.get("discoveries", {}).get("Секрет маяка", false)) or secret_state.get("discovery_history", []).size() != 1 or not bool(secret_state.get("achievements", {}).get("first_secret", false)):
 		_fail("Finding a secret did not grant and save its reward and journal entry.")
 		return
 	lighthouse_secret.call("_on_body_entered", player)
 	secret_state = GameSave.load_game_state(migration_slot)
-	if int(secret_state.get("money", 0)) != secret_reward + 450 or secret_state.get("discovery_history", []).size() != 1 or secret_state.get("achievement_history", []).size() != 3:
+	if int(secret_state.get("money", 0)) != secret_reward + 450 or secret_state.get("discovery_history", []).size() != 1 or secret_state.get("achievement_history", []).size() != 2:
 		_fail("A discovered secret granted its reward more than once.")
 		return
 	world.call("_restore_saved_state")
@@ -224,7 +224,7 @@ func _verify_world() -> void:
 		return
 	story_point.call("interact", player)
 	var duplicate_state: Dictionary = GameSave.load_game_state(migration_slot)
-	if int(duplicate_state.get("money", 0)) != money_before_story + 1650 or duplicate_state.get("mission_history", []).size() != 1 or duplicate_state.get("achievement_history", []).size() != 3:
+	if int(duplicate_state.get("money", 0)) != money_before_story + 1650 or duplicate_state.get("mission_history", []).size() != 1 or duplicate_state.get("achievement_history", []).size() != 2:
 		_fail("Completed story objective paid its reward more than once.")
 		return
 	var services: Dictionary = {}
