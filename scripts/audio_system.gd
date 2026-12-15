@@ -147,13 +147,18 @@ func create_siren_stream() -> AudioStreamWAV:
 	var bytes := PackedByteArray()
 	bytes.resize(count * 2)
 	var phase := 0.0
+	var overtone_phase := 0.0
 	for i in range(count):
 		var t := float(i) / float(MIX_RATE)
 		var cycle := fposmod(t, 0.8) / 0.8
 		var frequency := lerpf(610.0, 980.0, cycle) if cycle < 0.5 else lerpf(980.0, 610.0, (cycle - 0.5) * 2.0)
-		var sample := sin(phase) * 0.16
+		var slow_pulse := 0.88 + 0.12 * sin(TAU * t * 2.5)
+		var fundamental := sin(phase) * 0.125
+		var overtone := sin(overtone_phase) * 0.035
+		var sample := (fundamental + overtone) * slow_pulse
 		bytes.encode_s16(i * 2, int(round(sample * 32767.0)))
 		phase += TAU * frequency / float(MIX_RATE)
+		overtone_phase += TAU * frequency * 2.0 / float(MIX_RATE)
 	var stream := AudioStreamWAV.new()
 	stream.format = AudioStreamWAV.FORMAT_16_BITS
 	stream.mix_rate = MIX_RATE
