@@ -1339,7 +1339,8 @@ func _save_current_state() -> void:
 			"position": vehicle.global_position,
 			"rotation": vehicle.global_rotation,
 			"durability": float(vehicle.get("durability")),
-			"fuel": float(vehicle.get("fuel"))
+			"fuel": float(vehicle.get("fuel")),
+			"upgrades": vehicle.call("get_upgrade_data") if vehicle.has_method("get_upgrade_data") else {}
 		})
 	state["owned_vehicle_states"] = owned_vehicle_states
 	var boat := get_node_or_null("ViceCoastSpeedboat")
