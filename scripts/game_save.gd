@@ -95,6 +95,9 @@ func create_new_game(slot_id: String = "") -> bool:
 		"owned_vehicle_states": [],
 		"active_activity": {},
 		"completed_activities": [],
+		"active_city_event": {},
+		"city_event_cooldowns": {},
+		"city_event_stats": {"completed": 0, "earned": 0},
 		"inventory": [],
 		"world_flags": {},
 		"player_position": Vector3(0, 1.2, 30)
