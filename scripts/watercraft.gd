@@ -80,6 +80,34 @@ func interact(actor: Node3D) -> String:
 		return "Ты за штурвалом катера. Используй джойстик или WASD."
 	return "Катер уже занят."
 
+func get_save_data() -> Dictionary:
+	return {
+		"position": global_position,
+		"rotation": global_rotation,
+		"fuel": clampf(fuel, 0.0, 100.0),
+		"durability": clampf(durability, 0.0, 100.0)
+	}
+
+
+func apply_save_data(data: Dictionary) -> void:
+	if entered:
+		return
+	var saved_position: Variant = data.get("position", global_position)
+	var saved_rotation: Variant = data.get("rotation", global_rotation)
+	if saved_position is Vector3:
+		global_position = Vector3(
+			clampf(saved_position.x, -180.0, 180.0),
+			clampf(saved_position.y, -0.5, 4.0),
+			clampf(saved_position.z, -180.0, 180.0)
+		)
+	if saved_rotation is Vector3:
+		global_rotation = saved_rotation
+	fuel = clampf(float(data.get("fuel", fuel)), 0.0, 100.0)
+	durability = clampf(float(data.get("durability", durability)), 0.0, 100.0)
+	speed = 0.0
+	velocity = Vector3.ZERO
+
+
 func _build_boat() -> void:
 	var hull := MeshInstance3D.new()
 	hull.name = "SpeedboatHull"
