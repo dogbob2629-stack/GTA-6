@@ -256,6 +256,27 @@ func _verify_world() -> void:
 	if crossing_signal.find_child("PedestrianSignalCountdown_X", true, false) == null or crossing_signal.find_child("PedestrianSignalCountdown_Z", true, false) == null or not crossing_signal.has_method("get_seconds_to_phase_change") or not crossing_signal.has_method("get_pedestrian_signal_text"):
 		_fail("Pedestrian crossing countdown displays are missing.")
 		return
+	var saved_traffic_position := traffic_car.global_position
+	traffic_car.global_position = crossing_signal.global_position + Vector3(0.0, 0.0, 5.0)
+	var signal_test_direction := Vector3(0.0, 0.0, -1.0)
+	traffic_car.set("_traffic_signal_scan_timer", 0.0)
+	traffic_car.call("_is_red_light_ahead", signal_test_direction)
+	if traffic_car.get("_cached_traffic_signal") != crossing_signal:
+		_fail("Traffic did not cache the nearest signal ahead.")
+		traffic_car.global_position = saved_traffic_position
+		return
+	traffic_car.call("_is_red_light_ahead", signal_test_direction)
+	if traffic_car.get("_cached_traffic_signal") != crossing_signal:
+		_fail("Traffic signal cache did not retain the nearest valid signal.")
+		traffic_car.global_position = saved_traffic_position
+		return
+	traffic_car.set("_traffic_signal_scan_timer", 0.0)
+	traffic_car.call("_is_red_light_ahead", signal_test_direction)
+	if traffic_car.get("_cached_traffic_signal") != crossing_signal:
+		_fail("Traffic signal cache did not refresh after its timer expired.")
+		traffic_car.global_position = saved_traffic_position
+		return
+	traffic_car.global_position = saved_traffic_position
 	if float(crossing_signal.call("get_seconds_to_phase_change")) <= 0.0:
 		_fail("Traffic signal phase countdown must remain positive.")
 		return
