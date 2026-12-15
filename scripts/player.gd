@@ -29,6 +29,8 @@ var last_safe_position := Vector3(0, 1.2, 30)
 
 func _ready() -> void:
 	add_to_group("player")
+	if has_node("/root/GameSave"):
+		look_sensitivity *= clampf(float(GameSave.settings.get("camera_sensitivity", 1.0)), 0.3, 2.0)
 	_make_character()
 	_make_camera()
 	last_safe_position = global_position
