@@ -16,6 +16,7 @@ const TRAFFIC_LIGHT_SCRIPT = preload("res://scripts/traffic_light.gd")
 const BUILDING_INTERIOR_SCRIPT = preload("res://scripts/building_interior.gd")
 const CITY_EVENT_SCRIPT = preload("res://scripts/city_event.gd")
 const BUILDING_SERVICE_SCRIPT = preload("res://scripts/building_service.gd")
+const WILDLIFE_SCRIPT = preload("res://scripts/ambient_wildlife.gd")
 
 var player: CharacterBody3D
 var hud: CanvasLayer
@@ -52,6 +53,7 @@ func _ready() -> void:
 	_build_weather_controller()
 	_build_island()
 	_build_beach_amenities()
+	_build_ambient_wildlife()
 	if has_node("/root/AudioSystem"):
 		AudioSystem.start_ambience(self)
 	_build_roads()
@@ -308,6 +310,12 @@ func _add_beach_setup(pos: Vector3, canopy_color: Color, facing: float) -> void:
 	bin_material.roughness = 0.9
 	bin.material_override = bin_material
 	setup.add_child(bin)
+
+func _build_ambient_wildlife() -> void:
+	var wildlife := Node3D.new()
+	wildlife.name = "CoastalWildlife"
+	wildlife.set_script(WILDLIFE_SCRIPT)
+	add_child(wildlife)
 
 func _build_roads() -> void:
 	_add_box("Ocean Drive", Vector3(0, 0.02, 12), Vector3(15, 0.16, 190), Color(0.075, 0.085, 0.095))
