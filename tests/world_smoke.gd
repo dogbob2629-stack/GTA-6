@@ -403,6 +403,25 @@ func _verify_world() -> void:
 	if str(second_stage_state.get("active_mission", "")) != "market_receipt" or str(second_stage_state.get("mission_states", {}).get("hotel_guest", "")) != "completed" or int(second_stage_state.get("money", 0)) != chapter_two_money + 2200:
 		_fail("Final investigation stage did not complete the mission and grant its reward exactly once.")
 		return
+	for mission_id in ["signal_trace", "coast_guard", "tower_records", "forest_relay", "port_shutdown"]:
+		var chapter_three_point := world.get_node_or_null("Mission_" + mission_id)
+		if chapter_three_point == null or chapter_three_point.get("mission_steps").size() != 2:
+			_fail("Third story chapter is missing a multi-stage objective: " + mission_id)
+			return
+	var chapter_three_migration: Dictionary = second_stage_state.duplicate(true)
+	var chapter_three_states: Dictionary = chapter_three_migration.get("mission_states", {})
+	chapter_three_states["harbor_signal"] = "completed"
+	chapter_three_states.erase("signal_trace")
+	chapter_three_migration["mission_states"] = chapter_three_states
+	chapter_three_migration["active_mission"] = ""
+	if not GameSave.save_game_state(chapter_three_migration, migration_slot):
+		_fail("Could not prepare legacy chapter-three migration test.")
+		return
+	world.call("_restore_saved_state")
+	var chapter_three_loaded: Dictionary = GameSave.load_game_state(migration_slot)
+	if str(chapter_three_loaded.get("active_mission", "")) != "signal_trace" or str(chapter_three_loaded.get("mission_states", {}).get("signal_trace", "")) != "active":
+		_fail("Completed chapter-two saves did not unlock the third story chapter.")
+		return
 	var services: Dictionary = {}
 	for service in get_tree().get_nodes_in_group("building_services"):
 		services[str(service.get("service_type"))] = service
