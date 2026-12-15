@@ -69,7 +69,8 @@ func refresh_state() -> void:
 	var active: Dictionary = state.get("active_city_event", {})
 	var is_active := str(active.get("id", "")) == event_id
 	_checkpoint.monitoring = is_active
-	_checkpoint.visible = is_active
+	if is_instance_valid(_marker):
+		_marker.visible = is_active
 
 func refresh_all() -> void:
 	for item in get_tree().get_nodes_in_group("city_events"):
