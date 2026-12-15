@@ -215,8 +215,8 @@ func _verify_world() -> void:
 	boat.fuel = 38.0
 	boat.set_durability(55.0)
 	player.global_position = Vector3(140.0, 1.2, 24.5)
-	var marina_repair := services.get("boat_repair")
-	var marina_refuel := services.get("boat_refuel")
+	var marina_repair: Node = services.get("boat_repair") as Node
+	var marina_refuel: Node = services.get("boat_refuel") as Node
 	if marina_repair == null or marina_refuel == null:
 		_fail("Marina repair and refuelling services were not created.")
 		return
