@@ -609,28 +609,31 @@ func open_mission_journal() -> void:
 	var achievement_list := VBoxContainer.new()
 	achievement_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	journal_content.add_child(achievement_list)
+	var unlocked_achievements: Dictionary = state.get("achievements", {})
+	var achievement_definitions: Array = AchievementManager.get_definitions()
 	var achievement_count := achievement_history.size()
-	var achievement_total := AchievementManager.get_definitions().size()
+	var achievement_total := achievement_definitions.size()
 	var achievement_progress := Label.new()
 	achievement_progress.text = "ОТКРЫТО: %d / %d" % [achievement_count, achievement_total]
 	achievement_progress.add_theme_color_override("font_color", Color(0.72, 0.91, 0.78))
 	achievement_list.add_child(achievement_progress)
-	if achievement_history.is_empty():
-		var no_achievements := Label.new()
-		no_achievements.text = "Выполняй задания, ищи секреты и помогай городу, чтобы получать достижения."
-		no_achievements.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		achievement_list.add_child(no_achievements)
-	else:
-		for index in range(achievement_history.size() - 1, -1, -1):
-			var achievement: Dictionary = achievement_history[index]
-			var achievement_label := Label.new()
-			achievement_label.text = "★ %s  •  +$%d\n%s" % [
-				str(achievement.get("title", "Достижение")),
-				int(achievement.get("reward", 0)),
-				str(achievement.get("description", ""))
-			]
-			achievement_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			achievement_list.add_child(achievement_label)
+	var progress_values: Dictionary = AchievementManager.get_progress_summary(state)
+	for definition in achievement_definitions:
+		var achievement_id := str(definition.get("id", ""))
+		var is_unlocked := bool(unlocked_achievements.get(achievement_id, false))
+		var current_progress := int(progress_values.get(str(definition.get("kind", "")), 0))
+		var target_progress := int(definition.get("target", 1))
+		var achievement_label := Label.new()
+		achievement_label.text = "%s %s  •  %d/%d%s\n%s" % [
+			"★" if is_unlocked else "◇",
+			str(definition.get("title", "Достижение")),
+			min(current_progress, target_progress),
+			target_progress,
+			"  •  ОТКРЫТО" if is_unlocked else "  •  $" + str(definition.get("reward", 0)),
+			str(definition.get("description", ""))
+		]
+		achievement_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		achievement_list.add_child(achievement_label)
 	var contacts_heading := Label.new()
 	contacts_heading.text = "ЗНАКОМЫЕ ЖИТЕЛИ"
 	contacts_heading.add_theme_font_size_override("font_size", 13)
