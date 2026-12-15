@@ -252,9 +252,10 @@ func _is_crossing_signal_blocked(direction: Vector3) -> bool:
 		var distance := global_position.distance_to(signal_node.global_position)
 		if distance > 8.5:
 			continue
-		if signal_node.has_method("is_red_for_direction"):
-			# Pedestrians cross only while traffic moving along their crossing
-			# direction has a red signal.
+		if signal_node.has_method("is_pedestrian_crossing_allowed"):
+			if not bool(signal_node.call("is_pedestrian_crossing_allowed", horizontal_direction.normalized())):
+				return true
+		elif signal_node.has_method("is_red_for_direction"):
 			if not bool(signal_node.call("is_red_for_direction", horizontal_direction.normalized())):
 				return true
 	return false
