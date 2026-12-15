@@ -237,14 +237,31 @@ func use_inventory_item(item_index: int) -> String:
 		return "Бак уже почти полный."
 	inventory.remove_at(item_index)
 	state["inventory"] = inventory
-	if not GameSave.save_game_state(state):
-		return "Не удалось сохранить использование предмета."
+	var previous_health := health
+	var previous_stamina := stamina
+	var previous_durability := float(current_vehicle.get("durability")) if repair_vehicle else 100.0
+	var previous_fuel := float(current_vehicle.get("fuel")) if refuel_vehicle else 100.0
 	health = minf(max_health, health + health_gain)
 	stamina = minf(max_stamina, stamina + stamina_gain)
 	if repair_vehicle and current_vehicle.has_method("repair"):
 		current_vehicle.repair()
 	if refuel_vehicle:
 		current_vehicle.set("fuel", minf(100.0, float(current_vehicle.get("fuel")) + 40.0))
+	state["player_health"] = health
+	state["player_stamina"] = stamina
+	if is_instance_valid(current_vehicle) and current_vehicle.is_in_group("watercraft") and current_vehicle.has_method("get_save_data"):
+		state["watercraft_state"] = current_vehicle.call("get_save_data")
+	if not GameSave.save_game_state(state):
+		health = previous_health
+		stamina = previous_stamina
+		if repair_vehicle and is_instance_valid(current_vehicle):
+			if current_vehicle.has_method("set_durability"):
+				current_vehicle.call("set_durability", previous_durability)
+			else:
+				current_vehicle.set("durability", previous_durability)
+		if refuel_vehicle and is_instance_valid(current_vehicle):
+			current_vehicle.set("fuel", previous_fuel)
+		return "Не удалось сохранить использование предмета."
 	status_message = "Использовано: " + str(item.get("name", "предмет"))
 	message_time = 3.5
 	return status_message
