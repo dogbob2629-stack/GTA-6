@@ -37,6 +37,11 @@ func setup(environment_node: WorldEnvironment, sun_node: DirectionalLight3D, tar
 	_update_sun()
 	_apply_weather()
 
+func get_weather_text() -> String:
+	var weather_name := "Дождь" if _weather_mode == "rain" else ("Облачно" if _weather_mode == "cloudy" else "Ясно")
+	var hour := int(_day_clock * 24.0)
+	return "%s  •  %02d:00" % [weather_name, hour]
+
 func _cycle_weather() -> void:
 	var roll := randf()
 	if _weather_mode == "rain":
