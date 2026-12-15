@@ -492,7 +492,8 @@ func _save_current_state() -> void:
 			"id": vehicle_id,
 			"position": vehicle.global_position,
 			"rotation": vehicle.global_rotation,
-			"durability": float(vehicle.get("durability"))
+			"durability": float(vehicle.get("durability")),
+			"fuel": float(vehicle.get("fuel"))
 		})
 	state["owned_vehicle_states"] = owned_vehicle_states
 	if has_node("/root/WantedSystem"):
