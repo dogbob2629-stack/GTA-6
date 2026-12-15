@@ -330,6 +330,19 @@ func _build_roads() -> void:
 	for x in range(-88, 100, 12):
 		_add_box("Road marking", Vector3(x, 0.12, -24), Vector3(4.0, 0.025, 0.20), Color(0.95, 0.82, 0.47), false)
 
+	_add_roadside_safety("Ocean Drive", Vector3(-8.1, 0.10, 12), Vector3(1.0, 0.20, 190))
+	_add_roadside_safety("Ocean Drive", Vector3(8.1, 0.10, 12), Vector3(1.0, 0.20, 190))
+	_add_roadside_safety("Downtown Boulevard", Vector3(0, 0.10, -31.1), Vector3(190, 0.20, 1.0))
+	_add_roadside_safety("Downtown Boulevard", Vector3(0, 0.10, -16.9), Vector3(190, 0.20, 1.0))
+	_add_roadside_safety("Harbor Road", Vector3(-65.1, 0.10, 30), Vector3(1.0, 0.20, 145))
+	_add_roadside_safety("Harbor Road", Vector3(-50.9, 0.10, 30), Vector3(1.0, 0.20, 145))
+
+func _add_roadside_safety(road_name: String, position: Vector3, size: Vector3) -> void:
+	var sidewalk := _add_box(road_name + " Sidewalk", position, size, Color(0.43, 0.45, 0.44), false)
+	sidewalk.add_to_group("roadside_infrastructure")
+	var edge := _add_box(road_name + " Curb", position + Vector3(0, 0.12, 0), Vector3(size.x, 0.12, size.z), Color(0.68, 0.67, 0.60), false)
+	edge.add_to_group("roadside_infrastructure")
+
 func _build_city() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2629
