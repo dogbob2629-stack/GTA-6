@@ -360,6 +360,34 @@ func _build_side_activities() -> void:
 		Color(0.78, 0.24, 0.20)
 	)
 
+	_add_side_activity(
+		"airport_baggage",
+		"Багаж для терминала",
+		"Доставь забытый багаж из городского офиса в аэропорт.",
+		400,
+		Vector3(46, 0, -50),
+		Vector3(88, 0, -88),
+		Color(0.18, 0.48, 0.72)
+	)
+	_add_side_activity(
+		"forest_ranger_supply",
+		"Запасы смотрителя",
+		"Отвези комплект припасов на лесную станцию.",
+		380,
+		Vector3(-62, 0, 62),
+		Vector3(-111, 0, 34),
+		Color(0.20, 0.48, 0.25)
+	)
+	_add_side_activity(
+		"harbor_manifest",
+		"Портовая накладная",
+		"Передай накладную бригадиру контейнерного причала.",
+		420,
+		Vector3(55, 0, 72),
+		Vector3(111, 0, 103),
+		Color(0.78, 0.48, 0.14)
+	)
+
 func _add_side_activity(id: String, title: String, description: String, reward: int, board_position: Vector3, target_position: Vector3, color: Color) -> void:
 	var activity := Node3D.new()
 	activity.name = "Activity_" + id
@@ -395,7 +423,10 @@ func _build_pedestrians() -> void:
 	var routes: Array[Array] = [
 		[Vector3(-76, 0, -33), Vector3(-38, 0, -33), Vector3(0, 0, -33), Vector3(38, 0, -33), Vector3(76, 0, -33)],
 		[Vector3(-66, 0, -58), Vector3(-66, 0, -20), Vector3(-66, 0, 18), Vector3(-66, 0, 56), Vector3(-66, 0, 82)],
-		[Vector3(12, 0, -78), Vector3(12, 0, -38), Vector3(12, 0, 2), Vector3(12, 0, 42), Vector3(12, 0, 82)]
+		[Vector3(12, 0, -78), Vector3(12, 0, -38), Vector3(12, 0, 2), Vector3(12, 0, 42), Vector3(12, 0, 82)],
+		[Vector3(70, 0, -96), Vector3(88, 0, -96), Vector3(106, 0, -96), Vector3(106, 0, -82), Vector3(88, 0, -82)],
+		[Vector3(-128, 0, -36), Vector3(-111, 0, -12), Vector3(-96, 0, 12), Vector3(-111, 0, 34)],
+		[Vector3(88, 0, 91), Vector3(106, 0, 91), Vector3(125, 0, 91), Vector3(125, 0, 111), Vector3(105, 0, 111)]
 	]
 	for route_index in range(routes.size()):
 		var route: Array = routes[route_index]
