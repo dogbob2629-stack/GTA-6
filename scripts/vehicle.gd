@@ -25,6 +25,8 @@ var _base_max_speed := 25.0
 var _collision_cooldown := 0.0
 var _paint_material: StandardMaterial3D
 var _wheel_nodes: Array[MeshInstance3D] = []
+var _headlight_nodes: Array[SpotLight3D] = []
+var _light_check_clock := 0.0
 var _engine_audio: AudioStreamPlayer3D
 
 func _ready() -> void:
@@ -41,6 +43,21 @@ func _ready() -> void:
 		_engine_audio.max_distance = 55.0
 		_engine_audio.position = Vector3(0, 0.65, 0)
 		add_child(_engine_audio)
+
+func _process(delta: float) -> void:
+	_light_check_clock += delta
+	if _light_check_clock < 0.4:
+		return
+	_light_check_clock = 0.0
+	var night := false
+	for weather in get_tree().get_nodes_in_group("weather_controller"):
+		if is_instance_valid(weather) and weather.has_method("is_night"):
+			night = bool(weather.call("is_night"))
+			break
+	var headlights_on := entered and night
+	for headlight in _headlight_nodes:
+		if is_instance_valid(headlight):
+			headlight.visible = headlights_on
 
 func _physics_process(delta: float) -> void:
 	_collision_cooldown = maxf(0.0, _collision_cooldown - delta)
@@ -312,6 +329,20 @@ func _build_car() -> void:
 	var rear_z := 3.52 if is_bus else 2.105
 	_add_lamp(Vector3(-0.72, 1.02 if is_bus else 0.91, rear_z), Color(0.8, 0.025, 0.018))
 	_add_lamp(Vector3(0.72, 1.02 if is_bus else 0.91, rear_z), Color(0.8, 0.025, 0.018))
+	if not is_bus and not traffic_mode:
+		for headlight_x in [-0.62, 0.62]:
+			var headlight := SpotLight3D.new()
+			headlight.name = "FunctionalHeadlight"
+			headlight.position = Vector3(headlight_x, 1.02, -2.0)
+			headlight.rotation_degrees.x = -3.0
+			headlight.light_color = Color(1.0, 0.88, 0.68)
+			headlight.light_energy = 2.0
+			headlight.spot_range = 28.0
+			headlight.spot_angle = 31.0
+			headlight.shadow_enabled = false
+			headlight.visible = false
+			add_child(headlight)
+			_headlight_nodes.append(headlight)
 	if not is_bus:
 		var grille := MeshInstance3D.new()
 		var grille_mesh := BoxMesh.new()
