@@ -21,6 +21,7 @@ var map_view: Control
 var map_toggle_button: Button
 var map_clear_button: Button
 var inventory_button: Button
+var journal_button: Button
 var sprint_button: Button
 var stats_label: Label
 var map_expanded := false
@@ -49,10 +50,24 @@ func _process(_delta: float) -> void:
 		var city_event: Dictionary = GameSave.active_state.get("active_city_event", {})
 		var current_objective: Dictionary = active if not active.is_empty() else city_event
 		if current_objective.is_empty():
-			var event_stats: Dictionary = GameSave.active_state.get("city_event_stats", {})
-			var event_count := int(event_stats.get("completed", 0))
-			var event_earnings := int(event_stats.get("earned", 0))
-			objective_label.text = "СОБЫТИЯ  •  %d выполнено  •  +$%d" % [event_count, event_earnings] if event_count > 0 else "РАБОТЫ И СОБЫТИЯ  •  ищи значки в городе"
+			var active_mission := str(GameSave.active_state.get("active_mission", ""))
+			var mission_found := false
+			if not active_mission.is_empty():
+				for mission_point in get_tree().get_nodes_in_group("mission_points"):
+					if is_instance_valid(mission_point) and str(mission_point.get("mission_id")) == active_mission:
+						var mission_distance := int(round(target_player.global_position.distance_to(mission_point.global_position)))
+						objective_label.text = "СЮЖЕТ  •  %s  •  %d м  •  $%d" % [
+							str(mission_point.get("title")),
+							mission_distance,
+							int(mission_point.get("reward"))
+						]
+						mission_found = true
+						break
+			if not mission_found:
+				var event_stats: Dictionary = GameSave.active_state.get("city_event_stats", {})
+				var event_count := int(event_stats.get("completed", 0))
+				var event_earnings := int(event_stats.get("earned", 0))
+				objective_label.text = "СОБЫТИЯ  •  %d выполнено  •  +$%d" % [event_count, event_earnings] if event_count > 0 else "РАБОТЫ И СОБЫТИЯ  •  ищи значки в городе"
 		else:
 			var destination: Variant = current_objective.get("destination", target_player.global_position)
 			var distance_text := ""
@@ -213,6 +228,11 @@ func _build_ui() -> void:
 	inventory_button.custom_minimum_size = Vector2(96, 38)
 	inventory_button.pressed.connect(open_inventory)
 	root.add_child(inventory_button)
+	journal_button = Button.new()
+	journal_button.text = "ЖУРНАЛ"
+	journal_button.custom_minimum_size = Vector2(96, 38)
+	journal_button.pressed.connect(open_mission_journal)
+	root.add_child(journal_button)
 	sprint_button = Button.new()
 	sprint_button.text = "БЕГ"
 	sprint_button.toggle_mode = true
@@ -330,6 +350,8 @@ func _layout_ui() -> void:
 		map_toggle_button.position = Vector2(size.x - 112, 16)
 	if inventory_button:
 		inventory_button.position = Vector2(size.x - 112, 62)
+	if journal_button:
+		journal_button.position = Vector2(size.x - 112, 108)
 	if sprint_button:
 		sprint_button.position = Vector2(size.x - 158, size.y - 164)
 	if map_view:
@@ -472,6 +494,96 @@ func _purchase_shop_item(shop: Node, item_index: int) -> void:
 		target_player.message_time = 4.0
 	if info_label:
 		info_label.text = result
+
+
+func open_mission_journal() -> void:
+	if shop_panel and is_instance_valid(shop_panel):
+		shop_panel.queue_free()
+	var viewport_size := get_viewport().get_visible_rect().size
+	shop_panel = PanelContainer.new()
+	shop_panel.name = "MissionJournalPanel"
+	shop_panel.size = Vector2(minf(440.0, viewport_size.x - 24.0), minf(420.0, viewport_size.y - 24.0))
+	shop_panel.custom_minimum_size = shop_panel.size
+	shop_panel.position = (viewport_size - shop_panel.size) * 0.5
+	shop_panel.z_index = 26
+	_ui_root.add_child(shop_panel)
+	var layout := VBoxContainer.new()
+	layout.add_theme_constant_override("separation", 7)
+	shop_panel.add_child(layout)
+	var heading := Label.new()
+	heading.text = "VICE COAST  •  СЮЖЕТНЫЙ ЖУРНАЛ"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_size_override("font_size", 17)
+	layout.add_child(heading)
+	var state: Dictionary = GameSave.load_game_state() if has_node("/root/GameSave") else {}
+	var mission_states: Dictionary = state.get("mission_states", {})
+	var completed_count := 0
+	for status in mission_states.values():
+		if str(status) == "completed":
+			completed_count += 1
+	var progress := Label.new()
+	progress.text = "ГЛАВА 1  •  ВЫПОЛНЕНО ЗАДАНИЙ: %d" % completed_count
+	progress.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	progress.add_theme_color_override("font_color", Color(0.55, 0.88, 1.0))
+	layout.add_child(progress)
+	var active_id := str(state.get("active_mission", ""))
+	var active_panel := PanelContainer.new()
+	layout.add_child(active_panel)
+	var active_box := VBoxContainer.new()
+	active_panel.add_child(active_box)
+	var active_title := Label.new()
+	active_title.text = "ТЕКУЩАЯ ЦЕЛЬ"
+	active_title.add_theme_font_size_override("font_size", 13)
+	active_box.add_child(active_title)
+	var active_description := Label.new()
+	active_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	active_description.custom_minimum_size = Vector2(0, 46)
+	if active_id.is_empty():
+		active_description.text = "Первая глава завершена. Исследуй город, выполняй работы и ищи секреты."
+	else:
+		active_description.text = "Ищи активную цель на карте."
+		for mission_point in get_tree().get_nodes_in_group("mission_points"):
+			if is_instance_valid(mission_point) and str(mission_point.get("mission_id")) == active_id:
+				active_description.text = "%s\n%s\nДействие: %s  •  Награда: $%d" % [
+					str(mission_point.get("title")),
+					str(mission_point.get("description")),
+					str(mission_point.get("action_label")),
+					int(mission_point.get("reward"))
+				]
+				break
+	active_box.add_child(active_description)
+	var history_heading := Label.new()
+	history_heading.text = "ИСТОРИЯ ВЫПОЛНЕННЫХ ЗАДАНИЙ"
+	history_heading.add_theme_font_size_override("font_size", 13)
+	layout.add_child(history_heading)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	layout.add_child(scroll)
+	var history_list := VBoxContainer.new()
+	history_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(history_list)
+	var history: Array = state.get("mission_history", [])
+	if history.is_empty():
+		var empty := Label.new()
+		empty.text = "Пока нет завершённых сюжетных заданий."
+		history_list.add_child(empty)
+	else:
+		for index in range(history.size() - 1, -1, -1):
+			var entry: Dictionary = history[index]
+			var row := Label.new()
+			row.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			row.text = "%02d. %s\n%s  •  +$%d" % [
+				index + 1,
+				str(entry.get("title", "Задание")),
+				str(entry.get("action", "Выполнено")),
+				int(entry.get("reward", 0))
+			]
+			history_list.add_child(row)
+	var close_button := Button.new()
+	close_button.text = "ЗАКРЫТЬ"
+	close_button.custom_minimum_size = Vector2(0, 38)
+	close_button.pressed.connect(_close_shop)
+	layout.add_child(close_button)
 
 
 func open_inventory() -> void:
