@@ -911,15 +911,6 @@ func _build_traffic() -> void:
 
 
 func _build_public_transport() -> void:
-	var bus := CharacterBody3D.new()
-	bus.name = "ViceCoastCityBus"
-	bus.set_script(CAR_SCRIPT)
-	bus.set("traffic_mode", true)
-	bus.set("traffic_vehicle_type", "bus")
-	bus.set("vehicle_name", "Vice Coast City Bus")
-	bus.set("vehicle_color", Color(0.08, 0.39, 0.48))
-	bus.set("traffic_speed", 6.2)
-	bus.set("max_speed", 18.0)
 	var route: Array[Vector3] = [
 		Vector3(-82, 0.1, 51), Vector3(-91, 0.1, 43),
 		Vector3(-91, 0.1, 20), Vector3(-66, 0.1, 20),
@@ -933,11 +924,24 @@ func _build_public_transport() -> void:
 		Vector3(12, 0.1, 8), Vector3(-66, 0.1, 8),
 		Vector3(-82, 0.1, 30), Vector3(-82, 0.1, 51)
 	]
-	bus.set("patrol_points", route)
-	bus.set("traffic_stop_indices", [0, 5, 8, 13, 20])
-	bus.position = route[0]
-	bus.rotation.y = atan2(-(route[1] - route[0]).x, -(route[1] - route[0]).z)
-	add_child(bus)
+	for bus_index in range(2):
+		var bus := CharacterBody3D.new()
+		bus.name = "ViceCoastCityBus_%02d" % (bus_index + 1)
+		bus.set_script(CAR_SCRIPT)
+		bus.set("traffic_mode", true)
+		bus.set("traffic_vehicle_type", "bus")
+		bus.set("vehicle_name", "Vice Coast City Bus")
+		bus.set("vehicle_color", Color(0.08, 0.39, 0.48) if bus_index == 0 else Color(0.82, 0.48, 0.12))
+		bus.set("traffic_speed", 6.2)
+		bus.set("max_speed", 18.0)
+		bus.set("patrol_points", route)
+		bus.set("traffic_stop_indices", [0, 5, 8, 13, 20])
+		var start_index := 0 if bus_index == 0 else 11
+		bus.set("_traffic_target", (start_index + 1) % route.size())
+		bus.position = route[start_index]
+		var next_point: Vector3 = route[(start_index + 1) % route.size()]
+		bus.rotation.y = atan2(-(next_point - route[start_index]).x, -(next_point - route[start_index]).z)
+		add_child(bus)
 
 	_add_box("Downtown Bus Stop Sign", Vector3(-4, 1.65, -17), Vector3(0.22, 3.3, 0.22), Color(0.10, 0.46, 0.58), false)
 	_add_box("Airport Bus Stop Sign", Vector3(49, 1.65, -72), Vector3(0.22, 3.3, 0.22), Color(0.10, 0.46, 0.58), false)
