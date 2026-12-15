@@ -56,6 +56,9 @@ func _verify_world() -> void:
 	if get_tree().get_nodes_in_group("rooftop_details").size() < 12:
 		_fail("Procedural rooftop HVAC and water tank details are missing.")
 		return
+	if get_tree().get_nodes_in_group("roadside_infrastructure").size() < 12:
+		_fail("Main-road sidewalks and raised curbs are missing.")
+		return
 	if get_tree().get_nodes_in_group("cargo_container_details").size() < 48:
 		_fail("Port cargo container ribs and top rails are incomplete.")
 		return
