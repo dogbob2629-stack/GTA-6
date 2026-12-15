@@ -118,8 +118,11 @@ func _draw() -> void:
 		for secret in tree.get_nodes_in_group("discoveries"):
 			if is_instance_valid(secret) and secret.is_inside_tree() and bool(secret.get("found")):
 				_draw_poi(Vector2(secret.global_position.x, secret.global_position.z), center, scale_value, Color(0.72, 0.58, 1.0), "СЕКРЕТ" if expanded else "")
+		for boat in tree.get_nodes_in_group("watercraft"):
+			if is_instance_valid(boat) and boat.is_inside_tree():
+				_draw_poi(Vector2(boat.global_position.x, boat.global_position.z), center, scale_value, Color(0.20, 0.72, 1.0), "КАТЕР" if expanded else "")
 	if expanded:
-		draw_string(ThemeDB.fallback_font, Vector2(12, size.y - 12), "● игрок   ● цель   ● магазин   ● работа   ● событие", HORIZONTAL_ALIGNMENT_LEFT, size.x - 24, 10, Color(0.88, 0.94, 0.96))
+		draw_string(ThemeDB.fallback_font, Vector2(12, size.y - 12), "● игрок   ● цель   ● магазин   ● работа   ● событие   ● катер", HORIZONTAL_ALIGNMENT_LEFT, size.x - 24, 10, Color(0.88, 0.94, 0.96))
 	# Player marker and facing direction.
 	if is_instance_valid(player_ref):
 		var player_pos := player_ref.global_position
