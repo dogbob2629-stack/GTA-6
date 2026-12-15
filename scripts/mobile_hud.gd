@@ -1,6 +1,7 @@
 extends CanvasLayer
 
 var target_player: CharacterBody3D
+var _ui_refresh_timer := 0.0
 var stick_active := false
 var stick_vector := Vector2.ZERO
 var joystick: Control
@@ -45,7 +46,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	# HUD text and status polling do not need to run at the render frame rate.
+	_ui_refresh_timer -= delta
+	if _ui_refresh_timer > 0.0:
+		return
+	_ui_refresh_timer = 0.10
 	if wanted_label and has_node("/root/WantedSystem"):
 		wanted_label.text = WantedSystem.get_display_text()
 	if target_player and info_label:
