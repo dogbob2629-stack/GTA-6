@@ -52,6 +52,8 @@ var _reverse_lights_active := false
 var _light_check_clock := 0.0
 var _weather_controller: Node
 var _engine_audio: AudioStreamPlayer3D
+var _nitro_flame_nodes: Array[CPUParticles3D] = []
+var _nitro_light: OmniLight3D
 
 func _ready() -> void:
 	_base_max_speed = max_speed
@@ -108,6 +110,7 @@ func _physics_process(delta: float) -> void:
 			_update_turn_signals(false, false, delta)
 			_update_reverse_lights(false)
 			_update_brake_lights(false)
+			_update_nitro_visuals(false)
 			_stop_engine_audio()
 		return
 	var drive := Vector2.ZERO
@@ -127,6 +130,7 @@ func _physics_process(delta: float) -> void:
 		nitro_charge = maxf(0.0, nitro_charge - 34.0 * delta)
 	else:
 		nitro_charge = minf(100.0, nitro_charge + 11.0 * delta)
+	_update_nitro_visuals(nitro_active)
 	var nitro_multiplier := 1.28 if nitro_active else 1.0
 	var target_speed := throttle * max_speed * nitro_multiplier * (0.92 if grip < 1.0 else 1.0)
 	var rate := (braking if abs(throttle) < 0.05 else acceleration * (1.42 if nitro_active else 1.0)) * grip
@@ -624,7 +628,51 @@ func _build_coupe_cockpit() -> void:
 	add_child(steering_wheel)
 	_add_detail_box("CockpitSteeringColumn", Vector3(0.09, 0.10, 0.30), Vector3(-0.48, 1.30, -0.30), dashboard, Vector3(-22, 0, 0))
 
+func _update_nitro_visuals(active: bool) -> void:
+	for flame in _nitro_flame_nodes:
+		if is_instance_valid(flame):
+			flame.emitting = active
+	if is_instance_valid(_nitro_light):
+		_nitro_light.visible = active
+
+
+func _build_nitro_effects() -> void:
+	for side in [-1.0, 1.0]:
+		var flame := CPUParticles3D.new()
+		flame.name = "NitroFlame_%s" % str(side)
+		flame.amount = 12
+		flame.lifetime = 0.22
+		flame.emitting = false
+		flame.one_shot = false
+		flame.direction = Vector3(0, 0.02, 1)
+		flame.spread = 9.0
+		flame.gravity = Vector3.ZERO
+		flame.initial_velocity_min = 3.5
+		flame.initial_velocity_max = 6.5
+		flame.scale_amount_min = 0.045
+		flame.scale_amount_max = 0.11
+		flame.color = Color(1.0, 0.48, 0.08, 0.92)
+		var flame_mesh := SphereMesh.new()
+		flame_mesh.radius = 0.10
+		flame_mesh.height = 0.22
+		flame.mesh = flame_mesh
+		flame.position = Vector3(side * 0.58, 0.48, 2.30)
+		add_child(flame)
+		flame.add_to_group("vehicle_nitro_effects")
+		_nitro_flame_nodes.append(flame)
+	_nitro_light = OmniLight3D.new()
+	_nitro_light.name = "NitroGlow"
+	_nitro_light.light_color = Color(1.0, 0.34, 0.07)
+	_nitro_light.light_energy = 1.8
+	_nitro_light.omni_range = 4.0
+	_nitro_light.position = Vector3(0, 0.7, 2.35)
+	_nitro_light.visible = false
+	add_child(_nitro_light)
+	_nitro_light.add_to_group("vehicle_nitro_effects")
+
+
 func _build_exhaust_details() -> void:
+	_build_nitro_effects()
 	var metal := StandardMaterial3D.new()
 	metal.albedo_color = Color(0.28, 0.31, 0.33)
 	metal.metallic = 0.86
