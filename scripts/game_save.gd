@@ -108,7 +108,7 @@ func _default_state() -> Dictionary:
 		"player_health": 100.0,
 		"player_stamina": 100.0,
 		"map_waypoint": null,
-		"wanted": {}
+		"wanted_state": {}
 	}
 
 func _normalize_state(raw_state: Dictionary) -> Dictionary:
