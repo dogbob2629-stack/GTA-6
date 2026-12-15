@@ -128,6 +128,23 @@ func _verify_world() -> void:
 	if migration_slot.is_empty() or not GameSave.create_new_game(migration_slot):
 		_fail("Could not create an isolated save for story migration testing.")
 		return
+	var stats_start_position := player.global_position
+	world.set("_runtime_stats", {"play_seconds": 0.0, "walking_distance_m": 0.0, "driving_distance_m": 0.0, "total_distance_m": 0.0})
+	world.set("_stats_last_position", stats_start_position)
+	world.set("_stats_last_position_valid", true)
+	player.global_position = stats_start_position + Vector3(3.0, 0.0, 4.0)
+	world.call("_update_world_statistics", 2.5)
+	var tracked_stats: Dictionary = world.get("_runtime_stats")
+	if not is_equal_approx(float(tracked_stats.get("walking_distance_m", 0.0)), 5.0) or not is_equal_approx(float(tracked_stats.get("total_distance_m", 0.0)), 5.0) or not is_equal_approx(float(tracked_stats.get("play_seconds", 0.0)), 2.5):
+		_fail("World statistics did not track walking distance and play time.")
+		return
+	player.global_position = stats_start_position
+	world.set("_stats_last_position", stats_start_position)
+	world.call("_save_current_state")
+	var saved_stats_state: Dictionary = GameSave.load_game_state(migration_slot)
+	if not is_equal_approx(float(saved_stats_state.get("world_stats", {}).get("walking_distance_m", 0.0)), 5.0):
+		_fail("World statistics were not persisted in the active save slot.")
+		return
 	var legacy_state: Dictionary = GameSave.load_game_state(migration_slot)
 	legacy_state["mission_states"] = {"harbor_shift": "completed"}
 	legacy_state["active_mission"] = ""
