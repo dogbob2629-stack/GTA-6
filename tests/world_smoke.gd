@@ -25,10 +25,8 @@ func _verify_world() -> void:
 	if get_tree().get_nodes_in_group("weather_controller").size() != 1:
 		_fail("Weather controller is not registered.")
 		return
-	var graphics_environment_nodes := get_tree().get_nodes_in_group("world_graphics_environment")
-	var graphics_sun_nodes := get_tree().get_nodes_in_group("world_graphics_sun")
-	var graphics_environment_node := graphics_environment_nodes[0] as WorldEnvironment if not graphics_environment_nodes.is_empty() else null
-	var graphics_sun := graphics_sun_nodes[0] as DirectionalLight3D if not graphics_sun_nodes.is_empty() else null
+	var graphics_environment_node := world.get("world_environment_node") as WorldEnvironment
+	var graphics_sun := world.get("sun_light") as DirectionalLight3D
 	if graphics_environment_node == null or graphics_environment_node.environment == null or graphics_sun == null:
 		_fail("World graphics profile targets are missing.")
 		return
