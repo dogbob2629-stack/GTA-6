@@ -78,17 +78,42 @@ func _drive_traffic(delta: float) -> void:
 		target = patrol_points[_traffic_target]
 		offset = target - global_position
 		offset.y = 0.0
+	var direction := Vector3.ZERO
 	if offset.length() > 0.1:
-		var direction := offset.normalized()
+		direction = offset.normalized()
 		var desired_yaw := atan2(-direction.x, -direction.z)
 		rotation.y = rotate_toward(rotation.y, desired_yaw, steering_speed * delta)
-	speed = move_toward(speed, traffic_speed, acceleration * 0.55 * delta)
+	var red_light := _is_red_light_ahead(direction)
+	var target_speed := 0.0 if red_light else traffic_speed
+	var response := braking * 1.35 if red_light else acceleration * 0.55
+	speed = move_toward(speed, target_speed, response * delta)
 	velocity = -global_basis.z * speed
 	velocity.y -= 18.0 * delta
 	move_and_slide()
 	_process_impact_damage()
 	_rotate_wheels(delta)
 	_update_engine_audio()
+
+func _is_red_light_ahead(direction: Vector3) -> bool:
+	if direction.length_squared() < 0.01:
+		return false
+	var nearest_distance := 12.0
+	var nearest_signal: Node = null
+	for signal_node in get_tree().get_nodes_in_group("traffic_signals"):
+		if not is_instance_valid(signal_node):
+			continue
+		var to_signal: Vector3 = signal_node.global_position - global_position
+		to_signal.y = 0.0
+		var distance := to_signal.length()
+		if distance >= nearest_distance or distance < 0.1:
+			continue
+		if direction.dot(to_signal.normalized()) < 0.45:
+			continue
+		nearest_distance = distance
+		nearest_signal = signal_node
+	if nearest_signal and nearest_signal.has_method("is_red_for_direction"):
+		return bool(nearest_signal.call("is_red_for_direction", direction))
+	return false
 
 func _update_engine_audio() -> void:
 	if _engine_audio and not _engine_audio.playing:
