@@ -26,6 +26,9 @@ var _weather_controller: Node
 var _avoidance_refresh := 0.0
 var _cached_avoidance := Vector3.ZERO
 var _head_node: MeshInstance3D
+var _eye_nodes: Array[MeshInstance3D] = []
+var _blink_timer := 0.0
+var _blink_remaining := 0.0
 var _animation_state := "idle"
 var _idle_clock := 0.0
 
@@ -33,6 +36,7 @@ func _ready() -> void:
 	add_to_group("pedestrians")
 	_rng.seed = int(get_instance_id()) ^ 2629
 	_personal_speed = _rng.randf_range(0.88, 1.14)
+	_blink_timer = _rng.randf_range(2.2, 5.8)
 	_build_visual()
 	if patrol_points.size() > 1:
 		_target_index = 1
@@ -42,6 +46,7 @@ func _physics_process(delta: float) -> void:
 	if _weather_check <= 0.0:
 		_weather_check = 8.0
 		_update_daily_schedule()
+	_update_face_animation(delta)
 	_reaction_scan -= delta
 	if _reaction_scan <= 0.0:
 		_reaction_scan = 0.48
@@ -133,6 +138,7 @@ func _add_face_details(skin_material: StandardMaterial3D) -> void:
 		eye.position = Vector3(side * 0.072, 1.645, -0.166)
 		eye.material_override = eye_material
 		_visual.add_child(eye)
+		_eye_nodes.append(eye)
 		var glint := MeshInstance3D.new()
 		glint.name = "PedestrianEyeGlint_L" if side < 0.0 else "PedestrianEyeGlint_R"
 		var glint_mesh := SphereMesh.new()
@@ -152,6 +158,52 @@ func _add_face_details(skin_material: StandardMaterial3D) -> void:
 	nose.scale = Vector3(0.78, 0.78, 0.92)
 	nose.material_override = nose_material
 	_visual.add_child(nose)
+	var mouth := MeshInstance3D.new()
+	mouth.name = "PedestrianMouth"
+	var mouth_mesh := BoxMesh.new()
+	mouth_mesh.size = Vector3(0.075, 0.014, 0.012)
+	mouth.mesh = mouth_mesh
+	mouth.position = Vector3(0, 1.535, -0.181)
+	var mouth_material := StandardMaterial3D.new()
+	mouth_material.albedo_color = Color(0.20, 0.075, 0.065)
+	mouth.material_override = mouth_material
+	_visual.add_child(mouth)
+	for side in [-1.0, 1.0]:
+		var ear := MeshInstance3D.new()
+		ear.name = "PedestrianEar_L" if side < 0.0 else "PedestrianEar_R"
+		var ear_mesh := SphereMesh.new()
+		ear_mesh.radius = 0.052
+		ear_mesh.height = 0.085
+		ear.mesh = ear_mesh
+		ear.position = Vector3(side * 0.178, 1.615, -0.005)
+		ear.material_override = skin_material
+		_visual.add_child(ear)
+		var brow := MeshInstance3D.new()
+		brow.name = "PedestrianEyebrow_L" if side < 0.0 else "PedestrianEyebrow_R"
+		var brow_mesh := BoxMesh.new()
+		brow_mesh.size = Vector3(0.075, 0.018, 0.025)
+		brow.mesh = brow_mesh
+		brow.position = Vector3(side * 0.072, 1.70, -0.169)
+		brow.material_override = eye_material
+		_visual.add_child(brow)
+
+func _update_face_animation(delta: float) -> void:
+	if _eye_nodes.is_empty():
+		return
+	if _blink_remaining > 0.0:
+		_blink_remaining = maxf(0.0, _blink_remaining - delta)
+		for eye in _eye_nodes:
+			if is_instance_valid(eye):
+				eye.scale.y = 0.12 if _blink_remaining > 0.0 else 1.0
+		if _blink_remaining <= 0.0:
+			_blink_timer = _rng.randf_range(2.2, 5.8)
+		return
+	_blink_timer -= delta
+	if _blink_timer <= 0.0:
+		_blink_remaining = 0.12
+		for eye in _eye_nodes:
+			if is_instance_valid(eye):
+				eye.scale.y = 0.12
 
 func _update_daily_schedule() -> void:
 	if _weather_controller == null and get_parent():
