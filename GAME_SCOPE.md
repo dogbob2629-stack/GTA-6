@@ -92,3 +92,29 @@ The game must expose exactly two player-selectable graphics profiles. This is th
 
 ## Detailed implementation specification
 See [GAME_SYSTEMS.md](GAME_SYSTEMS.md) for the full feature catalogue and implementation requirements, including first-launch onboarding, subsequent-launch behavior, persistent local profiles, save slots, autosave, settings persistence, world simulation, missions, economy, secrets, accessibility, and test cases. The document explicitly distinguishes implemented blockout features from planned systems.
+
+
+## Current implementation snapshot — 2026-12-15
+
+The following systems now exist in the playable project blockout and pass the repository's Godot headless import/scene-start checks:
+
+- Third-person player, mobile joystick and camera drag controls.
+- Drivable vehicle prototype, autonomous road traffic, collision wear and basic engine/impact sounds.
+- Pedestrian patrol routes and contextual interaction.
+- Three-step introductory mission chain and collectible discovery markers.
+- Local profile, three protected save slots, settings persistence, and cached active save state.
+- Wanted heat/decay, a mobile wanted indicator, dynamic police pursuit cars, looping siren, and a non-violent stop/capture outcome.
+- Procedural day/night lighting, clear/cloudy/rain weather states, mobile-budget rain particles, and rain/ocean/city/wind ambience.
+- Three interactive storefronts with touch purchase panels, cash deductions, and inventory persistence.
+- Mobile HUD displays cash, wanted level, weather and in-game time; separate audio volume sliders.
+
+These are first-pass systems using procedural blockout geometry and synthesized sounds. Store inventory items are recorded but most do not yet have gameplay effects. Police navigation is direct pursuit rather than production road/pathfinding AI. Weather is a lightweight prototype, not a meteorological simulation.
+
+## Still required before calling the game finished
+
+- Production-quality original/licensed 3D assets, character/vehicle animations, detailed interiors and much larger streamed world.
+- Full story, dialogue, side activities, functional inventory item use, vehicle repair/garage/dealership progression, more vehicles and boats.
+- Better navigation/traffic/pedestrian behavior, police search logic, and extensive mission variety.
+- Complete audio set, original music/radio, water and surface rendering, reflections and environmental effects.
+- Device profiling, touch usability checks, thermal/memory optimization, iPhone 11 testing, and signed iOS export.
+- Regression tests for gameplay behavior; current CI confirms project import and headless scene startup, not full interactive play or device performance.
