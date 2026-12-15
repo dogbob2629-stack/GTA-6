@@ -109,6 +109,25 @@ func _verify_world() -> void:
 	test_pedestrian.queue_free()
 	await get_tree().process_frame
 
+	var test_police := CharacterBody3D.new()
+	test_police.name = "EmergencyYieldTestPolice"
+	test_police.add_to_group("police_units")
+	test_police.set_script(load("res://scripts/police_unit.gd"))
+	world.add_child(test_police)
+	test_police.global_position = traffic_car.global_position - test_direction * 8.0
+	test_police.rotation.y = traffic_car.rotation.y
+	if not bool(traffic_car.call("_is_emergency_vehicle_behind", test_direction)):
+		_fail("Traffic did not detect an approaching police response vehicle.")
+		test_police.queue_free()
+		return
+	test_police.call("_set_response_state", "SEARCH")
+	if bool(traffic_car.call("_is_emergency_vehicle_behind", test_direction)):
+		_fail("Traffic yielded to a police unit that was no longer pursuing.")
+		test_police.queue_free()
+		return
+	test_police.queue_free()
+	await get_tree().process_frame
+
 	var cached_crowd_agent: Node = get_tree().get_nodes_in_group("pedestrians")[0]
 	var crossing_signal: Node3D
 	for candidate_signal in get_tree().get_nodes_in_group("traffic_signals"):
