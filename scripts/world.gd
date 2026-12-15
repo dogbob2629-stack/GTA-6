@@ -8,6 +8,7 @@ const MISSION_SCRIPT = preload("res://scripts/mission_point.gd")
 const PEDESTRIAN_SCRIPT = preload("res://scripts/pedestrian.gd")
 const POLICE_SCRIPT = preload("res://scripts/police_unit.gd")
 const WEATHER_SCRIPT = preload("res://scripts/weather_system.gd")
+const SHOP_SCRIPT = preload("res://scripts/shop.gd")
 
 var player: CharacterBody3D
 var hud: CanvasLayer
@@ -22,6 +23,7 @@ func _ready() -> void:
 		AudioSystem.start_ambience(self)
 	_build_roads()
 	_build_city()
+	_build_shops()
 	_build_pedestrians()
 	_build_landmarks()
 	_build_vehicle()
@@ -176,6 +178,29 @@ func _add_building_windows(pos: Vector3, width: float, height: float, depth: flo
 	facade.material_override = glass
 	facade.position = Vector3(pos.x, 0, pos.z + depth * 0.5 + 0.035)
 	add_child(facade)
+
+func _build_shops() -> void:
+	_add_shop("24/7 MARKET", Vector3(-78, 0, -8), Color(0.12, 0.55, 0.60), [
+		{"id": "water", "name": "Бутылка воды", "price": 8, "category": "food"},
+		{"id": "snack", "name": "Перекус", "price": 12, "category": "food"},
+		{"id": "first_aid", "name": "Аптечка", "price": 35, "category": "supplies"}
+	])
+	_add_shop("VICE AUTO", Vector3(66, 0, 48), Color(0.72, 0.22, 0.12), [
+		{"id": "repair_kit", "name": "Набор ремонта", "price": 120, "category": "vehicle"},
+		{"id": "premium_fuel", "name": "Премиальное топливо", "price": 65, "category": "vehicle"}
+	])
+	_add_shop("COAST CLOTHING", Vector3(55, 0, -66), Color(0.35, 0.28, 0.68), [
+		{"id": "cap", "name": "Городская кепка", "price": 45, "category": "clothing"},
+		{"id": "jacket", "name": "Куртка побережья", "price": 90, "category": "clothing"}
+	])
+
+func _add_shop(shop_title: String, shop_position: Vector3, color: Color, stock: Array[Dictionary]) -> void:
+	var shop := Node3D.new()
+	shop.name = shop_title.replace(" ", "")
+	shop.set_script(SHOP_SCRIPT)
+	shop.position = shop_position
+	add_child(shop)
+	shop.configure(shop_title, color, stock)
 
 func _build_missions() -> void:
 	_add_mission("intro_city", "Первое знакомство", "Доберись до центра города и осмотрись.", Vector3(0, 0, -2), 250, "marina_visit")
