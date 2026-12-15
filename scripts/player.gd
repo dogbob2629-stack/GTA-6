@@ -217,11 +217,11 @@ func use_inventory_item(item_index: int) -> String:
 			stamina_gain = 15.0
 		"repair_kit":
 			if current_vehicle == null:
-				return "Набор ремонта можно использовать только в машине."
+				return "Сначала сядь в автомобиль или катер."
 			repair_vehicle = true
 		"premium_fuel":
 			if current_vehicle == null:
-				return "Топливо можно залить только находясь в машине."
+				return "Сначала сядь в автомобиль или катер."
 			refuel_vehicle = true
 		_:
 			return "Этот предмет нельзя использовать."
@@ -232,7 +232,7 @@ func use_inventory_item(item_index: int) -> String:
 	if stamina_gain > 0.0 and stamina >= max_stamina and health_gain <= 0.0:
 		return "Выносливость уже полностью восстановлена."
 	if repair_vehicle and float(current_vehicle.get("durability")) >= 99.5:
-		return "Машина не нуждается в ремонте."
+		return "Транспорт не нуждается в ремонте."
 	if refuel_vehicle and float(current_vehicle.get("fuel")) >= 99.5:
 		return "Бак уже почти полный."
 	inventory.remove_at(item_index)
