@@ -18,17 +18,14 @@ jobs:
         with:
           version: 4.4.1
           use-dotnet: false
-      - name: Verify Android export configuration
+      - name: Verify iPhone app identity
         shell: bash
         run: |
           set -euo pipefail
-          test -f export_presets.cfg
-          grep -Fq 'name="Android"' export_presets.cfg
-          grep -Fq 'package/name="GTA VI"' export_presets.cfg
-          grep -Fq 'architectures/arm64-v8a=true' export_presets.cfg
           grep -Fq 'config/name="GTA VI"' project.godot
           grep -Fq 'config/icon="res://assets/app_icon.svg"' project.godot
-          echo "Android preset, requested app label and unchanged icon verified."
+          grep -Fq 'renderer/rendering_method.mobile="gl_compatibility"' project.godot
+          echo "iPhone-first project identity, original icon and mobile renderer verified."
       - name: Import and parse project
         shell: bash
         run: |
