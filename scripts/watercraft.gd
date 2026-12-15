@@ -17,6 +17,11 @@ var _weather_controller: Node
 var _base_max_speed := 19.0
 var _impact_cooldown := 0.0
 var _horn_cooldown := 0.0
+var _wake_emitters: Array[CPUParticles3D] = []
+var _bow_spray: CPUParticles3D
+var _hull_material: StandardMaterial3D
+var _damage_marks: Array[MeshInstance3D] = []
+var _bob_clock := 0.0
 
 func _ready() -> void:
 	add_to_group("vehicles")
@@ -38,7 +43,10 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	_impact_cooldown = maxf(0.0, _impact_cooldown - delta)
 	_horn_cooldown = maxf(0.0, _horn_cooldown - delta)
+	_bob_clock += delta
+	_update_boat_visuals(delta)
 	if not entered or not is_instance_valid(driver):
+		speed = move_toward(speed, 0.0, braking * delta)
 		if _engine_audio and _engine_audio.playing:
 			_engine_audio.stop()
 		return
@@ -60,6 +68,7 @@ func _physics_process(delta: float) -> void:
 	velocity.y = clampf((0.16 - global_position.y) * 3.2, -0.9, 0.9)
 	move_and_slide()
 	_process_impact_damage()
+	_update_wake_effects()
 	driver.global_position = global_position + Vector3(0, 1.25, 0)
 	if _engine_audio:
 		if not _engine_audio.playing:
@@ -105,6 +114,7 @@ func _process_impact_damage() -> void:
 	durability = maxf(0.0, durability - damage)
 	_impact_cooldown = 0.8
 	speed *= 0.55
+	_apply_damage_visuals()
 	if is_instance_valid(driver) and driver.has_method("show_vehicle_damage"):
 		driver.show_vehicle_damage(int(round(damage)), int(round(durability)))
 
@@ -116,6 +126,42 @@ func repair() -> void:
 
 func set_durability(value: float) -> void:
 	durability = clampf(value, 0.0, 100.0)
+	_apply_damage_visuals()
+
+
+func get_status_data() -> Dictionary:
+	return {"speed_kmh": int(round(absf(speed) * 3.6)), "fuel_percent": int(round(fuel)), "condition_percent": int(round(durability)), "weather_grip": _get_weather_grip(), "engine_running": entered and absf(speed) > 0.1}
+
+
+func _update_boat_visuals(_delta: float) -> void:
+	var moving := entered and absf(speed) > 2.0
+	for emitter in _wake_emitters:
+		emitter.emitting = moving
+	if _bow_spray:
+		_bow_spray.emitting = moving and absf(speed) > 9.0
+	if not entered:
+		var bob := sin(_bob_clock * 1.15) * 0.035
+		for child_name in ["SpeedboatHull", "BoatDeck", "BoatSeat", "BoatMotor"]:
+			var part := get_node_or_null(child_name) as Node3D
+			if part:
+				part.position.y = float(part.get_meta("base_y", part.position.y)) + bob
+
+
+func _update_wake_effects() -> void:
+	var active := entered and absf(speed) > 2.0
+	for emitter in _wake_emitters:
+		emitter.emitting = active
+	if _bow_spray:
+		_bow_spray.emitting = active and absf(speed) > 9.0
+
+
+func _apply_damage_visuals() -> void:
+	var damage_ratio := 1.0 - clampf(durability / 100.0, 0.0, 1.0)
+	if _hull_material:
+		_hull_material.albedo_color = Color(0.035, 0.22, 0.28).lerp(Color(0.16, 0.12, 0.10), damage_ratio * 0.72)
+		_hull_material.roughness = lerpf(0.28, 0.82, damage_ratio)
+	for index in range(_damage_marks.size()):
+		_damage_marks[index].visible = damage_ratio > 0.22 + float(index) * 0.22
 
 
 func interact(actor: Node3D) -> String:
@@ -173,17 +219,19 @@ func _build_boat() -> void:
 	hull_mesh.size = Vector3(2.25, 0.68, 5.6)
 	hull.mesh = hull_mesh
 	hull.position.y = 0.38
-	var hull_material := StandardMaterial3D.new()
-	hull_material.albedo_color = Color(0.035, 0.22, 0.28)
-	hull_material.metallic = 0.42
-	hull_material.roughness = 0.28
-	hull.material_override = hull_material
+	_hull_material = StandardMaterial3D.new()
+	_hull_material.albedo_color = Color(0.035, 0.22, 0.28)
+	_hull_material.metallic = 0.42
+	_hull_material.roughness = 0.28
+	hull.material_override = _hull_material
 	add_child(hull)
 	var deck := MeshInstance3D.new()
+	deck.name = "BoatDeck"
 	var deck_mesh := BoxMesh.new()
 	deck_mesh.size = Vector3(1.82, 0.16, 3.8)
 	deck.mesh = deck_mesh
 	deck.position = Vector3(0, 0.78, 0.1)
+	deck.set_meta("base_y", deck.position.y)
 	var deck_material := StandardMaterial3D.new()
 	deck_material.albedo_color = Color(0.86, 0.84, 0.75)
 	deck_material.roughness = 0.55
@@ -204,7 +252,9 @@ func _build_boat() -> void:
 	var seat_mesh := BoxMesh.new()
 	seat_mesh.size = Vector3(0.82, 0.42, 0.7)
 	seat.mesh = seat_mesh
+	seat.name = "BoatSeat"
 	seat.position = Vector3(0, 1.0, 0.65)
+	seat.set_meta("base_y", seat.position.y)
 	var seat_material := StandardMaterial3D.new()
 	seat_material.albedo_color = Color(0.12, 0.15, 0.18)
 	seat.material_override = seat_material
@@ -213,7 +263,9 @@ func _build_boat() -> void:
 	var motor_mesh := BoxMesh.new()
 	motor_mesh.size = Vector3(0.68, 0.68, 0.62)
 	motor.mesh = motor_mesh
+	motor.name = "BoatMotor"
 	motor.position = Vector3(0, 0.72, 2.75)
+	motor.set_meta("base_y", motor.position.y)
 	var motor_material := StandardMaterial3D.new()
 	motor_material.albedo_color = Color(0.10, 0.13, 0.16)
 	motor.material_override = motor_material
@@ -232,3 +284,98 @@ func _build_boat() -> void:
 	collision.shape = shape
 	collision.position.y = 0.55
 	add_child(collision)
+	_build_boat_details()
+	_build_wake_effects()
+	_apply_damage_visuals()
+
+
+
+func _build_boat_details() -> void:
+	var chrome := StandardMaterial3D.new()
+	chrome.albedo_color = Color(0.62, 0.72, 0.75)
+	chrome.metallic = 0.82
+	chrome.roughness = 0.24
+	for side in [-1.0, 1.0]:
+		var rail := MeshInstance3D.new()
+		rail.name = "DeckRail_%d" % int(side)
+		var rail_mesh := BoxMesh.new()
+		rail_mesh.size = Vector3(0.055, 0.055, 2.5)
+		rail.mesh = rail_mesh
+		rail.position = Vector3(side * 0.91, 1.0, 0.15)
+		rail.material_override = chrome
+		add_child(rail)
+		for post_index in range(3):
+			var post := MeshInstance3D.new()
+			var post_mesh := CylinderMesh.new()
+			post_mesh.top_radius = 0.025
+			post_mesh.bottom_radius = 0.025
+			post_mesh.height = 0.32
+			post.mesh = post_mesh
+			post.position = Vector3(side * 0.91, 0.88, -0.85 + float(post_index) * 1.0)
+			post.material_override = chrome
+			add_child(post)
+	var bow_light := OmniLight3D.new()
+	bow_light.name = "BowNavigationLight"
+	bow_light.position = Vector3(0.0, 1.05, -2.35)
+	bow_light.light_color = Color(0.72, 0.88, 1.0)
+	bow_light.light_energy = 0.45
+	bow_light.omni_range = 4.0
+	add_child(bow_light)
+	for index in range(3):
+		var mark := MeshInstance3D.new()
+		mark.name = "HullDamageMark_%d" % index
+		var mark_mesh := BoxMesh.new()
+		mark_mesh.size = Vector3(0.34 + float(index) * 0.08, 0.018, 0.045)
+		mark.mesh = mark_mesh
+		mark.position = Vector3(-0.45 + float(index) * 0.38, 0.735, -0.5 + float(index % 2) * 1.25)
+		mark.rotation.y = -0.35 + float(index) * 0.22
+		var mark_material := StandardMaterial3D.new()
+		mark_material.albedo_color = Color(0.035, 0.045, 0.05)
+		mark_material.roughness = 0.95
+		mark.material_override = mark_material
+		mark.visible = false
+		add_child(mark)
+		_damage_marks.append(mark)
+
+
+func _build_wake_effects() -> void:
+	for side in [-1.0, 1.0]:
+		var wake := CPUParticles3D.new()
+		wake.name = "BoatWake_%d" % int(side)
+		wake.amount = 22
+		wake.lifetime = 0.85
+		wake.emitting = false
+		wake.position = Vector3(side * 0.62, 0.16, 2.35)
+		wake.direction = Vector3(0.0, 0.1, 1.0)
+		wake.spread = 24.0
+		wake.initial_velocity_min = 0.6
+		wake.initial_velocity_max = 2.1
+		wake.gravity = Vector3(0.0, -0.15, 0.0)
+		wake.scale_amount_min = 0.10
+		wake.scale_amount_max = 0.28
+		wake.color = Color(0.68, 0.88, 0.94, 0.48)
+		var particle_mesh := SphereMesh.new()
+		particle_mesh.radius = 0.12
+		particle_mesh.height = 0.24
+		wake.mesh = particle_mesh
+		add_child(wake)
+		_wake_emitters.append(wake)
+	_bow_spray = CPUParticles3D.new()
+	_bow_spray.name = "BoatBowSpray"
+	_bow_spray.amount = 14
+	_bow_spray.lifetime = 0.42
+	_bow_spray.emitting = false
+	_bow_spray.position = Vector3(0.0, 0.58, -2.25)
+	_bow_spray.direction = Vector3(0.0, 0.65, -1.0)
+	_bow_spray.spread = 28.0
+	_bow_spray.initial_velocity_min = 1.0
+	_bow_spray.initial_velocity_max = 2.8
+	_bow_spray.gravity = Vector3(0.0, -2.4, 0.0)
+	_bow_spray.scale_amount_min = 0.06
+	_bow_spray.scale_amount_max = 0.16
+	_bow_spray.color = Color(0.82, 0.94, 1.0, 0.62)
+	var spray_mesh := SphereMesh.new()
+	spray_mesh.radius = 0.09
+	spray_mesh.height = 0.18
+	_bow_spray.mesh = spray_mesh
+	add_child(_bow_spray)
