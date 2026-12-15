@@ -117,7 +117,8 @@ func refresh_state() -> void:
 	var is_active := str(active.get("id", "")) == activity_id
 	var is_completed := activity_id in completed
 	_destination_area.monitoring = is_active
-	_destination_area.visible = is_active and not is_completed
+	if is_instance_valid(_destination_marker):
+		_destination_marker.visible = is_active and not is_completed
 
 func refresh_all() -> void:
 	for item in get_tree().get_nodes_in_group("side_activities"):
