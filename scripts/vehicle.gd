@@ -34,6 +34,7 @@ var _horn_cooldown := 0.0
 var _paint_material: StandardMaterial3D
 var _wheel_nodes: Array[MeshInstance3D] = []
 var _wheel_hub_nodes: Array[MeshInstance3D] = []
+var _brake_caliper_nodes: Array[MeshInstance3D] = []
 var _headlight_nodes: Array[SpotLight3D] = []
 var _brake_lamp_nodes: Array[MeshInstance3D] = []
 var _brake_lights_active := false
@@ -295,6 +296,13 @@ func apply_upgrades(levels: Dictionary) -> void:
 	steering_speed = _base_steering_speed + float(_handling_upgrade_level) * 0.15
 	_apply_condition_effects()
 	_apply_tire_visuals()
+	_apply_brake_visuals()
+
+
+func _apply_brake_visuals() -> void:
+	for caliper in _brake_caliper_nodes:
+		if is_instance_valid(caliper):
+			caliper.visible = _brake_upgrade_level > 0
 
 
 func _apply_tire_visuals() -> void:
@@ -428,6 +436,21 @@ func _build_car() -> void:
 			wheel.material_override = rubber
 			add_child(wheel)
 			_wheel_nodes.append(wheel)
+			if not is_bus and not traffic_mode:
+				var caliper := MeshInstance3D.new()
+				caliper.name = "BrakeCaliper_%s_%s" % [str(x), str(z)]
+				var caliper_mesh := BoxMesh.new()
+				caliper_mesh.size = Vector3(0.12, 0.25, 0.30)
+				caliper.mesh = caliper_mesh
+				caliper.position = Vector3(x + signf(x) * 0.14, 0.48, z)
+				var caliper_material := StandardMaterial3D.new()
+				caliper_material.albedo_color = Color(0.72, 0.055, 0.035)
+				caliper_material.metallic = 0.42
+				caliper_material.roughness = 0.38
+				caliper.material_override = caliper_material
+				caliper.visible = false
+				add_child(caliper)
+				_brake_caliper_nodes.append(caliper)
 
 	var collision := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
