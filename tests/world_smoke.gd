@@ -419,6 +419,20 @@ func _verify_world() -> void:
 	if int(unchanged_levels.get("engine", 0)) != 1:
 		_fail("Unaffordable tuning changed the installed vehicle upgrades.")
 		return
+	service_state["money"] = 10000
+	GameSave.save_game_state(service_state, migration_slot)
+	for _level in range(2):
+		garage_node.call("upgrade_nearby", player, "engine")
+		garage_node.call("upgrade_nearby", player, "handling")
+		garage_node.call("upgrade_nearby", player, "brakes")
+	var maxed_levels: Dictionary = owned_car.call("get_upgrade_data")
+	service_state = GameSave.load_game_state(migration_slot)
+	if int(maxed_levels.get("engine", 0)) != 3 or int(maxed_levels.get("handling", 0)) != 3 or int(maxed_levels.get("brakes", 0)) != 3 or not bool(service_state.get("achievements", {}).get("master_tuner", false)):
+		_fail("Fully upgraded vehicle did not unlock the master tuner achievement.")
+		return
+	if int(service_state.get("money", 0)) != 1550:
+		_fail("Tuning costs or master tuner reward were not recorded correctly.")
+		return
 	player.current_vehicle = null
 	print("WORLD SMOKE TEST: passed world systems, boat persistence, repair, refuelling, marina affordability, interiors and story migration.")
 	get_tree().quit(0)
