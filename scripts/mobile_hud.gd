@@ -12,6 +12,8 @@ var hint_label: Label
 var camera_pad: Control
 var _ui_root: Control
 var shop_panel: PanelContainer
+var money_label: Label
+var weather_label: Label
 
 func _ready() -> void:
 	_build_ui()
@@ -21,6 +23,12 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if target_player and info_label:
 		info_label.text = target_player.status_message
+	if money_label and has_node("/root/GameSave"):
+		money_label.text = "$%d" % int(GameSave.active_state.get("money", 0))
+	if weather_label and target_player:
+		var weather := target_player.get_parent().get_node_or_null("WeatherController")
+		if weather and weather.has_method("get_weather_text"):
+			weather_label.text = weather.get_weather_text()
 
 func _on_wanted_level_changed(level: int) -> void:
 	if wanted_label and has_node("/root/WantedSystem"):
@@ -47,11 +55,22 @@ func _build_ui() -> void:
 	info_label.add_theme_constant_override("shadow_offset_x", 2)
 	info_label.add_theme_constant_override("shadow_offset_y", 2)
 	root.add_child(info_label)
+	money_label = Label.new()
+	money_label.text = "$0"
+	money_label.add_theme_font_size_override("font_size", 18)
+	money_label.add_theme_color_override("font_color", Color(0.55, 1.0, 0.68))
+	root.add_child(money_label)
+	weather_label = Label.new()
+	weather_label.position = Vector2(24, 104)
+	weather_label.add_theme_font_size_override("font_size", 13)
+	weather_label.add_theme_color_override("font_color", Color(0.75, 0.88, 0.98))
+	root.add_child(weather_label)
 	wanted_label = Label.new()
 	wanted_label.text = "РОЗЫСК  ☆☆☆☆☆"
 	wanted_label.add_theme_font_size_override("font_size", 16)
 	wanted_label.add_theme_color_override("font_color", Color(1.0, 0.82, 0.42, 0.98))
 	wanted_label.position = Vector2(24, 76)
+	money_label.position = Vector2(24, 132)
 	root.add_child(wanted_label)
 	if has_node("/root/WantedSystem"):
 		WantedSystem.wanted_level_changed.connect(_on_wanted_level_changed)
