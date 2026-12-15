@@ -48,9 +48,17 @@ func _process(delta: float) -> void:
 	var night := is_instance_valid(weather_controller) and weather_controller.has_method("is_night") and bool(weather_controller.call("is_night"))
 	if not _window_lighting_initialized or night != _windows_are_lit:
 		_set_window_lighting(night)
+	_set_street_lighting(night)
+
+
+func _set_street_lighting(night: bool) -> void:
 	for light_node in get_tree().get_nodes_in_group("street_lights"):
 		if is_instance_valid(light_node) and light_node is OmniLight3D:
 			light_node.visible = night
+	for lamp_node in get_tree().get_nodes_in_group("street_lamp_meshes"):
+		if is_instance_valid(lamp_node) and lamp_node is MeshInstance3D:
+			lamp_node.visible = night
+
 
 func _ready() -> void:
 	_build_environment()
@@ -649,6 +657,8 @@ func _add_promenade_lamp(pos: Vector3) -> void:
 	glow.emission_enabled = true
 	glow.emission = Color(1.0, 0.48, 0.18) * 1.6
 	lamp.material_override = glow
+	lamp.visible = false
+	lamp.add_to_group("street_lamp_meshes")
 	add_child(lamp)
 	_street_light_count += 1
 	if _street_light_count % 2 == 0:
