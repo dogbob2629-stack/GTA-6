@@ -228,13 +228,13 @@ func use_inventory_item(item_index: int) -> String:
 	message_time = 3.5
 	return status_message
 
-func enter_vehicle(vehicle: Node3D) -> void:
+func enter_vehicle(vehicle: Node3D, passenger_mode: bool = false) -> void:
 	current_vehicle = vehicle
 	visual.visible = false
 	for child in get_children():
 		if child is CollisionShape3D:
 			child.disabled = true
-	status_message = "Ты за рулём. Управляй джойстиком."
+	status_message = "Ты едешь пассажиром. Нажми ДЕЙСТВИЕ, чтобы выйти." if passenger_mode else "Ты за рулём. Управляй джойстиком."
 	message_time = 5.0
 
 func exit_vehicle(exit_position: Vector3) -> void:
