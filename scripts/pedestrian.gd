@@ -34,6 +34,9 @@ var _animation_state := "idle"
 var _idle_clock := 0.0
 var _emergency_yield_timer := 0.0
 var _emergency_yield_direction := Vector3.ZERO
+var _crossing_signal_scan_timer := 0.0
+var _crossing_signal_scan_position := Vector3.ZERO
+var _cached_crossing_signals: Array[Node3D] = []
 
 func _ready() -> void:
 	add_to_group("pedestrians")
@@ -45,6 +48,7 @@ func _ready() -> void:
 		_target_index = 1
 
 func _physics_process(delta: float) -> void:
+	_crossing_signal_scan_timer = maxf(0.0, _crossing_signal_scan_timer - delta)
 	_weather_check -= delta
 	if _weather_check <= 0.0:
 		_weather_check = 8.0
@@ -302,11 +306,19 @@ func _is_crossing_signal_blocked(direction: Vector3) -> bool:
 	horizontal_direction.y = 0.0
 	if horizontal_direction.length_squared() < 0.01:
 		return false
-	for signal_node in get_tree().get_nodes_in_group("traffic_signals"):
-		if not is_instance_valid(signal_node) or not signal_node is Node3D:
+	if _crossing_signal_scan_timer <= 0.0 or global_position.distance_to(_crossing_signal_scan_position) > 1.0:
+		_cached_crossing_signals.clear()
+		for signal_node in get_tree().get_nodes_in_group("traffic_signals"):
+			if not is_instance_valid(signal_node) or not signal_node is Node3D:
+				continue
+			if global_position.distance_to(signal_node.global_position) <= 8.5:
+				_cached_crossing_signals.append(signal_node as Node3D)
+		_crossing_signal_scan_position = global_position
+		_crossing_signal_scan_timer = 0.18
+	for signal_node in _cached_crossing_signals:
+		if not is_instance_valid(signal_node) or not signal_node.is_inside_tree():
 			continue
-		var distance := global_position.distance_to(signal_node.global_position)
-		if distance > 8.5:
+		if global_position.distance_to(signal_node.global_position) > 8.5:
 			continue
 		if signal_node.has_method("is_pedestrian_crossing_allowed"):
 			if not bool(signal_node.call("is_pedestrian_crossing_allowed", horizontal_direction.normalized())):
