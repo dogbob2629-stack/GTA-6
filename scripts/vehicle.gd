@@ -177,7 +177,8 @@ func _drive_traffic(delta: float) -> void:
 		rotation.y = rotate_toward(rotation.y, desired_yaw, steering_speed * delta)
 	var red_light := _is_red_light_ahead(direction)
 	var vehicle_ahead := _is_vehicle_ahead(direction)
-	var should_stop := red_light or vehicle_ahead
+	var pedestrian_ahead := _is_pedestrian_ahead(direction)
+	var should_stop := red_light or vehicle_ahead or pedestrian_ahead
 	var grip := _get_weather_grip()
 	var target_speed := 0.0 if should_stop else traffic_speed * (0.90 if grip < 1.0 else 1.0)
 	var previous_speed := speed
@@ -218,6 +219,27 @@ func _is_vehicle_ahead(direction: Vector3) -> bool:
 		if forward_distance > 0.0 and forward_distance > 3.0 and absf(direction.cross(offset.normalized()).y) < 0.42:
 			return true
 	return false
+
+
+func _is_pedestrian_ahead(direction: Vector3) -> bool:
+	if direction.length_squared() < 0.01:
+		return false
+	for pedestrian in get_tree().get_nodes_in_group("pedestrians"):
+		if not is_instance_valid(pedestrian) or not pedestrian is Node3D:
+			continue
+		var offset: Vector3 = pedestrian.global_position - global_position
+		offset.y = 0.0
+		var distance := offset.length()
+		if distance < 0.8 or distance > 8.5:
+			continue
+		var forward_distance := direction.dot(offset)
+		if forward_distance < 1.2:
+			continue
+		var lateral_distance := absf(direction.cross(offset.normalized()).y) * distance
+		if lateral_distance <= 1.75:
+			return true
+	return false
+
 
 func _is_red_light_ahead(direction: Vector3) -> bool:
 	if direction.length_squared() < 0.01:
