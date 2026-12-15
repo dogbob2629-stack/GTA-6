@@ -366,7 +366,7 @@ func _build_side_activities() -> void:
 		"Доставь забытый багаж из городского офиса в аэропорт.",
 		400,
 		Vector3(46, 0, -50),
-		Vector3(88, 0, -88),
+		Vector3(88, 0, -77),
 		Color(0.18, 0.48, 0.72)
 	)
 	_add_side_activity(
@@ -384,7 +384,7 @@ func _build_side_activities() -> void:
 		"Передай накладную бригадиру контейнерного причала.",
 		420,
 		Vector3(55, 0, 72),
-		Vector3(111, 0, 103),
+		Vector3(132, 0, 124),
 		Color(0.78, 0.48, 0.14)
 	)
 
@@ -402,9 +402,9 @@ func _build_missions() -> void:
 	_add_mission("palm_trail", "Тропа среди пальм", "Исследуй тихую западную поляну и найди старую отметку на карте.", Vector3(-88, 0, -78), 520, "shipwreck_story")
 	_add_mission("shipwreck_story", "Следы у берега", "Доберись до юго-западного берега и осмотри место старой морской истории.", Vector3(-88, 0, 88), 700, "south_overlook")
 	_add_mission("south_overlook", "Горизонт Вайс-Коста", "Поднимись к южной смотровой точке и заверши первую главу исследования острова.", Vector3(0, 0, 96), 900, "airport_transfer")
-	_add_mission("airport_transfer", "Последний рейс", "Доберись до терминала Coastline Airport и проверь странную запись в журнале рейсов.", Vector3(88, 0, -88), 1100, "forest_watch")
+	_add_mission("airport_transfer", "Последний рейс", "Доберись до терминала Coastline Airport и проверь странную запись в журнале рейсов.", Vector3(88, 0, -77), 1100, "forest_watch")
 	_add_mission("forest_watch", "Тишина заповедника", "Найди старый пост лесных смотрителей на западной тропе.", Vector3(-111, 0, 34), 1250, "harbor_shift")
-	_add_mission("harbor_shift", "Ночная смена в порту", "Передай грузовые документы на южном контейнерном причале.", Vector3(111, 0, 103), 1500, "")
+	_add_mission("harbor_shift", "Ночная смена в порту", "Передай грузовые документы на южном контейнерном причале.", Vector3(132, 0, 124), 1500, "")
 
 func _add_mission(id: String, title: String, description: String, pos: Vector3, reward: int, next_id: String) -> void:
 	var point := Area3D.new()
@@ -424,7 +424,7 @@ func _build_pedestrians() -> void:
 		[Vector3(-76, 0, -33), Vector3(-38, 0, -33), Vector3(0, 0, -33), Vector3(38, 0, -33), Vector3(76, 0, -33)],
 		[Vector3(-66, 0, -58), Vector3(-66, 0, -20), Vector3(-66, 0, 18), Vector3(-66, 0, 56), Vector3(-66, 0, 82)],
 		[Vector3(12, 0, -78), Vector3(12, 0, -38), Vector3(12, 0, 2), Vector3(12, 0, 42), Vector3(12, 0, 82)],
-		[Vector3(70, 0, -96), Vector3(88, 0, -96), Vector3(106, 0, -96), Vector3(106, 0, -82), Vector3(88, 0, -82)],
+		[Vector3(70, 0, -78), Vector3(88, 0, -78), Vector3(106, 0, -78), Vector3(106, 0, -70), Vector3(88, 0, -70)],
 		[Vector3(-128, 0, -36), Vector3(-111, 0, -12), Vector3(-96, 0, 12), Vector3(-111, 0, 34)],
 		[Vector3(88, 0, 91), Vector3(106, 0, 91), Vector3(125, 0, 91), Vector3(125, 0, 111), Vector3(105, 0, 111)]
 	]
@@ -460,7 +460,7 @@ func _build_landmarks() -> void:
 	_add_box("Lighthouse lamp", Vector3(88, 20.5, -82), Vector3(6, 1.5, 6), Color(1.0, 0.78, 0.38), false)
 	_add_discovery("Огни аэропорта", "Среди взлётных огней есть место, о котором не пишут в туристических буклетах.", Vector3(70, 0, -104))
 	_add_discovery("Тихий заповедник", "Старая тропа хранит метку лесных смотрителей.", Vector3(-111, 0, 34))
-	_add_discovery("Портовый сигнал", "На грузовом причале спрятан знак старой команды докеров.", Vector3(129, 0, 119))
+	_add_discovery("Портовый сигнал", "На грузовом причале спрятан знак старой команды докеров.", Vector3(132, 0, 124))
 
 func _add_discovery(title: String, description: String, pos: Vector3) -> void:
 	var item := Area3D.new()
