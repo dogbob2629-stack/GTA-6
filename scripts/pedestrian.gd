@@ -449,8 +449,7 @@ func interact(actor: Node3D) -> String:
 		var state: Dictionary = GameSave.load_game_state()
 		if not state.is_empty():
 			relationship = _update_resident_relationship(state, int(Time.get_unix_time_from_system()))
-			if bool(relationship.get("is_new", false)):
-				unlocked_achievements = AchievementManager.evaluate(state)
+			unlocked_achievements = AchievementManager.evaluate(state)
 			if GameSave.save_game_state(state):
 				if bool(relationship.get("is_new", false)):
 					contact_note = " Новый контакт: +1 репутация."
