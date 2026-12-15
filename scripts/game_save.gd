@@ -22,7 +22,7 @@ func load_settings() -> void:
 	else:
 		settings = {}
 	settings.merge({
-		"graphics_mode": "standard",
+		"graphics_mode": "realistic",
 		"language": "ru",
 		"music_volume": 0.8,
 		"ambience_volume": 0.65,
