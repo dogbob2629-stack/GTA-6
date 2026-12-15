@@ -26,6 +26,7 @@ var _weather_controller: Node
 var _avoidance_refresh := 0.0
 var _cached_avoidance := Vector3.ZERO
 var _head_node: MeshInstance3D
+var _mouth_node: MeshInstance3D
 var _eye_nodes: Array[MeshInstance3D] = []
 var _blink_timer := 0.0
 var _blink_remaining := 0.0
@@ -47,6 +48,7 @@ func _physics_process(delta: float) -> void:
 		_weather_check = 8.0
 		_update_daily_schedule()
 	_update_face_animation(delta)
+	_update_mouth_animation(delta)
 	_reaction_scan -= delta
 	if _reaction_scan <= 0.0:
 		_reaction_scan = 0.48
@@ -160,6 +162,7 @@ func _add_face_details(skin_material: StandardMaterial3D) -> void:
 	_visual.add_child(nose)
 	var mouth := MeshInstance3D.new()
 	mouth.name = "PedestrianMouth"
+	_mouth_node = mouth
 	var mouth_mesh := BoxMesh.new()
 	mouth_mesh.size = Vector3(0.075, 0.014, 0.012)
 	mouth.mesh = mouth_mesh
@@ -204,6 +207,14 @@ func _update_face_animation(delta: float) -> void:
 		for eye in _eye_nodes:
 			if is_instance_valid(eye):
 				eye.scale.y = 0.12
+
+func _update_mouth_animation(delta: float) -> void:
+	if not is_instance_valid(_mouth_node):
+		return
+	var target_opening := 1.0
+	if _animation_state == "talk":
+		target_opening = 1.0 + absf(sin(_idle_clock * 8.5)) * 1.8
+	_mouth_node.scale.y = lerpf(_mouth_node.scale.y, target_opening, minf(1.0, delta * 14.0))
 
 func _update_daily_schedule() -> void:
 	if _weather_controller == null and get_parent():
@@ -270,6 +281,7 @@ func _check_player_proximity() -> void:
 
 func interact(actor: Node3D) -> String:
 	_pause = maxf(_pause, 4.0)
+	_player_close = actor != null
 	if actor:
 		var look := actor.global_position - global_position
 		look.y = 0.0
