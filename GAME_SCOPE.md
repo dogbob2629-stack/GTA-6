@@ -106,6 +106,8 @@ The following systems now exist in the playable project blockout and pass the re
 - Wanted heat/decay, a mobile wanted indicator, dynamic police pursuit cars, looping siren, and a non-violent stop/capture outcome.
 - Procedural day/night lighting, clear/cloudy/rain weather states, mobile-budget rain particles, and rain/ocean/city/wind ambience.
 - Three interactive storefronts with touch purchase panels, cash deductions, and inventory persistence.
+- A functional vehicle garage at the east-side service district: four original car models, persistent ownership, saved purchase costs, vehicle spawning on load, and paid repairs based on remaining durability.
+- Garage interaction and showroom/repair controls are integrated into the mobile HUD; owned vehicles are restored from the active save slot.
 - Eight one-time side contracts across the island, with persistent completion, rewards, delivery checkpoints, and a live HUD objective showing destination distance and payout.
 - Six linked opening story missions, extending the introductory chain from downtown and the marina to the lighthouse, palm trail, southwest shore, and south overlook.
 - Mobile HUD displays cash, wanted level, weather and in-game time; separate audio volume sliders.
