@@ -121,21 +121,80 @@ func _default_state() -> Dictionary:
 		"world_stats": {"play_seconds": 0.0, "walking_distance_m": 0.0, "driving_distance_m": 0.0, "total_distance_m": 0.0, "money_earned": 0, "money_spent": 0, "transactions_count": 0}
 	}
 
+func _sanitize_dictionary_array(value: Variant) -> Array:
+	var result: Array = []
+	if not value is Array:
+		return result
+	for entry in value:
+		if entry is Dictionary:
+			result.append(entry.duplicate(true))
+	return result
+
+
+func _sanitize_string_array(value: Variant) -> Array:
+	var result: Array = []
+	if not value is Array:
+		return result
+	for entry in value:
+		var item := str(entry).strip_edges()
+		if not item.is_empty() and not result.has(item):
+			result.append(item)
+	return result
+
+
+func _finite_number(value: Variant, fallback: float = 0.0) -> float:
+	if typeof(value) != TYPE_INT and typeof(value) != TYPE_FLOAT:
+		return fallback
+	var number := float(value)
+	return number if is_finite(number) else fallback
+
+
 func _normalize_state(raw_state: Dictionary) -> Dictionary:
 	var state := raw_state.duplicate(true)
 	state.merge(_default_state(), false)
-	for key in ["mission_states", "mission_objective_steps", "discoveries", "achievements", "city_event_cooldowns", "city_event_stats", "world_flags", "wanted_state", "watercraft_state", "world_stats"]:
+	for key in ["mission_states", "mission_objective_steps", "discoveries", "achievements", "city_event_cooldowns", "city_event_stats", "world_flags", "wanted_state", "watercraft_state", "world_stats", "active_activity", "active_city_event"]:
 		if not state.get(key) is Dictionary:
 			state[key] = _default_state()[key]
-	for key in ["owned_vehicles", "owned_vehicle_states", "completed_activities", "inventory", "mission_history", "achievement_history", "discovery_history", "known_residents", "resident_contacts"]:
-		if not state.get(key) is Array:
-			state[key] = []
-	state["money"] = maxi(0, int(state.get("money", 0)))
-	state["reputation"] = clampi(int(state.get("reputation", 0)), 0, 100)
-	state["player_health"] = clampf(float(state.get("player_health", 100.0)), 0.0, 100.0)
-	state["player_stamina"] = clampf(float(state.get("player_stamina", 100.0)), 0.0, 100.0)
-	if not state.get("player_position") is Vector3:
+	for key in ["owned_vehicles", "completed_activities", "known_residents", "resident_contacts"]:
+		state[key] = _sanitize_string_array(state.get(key, []))
+	for key in ["owned_vehicle_states", "inventory", "mission_history", "achievement_history", "discovery_history"]:
+		state[key] = _sanitize_dictionary_array(state.get(key, []))
+
+	state["money"] = maxi(0, int(_finite_number(state.get("money", 0), 0.0)))
+	state["reputation"] = clampi(int(_finite_number(state.get("reputation", 0), 0.0)), 0, 100)
+	state["player_health"] = clampf(_finite_number(state.get("player_health", 100.0), 100.0), 0.0, 100.0)
+	state["player_stamina"] = clampf(_finite_number(state.get("player_stamina", 100.0), 100.0), 0.0, 100.0)
+	var position: Variant = state.get("player_position", Vector3(0, 1.2, 30))
+	if not position is Vector3 or not is_finite(position.x) or not is_finite(position.y) or not is_finite(position.z):
 		state["player_position"] = Vector3(0, 1.2, 30)
+
+	var mission_states: Dictionary = state["mission_states"]
+	for mission_id in mission_states.keys():
+		var status := str(mission_states[mission_id])
+		if not status in ["locked", "active", "completed"]:
+			mission_states[mission_id] = "locked"
+	state["mission_states"] = mission_states
+
+	var objective_steps: Dictionary = state["mission_objective_steps"]
+	for mission_id in objective_steps.keys():
+		objective_steps[mission_id] = maxi(0, int(_finite_number(objective_steps[mission_id], 0.0)))
+	state["mission_objective_steps"] = objective_steps
+
+	var stats: Dictionary = state["world_stats"]
+	for key in ["play_seconds", "walking_distance_m", "driving_distance_m", "total_distance_m"]:
+		stats[key] = maxf(0.0, _finite_number(stats.get(key, 0.0)))
+	for key in ["money_earned", "money_spent", "transactions_count"]:
+		stats[key] = maxi(0, int(_finite_number(stats.get(key, 0), 0.0)))
+	state["world_stats"] = stats
+
+	var event_stats: Dictionary = state["city_event_stats"]
+	event_stats["completed"] = maxi(0, int(_finite_number(event_stats.get("completed", 0), 0.0)))
+	event_stats["earned"] = maxi(0, int(_finite_number(event_stats.get("earned", 0), 0.0)))
+	state["city_event_stats"] = event_stats
+
+	for key in ["mission_history", "achievement_history", "discovery_history"]:
+		while state[key].size() > 100:
+			state[key].pop_front()
 	return state
 
 func _write_slot_atomic(slot_id: String, state: Dictionary, created: bool = false) -> bool:
