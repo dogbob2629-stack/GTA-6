@@ -340,6 +340,26 @@ func _verify_world() -> void:
 		return
 	crossing_signal.set("_clock", signal_clock)
 	crossing_signal.call("_update_phase")
+	var countdown_label_z := crossing_signal.find_child("PedestrianSignalCountdown_Z", true, false) as Label3D
+	var cycle_length := float(crossing_signal.get("cycle_duration"))
+	crossing_signal.set("_clock", 1.0)
+	crossing_signal.call("_update_phase")
+	if not countdown_label.text.begins_with("WAIT ") or countdown_label.modulate.r <= countdown_label.modulate.g:
+		_fail("Pedestrian WAIT countdown did not use a red visual state.")
+		return
+	if not countdown_label_z.text.begins_with("WALK ") or countdown_label_z.modulate.g <= countdown_label_z.modulate.r:
+		_fail("Pedestrian WALK countdown did not use a green visual state.")
+		return
+	crossing_signal.set("_clock", cycle_length * 0.5 + 1.0)
+	crossing_signal.call("_update_phase")
+	if not countdown_label.text.begins_with("WALK ") or countdown_label.modulate.g <= countdown_label.modulate.r:
+		_fail("Pedestrian countdown did not switch to green when its crossing became safe.")
+		return
+	if not countdown_label_z.text.begins_with("WAIT ") or countdown_label_z.modulate.r <= countdown_label_z.modulate.g:
+		_fail("Pedestrian countdown did not switch to red when its crossing became unsafe.")
+		return
+	crossing_signal.set("_clock", signal_clock)
+	crossing_signal.call("_update_phase")
 	var saved_green_axis := str(crossing_signal.get("_green_axis"))
 	var saved_pedestrian_position := (cached_crowd_agent as Node3D).global_position
 	(cached_crowd_agent as Node3D).global_position = crossing_signal.global_position + Vector3(0, 0, 2)
