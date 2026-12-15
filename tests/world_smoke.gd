@@ -130,6 +130,11 @@ func _verify_world() -> void:
 		_fail("Traffic did not detect an approaching police response vehicle.")
 		test_police.queue_free()
 		return
+	var emergency_distance := float(traffic_car.call("_get_emergency_vehicle_behind_distance", test_direction))
+	if not is_equal_approx(emergency_distance, 8.0):
+		_fail("Traffic did not measure the nearest emergency vehicle distance correctly.")
+		test_police.queue_free()
+		return
 	test_police.call("_set_response_state", "SEARCH")
 	if bool(test_police.call("are_emergency_lights_active")):
 		_fail("Police emergency lightbar stayed active after leaving pursuit.")
@@ -143,6 +148,10 @@ func _verify_world() -> void:
 	test_police.call("_set_response_state", "SEARCH")
 	if bool(traffic_car.call("_is_emergency_vehicle_behind", test_direction)):
 		_fail("Traffic yielded to a police unit that was no longer pursuing.")
+		test_police.queue_free()
+		return
+	if float(traffic_car.call("_get_emergency_vehicle_behind_distance", test_direction)) >= 0.0:
+		_fail("Traffic retained an emergency distance after the patrol left pursuit.")
 		test_police.queue_free()
 		return
 	var yield_test_pedestrian := get_tree().get_nodes_in_group("pedestrians")[0]
