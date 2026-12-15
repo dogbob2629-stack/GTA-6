@@ -2,6 +2,15 @@ extends Node
 
 var world: Node3D
 
+
+func _contains_label_text(node: Node, fragment: String) -> bool:
+	if node is Label and str((node as Label).text).contains(fragment):
+		return true
+	for child in node.get_children():
+		if _contains_label_text(child, fragment):
+			return true
+	return false
+
 func _ready() -> void:
 	var packed := load("res://scenes/main.tscn") as PackedScene
 	if packed == null:
@@ -779,6 +788,12 @@ func _verify_world() -> void:
 	if int(contact_state.get("reputation", 0)) != 1 or contact_state.get("known_residents", []).size() != 1 or int(contact_state.get("money", 0)) != contact_money or contact_state.get("achievement_history", []).size() != contact_achievement_count:
 		_fail("Repeated resident conversation incorrectly increased reputation or paid an achievement twice.")
 		return
+	world.hud.call("open_mission_journal")
+	var journal_panel: Control = world.hud.get("shop_panel")
+	if journal_panel == null or not _contains_label_text(journal_panel, "ДОВЕРИЕ: ЗНАКОМЫЙ  1/5") or not _contains_label_text(journal_panel, "РАЗГОВОРОВ: 2"):
+		_fail("Mission journal did not display resident trust tier and saved conversation count.")
+		return
+	world.hud.call("_close_shop")
 	var rapport_test_state := contact_state.duplicate(true)
 	var resident_record: Dictionary = rapport_test_state.get("resident_contacts", [])[0].duplicate(true)
 	var rapport_test_now := int(resident_record.get("last_rapport_unix", 0)) + 120
