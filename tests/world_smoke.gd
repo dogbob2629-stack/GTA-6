@@ -64,6 +64,18 @@ func _verify_world() -> void:
 	if not is_equal_approx(float(test_car.call("_get_weather_grip")), 1.0):
 		_fail("Dry weather did not restore normal vehicle grip.")
 		return
+	var brake_lamps: Array = test_car.get("_brake_lamp_nodes")
+	if brake_lamps.size() != 2:
+		_fail("Vehicle brake lamps were not created.")
+		return
+	test_car.call("_update_brake_lights", true)
+	if not bool(test_car.call("are_brake_lights_on")):
+		_fail("Brake lamps did not brighten during braking.")
+		return
+	test_car.call("_update_brake_lights", false)
+	if bool(test_car.call("are_brake_lights_on")):
+		_fail("Brake lamps did not return to normal brightness.")
+		return
 	test_car.set("entered", false)
 	test_car.call("_process", 0.5)
 	for headlight in headlight_nodes:
@@ -316,6 +328,31 @@ func _verify_world() -> void:
 		_fail("Cafe coffee service did not restore stamina and charge correctly.")
 		return
 	WantedSystem.report_incident(45.0, "CI test")
+	var active_police := get_tree().get_nodes_in_group("police_units")
+	if active_police.size() < 2:
+		_fail("Wanted level three did not dispatch multiple police units.")
+		return
+	var police_unit: Node = active_police[0]
+	if not police_unit.has_method("get_response_state") or str(police_unit.call("get_response_state")) != "PURSUIT":
+		_fail("Police unit did not enter pursuit mode.")
+		return
+	police_unit.call("_set_response_state", "SEARCH")
+	if str(police_unit.call("get_response_state")) != "SEARCH":
+		_fail("Police unit did not enter search mode after losing visual contact.")
+		return
+	police_unit.call("_set_response_state", "PURSUIT")
+	player.current_vehicle = boat
+	boat.speed = 7.0
+	police_unit.call("_try_safe_stop", 3.0, 1.0)
+	if float(police_unit.get("_capture_timer")) != 0.0:
+		_fail("Police attempted to stop a moving vehicle unsafely.")
+		return
+	boat.speed = 0.0
+	police_unit.call("_try_safe_stop", 3.0, 1.0)
+	if not is_equal_approx(float(police_unit.get("_capture_timer")), 1.0):
+		_fail("Police did not recognize a safely stopped vehicle.")
+		return
+	player.current_vehicle = null
 	service_state = GameSave.load_game_state(migration_slot)
 	service_state["wanted_state"] = WantedSystem.get_save_data()
 	GameSave.save_game_state(service_state, migration_slot)
