@@ -455,6 +455,14 @@ func _build_enterable_interiors() -> void:
 	diner.position = Vector3(89, 0, -1.2)
 	add_child(diner)
 
+	var cafe := Node3D.new()
+	cafe.name = "PalmGroveCafeDoor"
+	cafe.set_script(BUILDING_INTERIOR_SCRIPT)
+	cafe.set("building_title", "Palm Grove Cafe")
+	cafe.set("interior_origin", Vector3(60, 250, 0))
+	cafe.position = Vector3(-111, 0, 43)
+	add_child(cafe)
+
 func _build_garage() -> void:
 	var garage := Node3D.new()
 	garage.name = "ViceAutoGarage"
