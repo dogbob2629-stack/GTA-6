@@ -292,6 +292,27 @@ func _verify_world() -> void:
 	if boat == null or not boat.has_method("interact"):
 		_fail("Drivable east-coast speedboat is missing.")
 		return
+	var boat_wakes: Array = boat.get("_wake_emitters")
+	if boat_wakes.size() != 2 or boat.get_node_or_null("BoatBowSpray") == null or boat.get_node_or_null("DeckRail_1") == null:
+		_fail("Speedboat wake, bow spray or deck rail details were not created.")
+		return
+	var boat_status: Dictionary = boat.call("get_status_data")
+	if int(boat_status.get("fuel_percent", -1)) != 100 or int(boat_status.get("condition_percent", -1)) != 100:
+		_fail("Speedboat dashboard status did not report fuel and hull condition.")
+		return
+	boat.set_durability(10.0)
+	var visible_hull_marks := 0
+	for mark in boat.get("_damage_marks"):
+		if is_instance_valid(mark) and mark.visible:
+			visible_hull_marks += 1
+	if visible_hull_marks < 3:
+		_fail("Severe speedboat hull damage did not appear visually.")
+		return
+	boat.repair()
+	for mark in boat.get("_damage_marks"):
+		if is_instance_valid(mark) and mark.visible:
+			_fail("Speedboat repair did not clear visual hull damage.")
+			return
 	if not bool(boat.call("honk")) or bool(boat.call("honk")):
 		_fail("Speedboat horn did not play or its cooldown did not prevent rapid repeats.")
 		return
