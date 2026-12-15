@@ -7,7 +7,7 @@ const DEFINITIONS := [
 	{"id":"story_twenty","title":"Легенда побережья","description":"Заверши двадцать сюжетных заданий.","kind":"missions","target":20,"reward":600},
 	{"id":"first_secret","title":"Любопытный","description":"Найди первый секрет острова.","kind":"secrets","target":1,"reward":100},
 	{"id":"secret_five","title":"Следопыт","description":"Найди пять секретов острова.","kind":"secrets","target":5,"reward":300},
-	{"id":"secret_all","title":"Знает каждый уголок","description":"Найди все десять секретов острова.","kind":"secrets","target":10,"reward":750},
+	{"id":"secret_all","title":"Знает каждый уголок","description":"Найди все тринадцать секретов острова.","kind":"secrets","target":13,"reward":900},
 	{"id":"first_job","title":"Честный заработок","description":"Выполни первую городскую работу.","kind":"jobs","target":1,"reward":100},
 	{"id":"five_jobs","title":"Надёжный работник","description":"Выполни пять городских работ.","kind":"jobs","target":5,"reward":350},
 	{"id":"first_event","title":"В нужное время","description":"Помоги городу в первом событии.","kind":"events","target":1,"reward":120},
