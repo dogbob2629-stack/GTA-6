@@ -17,6 +17,10 @@ var weather_label: Label
 var objective_label: Label
 var vehicle_status_label: Label
 var navigation_label: Label
+var map_view: Control
+var map_toggle_button: Button
+var map_expanded := false
+const MAP_SCRIPT = preload("res://scripts/minimap.gd")
 
 func _ready() -> void:
 	_build_ui()
@@ -57,22 +61,28 @@ func _process(_delta: float) -> void:
 			vehicle_status_label.text = "СКОРОСТЬ %d км/ч   •   ТОПЛИВО %d%%   •   СОСТОЯНИЕ %d%%" % [current_speed, current_fuel, current_condition]
 	if navigation_label and target_player:
 		_update_navigation_display()
+	if map_view and target_player:
+		map_view.set("player_ref", target_player)
+		map_view.call("set_waypoint", _get_navigation_target())
+
+func _get_navigation_target() -> Variant:
+	if not has_node("/root/GameSave"):
+		return null
+	var state: Dictionary = GameSave.active_state
+	var activity: Dictionary = state.get("active_activity", {})
+	var activity_destination: Variant = activity.get("destination", null)
+	if not activity.is_empty() and activity_destination is Vector3:
+		return activity_destination
+	var active_mission := str(state.get("active_mission", ""))
+	if active_mission.is_empty():
+		return null
+	for point in get_tree().get_nodes_in_group("mission_points"):
+		if is_instance_valid(point) and str(point.get("mission_id")) == active_mission:
+			return point.global_position
+	return null
 
 func _update_navigation_display() -> void:
-	var target_position: Variant = null
-		if has_node("/root/GameSave"):
-		var state: Dictionary = GameSave.active_state
-		var activity: Dictionary = state.get("active_activity", {})
-		var activity_destination: Variant = activity.get("destination", null)
-		if not activity.is_empty() and activity_destination is Vector3:
-			target_position = activity_destination
-		else:
-			var active_mission := str(state.get("active_mission", ""))
-			if not active_mission.is_empty():
-				for point in get_tree().get_nodes_in_group("mission_points"):
-					if is_instance_valid(point) and str(point.get("mission_id")) == active_mission:
-						target_position = point.global_position
-						break
+	var target_position: Variant = _get_navigation_target()
 	if not target_position is Vector3:
 		navigation_label.text = "КОМПАС   •   СВОБОДНОЕ ИССЛЕДОВАНИЕ"
 		return
@@ -198,6 +208,27 @@ func _build_ui() -> void:
 	action_button.modulate = Color(1, 1, 1, 0.92)
 	root.add_child(action_button)
 	action_button.pressed.connect(_on_action_pressed)
+	map_toggle_button = Button.new()
+	map_toggle_button.text = "КАРТА"
+	map_toggle_button.custom_minimum_size = Vector2(96, 38)
+	map_toggle_button.z_index = 32
+	map_toggle_button.pressed.connect(_toggle_map)
+	root.add_child(map_toggle_button)
+	map_view = Control.new()
+	map_view.name = "IslandMap"
+	map_view.set_script(MAP_SCRIPT)
+	map_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	map_view.z_index = 30
+	map_view.set_expanded(false)
+	root.add_child(map_view)
+
+func _toggle_map() -> void:
+	map_expanded = not map_expanded
+	if map_view:
+		map_view.set_expanded(map_expanded)
+	if map_toggle_button:
+		map_toggle_button.text = "СВЕРНУТЬ" if map_expanded else "КАРТА"
+	_layout_ui()
 
 func _layout_ui() -> void:
 	if not is_node_ready():
@@ -207,6 +238,10 @@ func _layout_ui() -> void:
 	var size := get_viewport().get_visible_rect().size
 	if navigation_label:
 		navigation_label.position.x = (size.x - navigation_label.size.x) * 0.5
+	if map_toggle_button:
+		map_toggle_button.position = Vector2(size.x - 112, 16)
+	if map_view:
+		map_view.position = (size - map_view.size) * 0.5 if map_expanded else Vector2(size.x - map_view.size.x - 16, 60)
 	camera_pad.position = Vector2(size.x * 0.48, 0)
 	camera_pad.size = Vector2(size.x * 0.52, size.y)
 	joystick.position = Vector2(28, size.y - 178)
