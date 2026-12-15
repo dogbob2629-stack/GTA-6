@@ -1010,6 +1010,7 @@ func _build_pedestrians() -> void:
 			pedestrian.set("district_name", "Palm Grove" if route_index >= 8 else ("East Coast Promenade" if route_index >= 6 else "Вайс-Коста"))
 			pedestrian.set("resident_name", ["Алекс", "Мария", "Даниэль", "София", "Марк", "Лина"][posmod(route_index * 3 + person_index, 6)])
 			pedestrian.set("occupation", ["местный житель", "курьер", "студент", "продавец", "турист", "сотрудник кафе"][posmod(route_index + person_index, 6)])
+			pedestrian.set("resident_id", "vc_resident_%02d_%02d" % [route_index, person_index])
 			pedestrian.position = points[person_index]
 			add_child(pedestrian)
 
