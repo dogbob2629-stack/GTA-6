@@ -71,7 +71,11 @@ func spawn_owned_vehicles() -> void:
 				spawned.global_position = saved_position
 			if saved_rotation is Vector3:
 				spawned.global_rotation = saved_rotation
-			spawned.set("durability", clampf(float(saved.get("durability", 100.0)), 0.0, 100.0))
+			if spawned.has_method("set_durability"):
+				spawned.set_durability(float(saved.get("durability", 100.0)))
+			else:
+				spawned.set("durability", clampf(float(saved.get("durability", 100.0)), 0.0, 100.0))
+			spawned.set("fuel", clampf(float(saved.get("fuel", 100.0)), 0.0, 100.0))
 			break
 
 func repair_nearby(actor: Node3D) -> String:
@@ -98,12 +102,69 @@ func repair_nearby(actor: Node3D) -> String:
 	var cost := int(ceil((100.0 - condition) * 4.0))
 	if int(state.get("money", 0)) < cost:
 		return "Ремонт стоит $%d. Не хватает денег." % cost
-	state["money"] = int(state.get("money", 0)) - cost
-	if not GameSave.save_game_state(state):
-		return "Не удалось сохранить оплату ремонта."
+	var previous_condition := condition
 	if target.has_method("repair"):
 		target.repair()
+	state["money"] = int(state.get("money", 0)) - cost
+	_store_vehicle_state(state, target)
+	if not GameSave.save_game_state(state):
+		if target.has_method("set_durability"):
+			target.set_durability(previous_condition)
+		return "Не удалось сохранить ремонт."
 	return "Автомобиль отремонтирован за $%d." % cost
+
+func refuel_nearby(actor: Node3D) -> String:
+	var target: Node3D
+	if actor.get("current_vehicle") is Node3D:
+		target = actor.get("current_vehicle")
+	else:
+		var nearest := 12.0
+		for vehicle in get_tree().get_nodes_in_group("vehicles"):
+			if not is_instance_valid(vehicle) or str(vehicle.get("owner_vehicle_id")) == "":
+				continue
+			var distance := actor.global_position.distance_to(vehicle.global_position)
+			if distance < nearest:
+				nearest = distance
+				target = vehicle
+	if target == null:
+		return "Подгони свой автомобиль к сервисной зоне."
+	var fuel_level := clampf(float(target.get("fuel")), 0.0, 100.0)
+	var missing := 100.0 - fuel_level
+	if missing < 0.5:
+		return "Бак уже полный."
+	var cost := int(ceil(missing * 1.2))
+	var state: Dictionary = GameSave.load_game_state()
+	if state.is_empty():
+		return "Не удалось загрузить сохранение."
+	if int(state.get("money", 0)) < cost:
+		return "Заправка стоит $%d. Не хватает денег." % cost
+	target.set("fuel", 100.0)
+	state["money"] = int(state.get("money", 0)) - cost
+	_store_vehicle_state(state, target)
+	if not GameSave.save_game_state(state):
+		target.set("fuel", fuel_level)
+		return "Не удалось сохранить заправку."
+	return "Полный бак за $%d." % cost
+
+func _store_vehicle_state(state: Dictionary, vehicle: Node3D) -> void:
+	var saved_states: Array = state.get("owned_vehicle_states", [])
+	var vehicle_id := str(vehicle.get("owner_vehicle_id"))
+	var record := {
+		"id": vehicle_id,
+		"position": vehicle.global_position,
+		"rotation": vehicle.global_rotation,
+		"durability": float(vehicle.get("durability")),
+		"fuel": float(vehicle.get("fuel"))
+	}
+	var replaced := false
+	for index in range(saved_states.size()):
+		if str(saved_states[index].get("id", "")) == vehicle_id:
+			saved_states[index] = record
+			replaced = true
+			break
+	if not replaced:
+		saved_states.append(record)
+	state["owned_vehicle_states"] = saved_states
 
 func _find_catalog_item(id: String) -> Dictionary:
 	for item in catalog:
