@@ -166,12 +166,12 @@ func _verify_world() -> void:
 	var secret_reward := int(lighthouse_secret.get("reward"))
 	lighthouse_secret.call("_on_body_entered", player)
 	var secret_state: Dictionary = GameSave.load_game_state(migration_slot)
-	if int(secret_state.get("money", 0)) != secret_reward or not bool(secret_state.get("discoveries", {}).get("Секрет маяка", false)) or secret_state.get("discovery_history", []).size() != 1:
+	if int(secret_state.get("money", 0)) != secret_reward + 100 or not bool(secret_state.get("discoveries", {}).get("Секрет маяка", false)) or secret_state.get("discovery_history", []).size() != 1 or not bool(secret_state.get("achievements", {}).get("first_secret", false)):
 		_fail("Finding a secret did not grant and save its reward and journal entry.")
 		return
 	lighthouse_secret.call("_on_body_entered", player)
 	secret_state = GameSave.load_game_state(migration_slot)
-	if int(secret_state.get("money", 0)) != secret_reward or secret_state.get("discovery_history", []).size() != 1:
+	if int(secret_state.get("money", 0)) != secret_reward + 100 or secret_state.get("discovery_history", []).size() != 1 or secret_state.get("achievement_history", []).size() != 1:
 		_fail("A discovered secret granted its reward more than once.")
 		return
 	world.call("_restore_saved_state")
@@ -199,11 +199,14 @@ func _verify_world() -> void:
 	if str(progressed_state.get("active_mission", "")) != "palm_grove_witness" or str(progressed_state.get("mission_states", {}).get("promenade_night", "")) != "completed":
 		_fail("Explicit story interaction did not complete the current objective and unlock the next one.")
 		return
-	if int(progressed_state.get("money", 0)) != money_before_story + 1650 or progressed_state.get("mission_history", []).size() != 1:
+	if int(progressed_state.get("money", 0)) != money_before_story + 1650 + 100 or progressed_state.get("mission_history", []).size() != 1 or not bool(progressed_state.get("achievements", {}).get("first_story", false)):
 		_fail("Story reward or mission journal was not saved correctly.")
 		return
 	if world.hud == null or not world.hud.has_method("open_mission_journal"):
 		_fail("Mobile story journal is not available from the HUD.")
+		return
+	if AchievementManager.get_definitions().size() < 10:
+		_fail("Achievement catalogue is incomplete.")
 		return
 	var legacy_chapter_two := GameSave.load_game_state(migration_slot)
 	legacy_chapter_two["mission_states"] = {
@@ -221,7 +224,7 @@ func _verify_world() -> void:
 		return
 	story_point.call("interact", player)
 	var duplicate_state: Dictionary = GameSave.load_game_state(migration_slot)
-	if int(duplicate_state.get("money", 0)) != money_before_story + 1650 or duplicate_state.get("mission_history", []).size() != 1:
+	if int(duplicate_state.get("money", 0)) != money_before_story + 1650 + 100 or duplicate_state.get("mission_history", []).size() != 1 or duplicate_state.get("achievement_history", []).size() != 2:
 		_fail("Completed story objective paid its reward more than once.")
 		return
 	var services: Dictionary = {}
