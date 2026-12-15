@@ -59,6 +59,39 @@ func _run_save_smoke_test() -> void:
 	if verify.load(GameSave._slot_path(test_slot)) != OK or int(verify.get_value("meta", "version", 0)) != GameSave.SAVE_VERSION:
 		_fail("Recovered save was not rewritten in the current format.")
 		return
+	var malformed_state: Dictionary = GameSave.load_game_state(test_slot)
+	malformed_state["money"] = -500
+	malformed_state["reputation"] = 900
+	malformed_state["player_health"] = 250.0
+	malformed_state["player_stamina"] = -20.0
+	malformed_state["player_position"] = "not-a-vector"
+	malformed_state["mission_states"] = {"intro_city": "impossible_status"}
+	malformed_state["mission_objective_steps"] = {"intro_city": -8}
+	malformed_state["inventory"] = ["broken-entry", {"id": "water"}]
+	malformed_state["owned_vehicles"] = ["coastal_coupe", "", "coastal_coupe"]
+	malformed_state["world_stats"] = {"play_seconds": -10.0, "walking_distance_m": -4.0, "money_earned": -90}
+	malformed_state["mission_history"] = []
+	for history_index in range(105):
+		malformed_state["mission_history"].append({"id": "test_%d" % history_index})
+	if not GameSave.save_game_state(malformed_state, test_slot):
+		_fail("Malformed-but-readable save data could not be normalized and written.")
+		return
+	var normalized_state: Dictionary = GameSave.load_game_state(test_slot)
+	if int(normalized_state.get("money", -1)) != 0 or int(normalized_state.get("reputation", -1)) != 100:
+		_fail("Save normalization did not clamp the wallet and reputation.")
+		return
+	if float(normalized_state.get("player_health", -1.0)) != 100.0 or float(normalized_state.get("player_stamina", -1.0)) != 0.0 or not normalized_state.get("player_position") is Vector3:
+		_fail("Save normalization did not repair invalid player stats and position.")
+		return
+	if str(normalized_state.get("mission_states", {}).get("intro_city", "")) != "locked" or int(normalized_state.get("mission_objective_steps", {}).get("intro_city", -1)) != 0:
+		_fail("Save normalization did not repair invalid mission status and objective progress.")
+		return
+	if normalized_state.get("inventory", []).size() != 1 or normalized_state.get("owned_vehicles", []).size() != 1 or normalized_state.get("mission_history", []).size() != 100:
+		_fail("Save normalization did not filter malformed entries, deduplicate IDs and bound history.")
+		return
+	if float(normalized_state.get("world_stats", {}).get("play_seconds", -1.0)) != 0.0 or int(normalized_state.get("world_stats", {}).get("money_earned", -1)) != 0:
+		_fail("Save normalization allowed negative lifetime statistics.")
+		return
 	for corrupt_path in [GameSave._slot_path(test_slot), GameSave._slot_path(test_slot) + ".bak"]:
 		var corrupt_file := FileAccess.open(corrupt_path, FileAccess.WRITE)
 		if corrupt_file == null:
