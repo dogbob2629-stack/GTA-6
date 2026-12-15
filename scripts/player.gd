@@ -25,11 +25,13 @@ var mobile_sprinting := false
 var _bus_passenger_mode := false
 var _fall_speed := 0.0
 var _footstep_timer := 0.0
+var last_safe_position := Vector3(0, 1.2, 30)
 
 func _ready() -> void:
 	add_to_group("player")
 	_make_character()
 	_make_camera()
+	last_safe_position = global_position
 
 func _physics_process(delta: float) -> void:
 	if message_time > 0.0:
@@ -73,6 +75,16 @@ func _physics_process(delta: float) -> void:
 	else:
 		_footstep_timer = 0.0
 	move_and_slide()
+	if is_on_floor() and global_position.y > -1.0 and global_position.y < 240.0 and absf(global_position.x) <= 145.0 and absf(global_position.z) <= 145.0:
+		last_safe_position = global_position
+	if global_position.y < -12.0:
+		global_position = last_safe_position
+		velocity = Vector3.ZERO
+		_fall_speed = 0.0
+		take_damage(10.0, "Возвращение с глубины")
+		if health > 0.0:
+			status_message = "Ты вернулся на ближайший безопасный участок берега."
+			message_time = 4.0
 
 func _make_character() -> void:
 	visual = Node3D.new()
