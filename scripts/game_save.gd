@@ -81,7 +81,7 @@ func create_new_game(slot_id: String = "") -> bool:
 		return false
 	if not slot_id in ["slot_1", "slot_2", "slot_3"]:
 		return false
-	DirAccess.make_dir_recursive(SAVE_DIR)
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SAVE_DIR))
 	var file := ConfigFile.new()
 	file.set_value("meta", "version", SAVE_VERSION)
 	file.set_value("meta", "created_unix", int(Time.get_unix_time_from_system()))
@@ -129,7 +129,7 @@ func save_game_state(state: Dictionary, slot_id: String = "") -> bool:
 	var selected_slot := slot_id if not slot_id.is_empty() else get_last_slot()
 	if selected_slot.is_empty() or not selected_slot in ["slot_1", "slot_2", "slot_3"]:
 		return false
-	DirAccess.make_dir_recursive(SAVE_DIR)
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SAVE_DIR))
 	var path := _slot_path(selected_slot)
 	var backup_path := path + ".bak"
 	if FileAccess.file_exists(path):
