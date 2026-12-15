@@ -941,6 +941,10 @@ func _verify_world() -> void:
 	if hotel_guest_point.get("mission_steps").size() != 2:
 		_fail("Investigation mission did not expose its two story stages.")
 		return
+	var hotel_step_positions: Array = hotel_guest_point.get("mission_step_positions")
+	if hotel_step_positions.size() != 2 or (hotel_step_positions[0] as Vector3).distance_to(hotel_step_positions[1]) < 10.0:
+		_fail("Investigation stages must use distinct world locations.")
+		return
 	var chapter_two_money := int(chapter_two_state.get("money", 0))
 	player.global_position = hotel_guest_point.global_position + Vector3(0.0, 1.2, 0.0)
 	hotel_guest_point.call("interact", player)
@@ -948,6 +952,10 @@ func _verify_world() -> void:
 	if str(first_stage_state.get("active_mission", "")) != "hotel_guest" or int(first_stage_state.get("mission_objective_steps", {}).get("hotel_guest", 0)) != 1 or int(first_stage_state.get("money", 0)) != chapter_two_money:
 		_fail("First investigation stage did not persist independently without paying the mission reward.")
 		return
+	if hotel_guest_point.global_position.distance_to(hotel_step_positions[1]) > 0.01:
+		_fail("Mission marker did not move to the second investigation location.")
+		return
+	player.global_position = hotel_guest_point.global_position + Vector3(0.0, 1.2, 0.0)
 	hotel_guest_point.call("interact", player)
 	var second_stage_state: Dictionary = GameSave.load_game_state(migration_slot)
 	if str(second_stage_state.get("active_mission", "")) != "market_receipt" or str(second_stage_state.get("mission_states", {}).get("hotel_guest", "")) != "completed" or int(second_stage_state.get("money", 0)) != chapter_two_money + 2200:
@@ -957,6 +965,10 @@ func _verify_world() -> void:
 		var chapter_three_point := world.get_node_or_null("Mission_" + mission_id)
 		if chapter_three_point == null or chapter_three_point.get("mission_steps").size() != 2:
 			_fail("Third story chapter is missing a multi-stage objective: " + mission_id)
+			return
+		var chapter_three_positions: Array = chapter_three_point.get("mission_step_positions")
+		if chapter_three_positions.size() != 2 or (chapter_three_positions[0] as Vector3).distance_to(chapter_three_positions[1]) < 10.0:
+			_fail("Third-chapter investigation stages do not lead to distinct locations: " + mission_id)
 			return
 	var achievement_probe: Dictionary = second_stage_state.duplicate(true)
 	var achievement_probe_missions: Dictionary = achievement_probe.get("mission_states", {})
