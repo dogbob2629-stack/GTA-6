@@ -348,6 +348,9 @@ func _verify_world() -> void:
 	weather_controller.set("_day_clock", 0.9)
 	test_car.set("entered", true)
 	test_car.call("refresh_headlights")
+	if not bool(test_car.get("_headlights_last_state")):
+		_fail("Headlight state cache did not record the night transition.")
+		return
 	var headlight_nodes: Array = test_car.get("_headlight_nodes")
 	var visible_headlight_count := 0
 	for headlight in headlight_nodes:
@@ -356,6 +359,17 @@ func _verify_world() -> void:
 	if visible_headlight_count < 2:
 		_fail("Headlights did not switch on during the night.")
 		return
+	weather_controller.set("_day_clock", 0.3)
+	test_car.call("refresh_headlights")
+	if bool(test_car.get("_headlights_last_state")):
+		_fail("Headlight state cache did not record the daytime transition.")
+		return
+	for headlight in headlight_nodes:
+		if headlight.visible:
+			_fail("Headlights remained visible after the daytime transition.")
+			return
+	weather_controller.set("_day_clock", 0.9)
+	test_car.call("refresh_headlights")
 	weather_controller.set("_weather_mode", "rain")
 	if float(test_car.call("_get_weather_grip")) >= 1.0:
 		_fail("Rain did not reduce vehicle grip.")
