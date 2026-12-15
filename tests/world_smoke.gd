@@ -208,6 +208,19 @@ func _verify_world() -> void:
 	if not bool(test_car.call("honk")) or bool(test_car.call("honk")):
 		_fail("Vehicle horn did not play or its cooldown did not prevent rapid repeats.")
 		return
+	test_car.call("set_nitro_charge", 42.0)
+	test_car.call("set_nitro_enabled", true)
+	if not is_equal_approx(float(test_car.call("get_nitro_charge")), 42.0):
+		_fail("Nitro charge setter did not preserve the selected charge.")
+		return
+	if not bool(test_car.get("nitro_enabled")):
+		_fail("Nitro toggle did not enable boost mode.")
+		return
+	test_car.call("set_nitro_charge", 0.0)
+	if bool(test_car.get("nitro_enabled")) or bool(test_car.call("is_nitro_active")):
+		_fail("Empty nitro tank did not disable boost mode.")
+		return
+	test_car.call("set_nitro_charge", 100.0)
 	test_car.set("entered", false)
 	test_car.call("_process", 0.5)
 	for headlight in headlight_nodes:
