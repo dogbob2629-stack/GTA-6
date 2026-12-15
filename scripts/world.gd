@@ -964,6 +964,42 @@ func _build_missions() -> void:
 	_add_mission("airport_manifest", "Груз без отправителя", "Проверь грузовой манифест в аэропорту и сопоставь его с портовыми документами.", Vector3(88, 0, -77), 3300, "harbor_signal")
 	_add_mission("harbor_signal", "Сигнал с причала", "Вернись в порт и раскрой, кто отправлял ночные сигналы. Заверши вторую главу истории.", Vector3(132, 0, 124), 4800, "")
 
+func _mission_steps_for(id: String) -> Array[Dictionary]:
+	var steps: Array[Dictionary] = []
+	match id:
+		"hotel_guest":
+			steps = [
+				{"title": "Поговорить с постояльцем", "description": "Постоялец оставил сообщение. Изучи его."},
+				{"title": "Проверить запись в журнале", "description": "Сопоставь время встречи с данными отеля."}
+			]
+		"market_receipt":
+			steps = [
+				{"title": "Найти кассовый чек", "description": "Осмотри документы магазина."},
+				{"title": "Сверить номер заказа", "description": "Проверь, куда был отправлен заказ."}
+			]
+		"promenade_courier":
+			steps = [
+				{"title": "Найти курьера", "description": "Поговори с курьером на променаде."},
+				{"title": "Проверить посылку", "description": "Уточни данные отправителя."}
+			]
+		"forest_archive":
+			steps = [
+				{"title": "Осмотреть архивный ящик", "description": "Найди старую запись смотрителя."},
+				{"title": "Сверить маршрут", "description": "Сопоставь координаты с портовым журналом."}
+			]
+		"airport_manifest":
+			steps = [
+				{"title": "Изучить манифест", "description": "Проверь список грузов в аэропорту."},
+				{"title": "Найти совпадение", "description": "Сравни номер груза с записью из лесного архива."}
+			]
+		"harbor_signal":
+			steps = [
+				{"title": "Проверить оборудование", "description": "Осмотри место, откуда подавали сигналы."},
+				{"title": "Передать доказательства", "description": "Заверши расследование и передай документы."}
+			]
+	return steps
+
+
 func _add_mission(id: String, title: String, description: String, pos: Vector3, reward: int, next_id: String) -> void:
 	var point := Area3D.new()
 	point.name = "Mission_" + id
@@ -974,6 +1010,7 @@ func _add_mission(id: String, title: String, description: String, pos: Vector3, 
 	point.set("reward", reward)
 	point.set("next_mission_id", next_id)
 	point.set("action_label", _mission_action_label(id))
+	point.set("mission_steps", _mission_steps_for(id))
 	point.position = pos
 	add_child(point)
 
