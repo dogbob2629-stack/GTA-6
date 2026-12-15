@@ -219,13 +219,13 @@ func _build_ui() -> void:
 	map_view.set_script(MAP_SCRIPT)
 	map_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	map_view.z_index = 30
-	map_view.set_expanded(false)
+	map_view.call("set_expanded", false)
 	root.add_child(map_view)
 
 func _toggle_map() -> void:
 	map_expanded = not map_expanded
 	if map_view:
-		map_view.set_expanded(map_expanded)
+		map_view.call("set_expanded", map_expanded)
 	if map_toggle_button:
 		map_toggle_button.text = "СВЕРНУТЬ" if map_expanded else "КАРТА"
 	_layout_ui()
