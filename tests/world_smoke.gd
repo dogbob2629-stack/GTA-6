@@ -25,6 +25,24 @@ func _verify_world() -> void:
 	if get_tree().get_nodes_in_group("weather_controller").size() != 1:
 		_fail("Weather controller is not registered.")
 		return
+	var graphics_environment_node := world.get_node_or_null("WorldEnvironment") as WorldEnvironment
+	var graphics_sun := world.get_node_or_null("DirectionalLight3D") as DirectionalLight3D
+	if graphics_environment_node == null or graphics_environment_node.environment == null or graphics_sun == null:
+		_fail("World graphics profile targets are missing.")
+		return
+	var previous_graphics_mode := str(GameSave.settings.get("graphics_mode", "realistic"))
+	GameSave.settings["graphics_mode"] = "standard"
+	world.call("_apply_graphics_profile", graphics_environment_node.environment, graphics_sun)
+	if graphics_environment_node.environment.glow_enabled or graphics_sun.directional_shadow_max_distance > 80.0:
+		_fail("Standard graphics profile did not apply its selected settings.")
+		return
+	GameSave.settings["graphics_mode"] = "realistic"
+	world.call("_apply_graphics_profile", graphics_environment_node.environment, graphics_sun)
+	if not graphics_environment_node.environment.glow_enabled or graphics_sun.directional_shadow_max_distance < 100.0:
+		_fail("Realistic graphics profile did not restore the selected quality.")
+		return
+	GameSave.settings["graphics_mode"] = previous_graphics_mode
+	GameSave.save_settings()
 	if get_tree().get_nodes_in_group("beach_amenities").size() < 12:
 		_fail("Beach amenity clusters were not built.")
 		return
