@@ -242,7 +242,7 @@ func _build_ui() -> void:
 	map_clear_button.custom_minimum_size = Vector2(108, 34)
 	map_clear_button.z_index = 34
 	map_clear_button.visible = false
-	map_clear_button.pressed.connect(_clear_map_waypoint)
+	map_clear_button.pressed.connect(_on_clear_map_button_pressed)
 	root.add_child(map_clear_button)
 
 func _on_map_waypoint_selected(world_position: Vector3) -> void:
@@ -258,6 +258,9 @@ func _on_map_waypoint_selected(world_position: Vector3) -> void:
 		if target_player:
 			target_player.status_message = "НЕ УДАЛОСЬ СОХРАНИТЬ МЕТКУ"
 			target_player.message_time = 3.0
+
+func _on_clear_map_button_pressed() -> void:
+	_clear_map_waypoint()
 
 func _clear_map_waypoint(show_message: bool = false) -> void:
 	if not has_node("/root/GameSave"):
