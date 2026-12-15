@@ -10,6 +10,7 @@ extends Area3D
 
 var completed := false
 var mission_steps: Array[Dictionary] = []
+var mission_step_positions: Array[Vector3] = []
 var player_in_range := false
 var marker: MeshInstance3D
 var prompt_label: Label3D
@@ -81,6 +82,10 @@ func refresh_state() -> void:
 	completed = status == "completed"
 	var is_active := status == "active"
 	visible = is_active
+	if is_active and not mission_steps.is_empty() and mission_step_positions.size() == mission_steps.size():
+		var step_progress: Dictionary = state.get("mission_objective_steps", {})
+		var active_step := clampi(int(step_progress.get(mission_id, 0)), 0, mission_step_positions.size() - 1)
+		position = mission_step_positions[active_step]
 	if is_instance_valid(marker):
 		marker.visible = is_active
 	if is_instance_valid(prompt_label):
