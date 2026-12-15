@@ -37,6 +37,37 @@ func _verify_world() -> void:
 	if not has_player_headlights:
 		_fail("Player-driven vehicle headlights were not created.")
 		return
+	var test_car: Node3D
+	for vehicle in get_tree().get_nodes_in_group("vehicles"):
+		if is_instance_valid(vehicle) and not bool(vehicle.get("traffic_mode")):
+			test_car = vehicle
+			break
+	var weather_controller := get_tree().get_nodes_in_group("weather_controller")[0]
+	weather_controller.set("_day_clock", 0.9)
+	test_car.set("entered", true)
+	test_car.call("_process", 0.5)
+	var visible_headlight_count := 0
+	for headlight in test_car.find_children("FunctionalHeadlight", "SpotLight3D", true, false):
+		if headlight.visible:
+			visible_headlight_count += 1
+	if visible_headlight_count < 2:
+		_fail("Headlights did not switch on during the night.")
+		return
+	test_car.set("entered", false)
+	test_car.call("_process", 0.5)
+	for headlight in test_car.find_children("FunctionalHeadlight", "SpotLight3D", true, false):
+		if headlight.visible:
+			_fail("Headlights remained on after leaving the driver's seat.")
+			return
+	var player := get_node_or_null("Main/Player") as CharacterBody3D
+	if player == null:
+		_fail("Player character is missing from the world.")
+		return
+	player.global_position = Vector3(0, -13, 30)
+	player.call("_physics_process", 0.016)
+	if player.global_position.y < -12.0:
+		_fail("Falling below the world did not recover the player.")
+		return
 	if get_tree().get_nodes_in_group("buildings").size() < 8:
 		_fail("Enterable buildings and exit points were not created.")
 		return
