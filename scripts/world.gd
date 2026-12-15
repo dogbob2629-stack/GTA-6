@@ -940,7 +940,12 @@ func _build_missions() -> void:
 	_add_mission("south_overlook", "Горизонт Вайс-Коста", "Поднимись к южной смотровой точке и заверши первую главу исследования острова.", Vector3(0, 0, 96), 900, "airport_transfer")
 	_add_mission("airport_transfer", "Последний рейс", "Доберись до терминала Coastline Airport и проверь странную запись в журнале рейсов.", Vector3(88, 0, -77), 1100, "forest_watch")
 	_add_mission("forest_watch", "Тишина заповедника", "Найди старый пост лесных смотрителей на западной тропе.", Vector3(-111, 0, 34), 1250, "harbor_shift")
-	_add_mission("harbor_shift", "Ночная смена в порту", "Передай грузовые документы на южном контейнерном причале.", Vector3(132, 0, 124), 1500, "")
+	_add_mission("harbor_shift", "Ночная смена в порту", "Передай грузовые документы на южном контейнерном причале.", Vector3(132, 0, 124), 1500, "promenade_night")
+	_add_mission("promenade_night", "Огни после полуночи", "Проверь старую запись о ночной встрече на восточном променаде.", Vector3(129, 0, 50), 1650, "palm_grove_witness")
+	_add_mission("palm_grove_witness", "Свидетель из Palm Grove", "Найди жителя района, который видел машину с портовыми номерами.", Vector3(-119, 0, 77), 1850, "police_briefing")
+	_add_mission("police_briefing", "Дело Vice Coast", "Передай найденные сведения в участок и узнай, что скрывает старый отчёт.", Vector3(22, 0, 35), 2100, "airport_record")
+	_add_mission("airport_record", "Запись последнего рейса", "Сверь журнал Coastline Airport и установи, кто покинул остров.", Vector3(88, 0, -77), 2450, "marina_finale")
+	_add_mission("marina_finale", "Тайна старой марины", "Вернись к марине и передай финальные документы. Первая глава истории завершится.", Vector3(52, 0, 72), 3800, "")
 
 func _add_mission(id: String, title: String, description: String, pos: Vector3, reward: int, next_id: String) -> void:
 	var point := Area3D.new()
@@ -1197,6 +1202,12 @@ func _restore_saved_state() -> void:
 	var state: Dictionary = GameSave.load_game_state()
 	if state.is_empty() or player == null:
 		return
+	var mission_states: Dictionary = state.get("mission_states", {})
+	if str(mission_states.get("harbor_shift", "")) == "completed" and str(state.get("active_mission", "")).is_empty() and not mission_states.has("promenade_night"):
+		mission_states["promenade_night"] = "active"
+		state["mission_states"] = mission_states
+		state["active_mission"] = "promenade_night"
+		GameSave.save_game_state(state)
 	var saved_position: Variant = state.get("player_position", player.global_position)
 	if saved_position is Vector3:
 		player.global_position = saved_position
