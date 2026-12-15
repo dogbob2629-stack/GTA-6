@@ -7,13 +7,16 @@ const DISCOVERY_SCRIPT = preload("res://scripts/discovery.gd")
 const MISSION_SCRIPT = preload("res://scripts/mission_point.gd")
 const PEDESTRIAN_SCRIPT = preload("res://scripts/pedestrian.gd")
 const POLICE_SCRIPT = preload("res://scripts/police_unit.gd")
+const WEATHER_SCRIPT = preload("res://scripts/weather_system.gd")
 
 var player: CharacterBody3D
 var hud: CanvasLayer
 var police_units: Array[Node3D] = []
+var weather_controller: Node3D
 
 func _ready() -> void:
 	_build_environment()
+	_build_weather_controller()
 	_build_island()
 	if has_node("/root/AudioSystem"):
 		AudioSystem.start_ambience(self)
@@ -24,6 +27,8 @@ func _ready() -> void:
 	_build_vehicle()
 	_build_traffic()
 	_build_player()
+	if weather_controller:
+		weather_controller.set("follow_target", player)
 	_build_missions()
 	_restore_saved_state()
 	_build_hud()
@@ -92,6 +97,15 @@ func _build_environment() -> void:
 	sun.shadow_bias = 0.035
 	sun.shadow_normal_bias = 1.2
 	add_child(sun)
+
+func _build_weather_controller() -> void:
+	weather_controller = Node3D.new()
+	weather_controller.name = "WeatherController"
+	weather_controller.set_script(WEATHER_SCRIPT)
+	add_child(weather_controller)
+	var environment_node := get_node_or_null("WorldEnvironment") as WorldEnvironment
+	var sun_node := get_node_or_null("DirectionalLight3D") as DirectionalLight3D
+	weather_controller.call_deferred("setup", environment_node, sun_node, player)
 
 func _build_island() -> void:
 	_add_box("Island", Vector3(0, -1.2, 0), Vector3(230, 2.4, 230), Color(0.28, 0.39, 0.28))
