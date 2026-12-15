@@ -15,6 +15,7 @@ var owner_vehicle_id := ""
 var _traffic_target := 1
 var _traffic_stop_timer := 0.0
 var driver: Node3D
+var passenger: Node3D
 var speed := 0.0
 var entered := false
 @export var durability := 100.0
@@ -43,6 +44,8 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_collision_cooldown = maxf(0.0, _collision_cooldown - delta)
+	if is_instance_valid(passenger):
+		passenger.global_position = global_position + Vector3(0, 1.4, 0)
 	if not entered or not is_instance_valid(driver):
 		if traffic_mode and patrol_points.size() > 1:
 			_drive_traffic(delta)
@@ -201,6 +204,18 @@ func repair() -> void:
 		_paint_material.albedo_color = vehicle_color
 
 func interact(actor: Node3D) -> String:
+	if traffic_vehicle_type == "bus":
+		if passenger == actor:
+			passenger = null
+			if actor.has_method("exit_vehicle"):
+				actor.exit_vehicle(global_position + global_basis.x * 2.0)
+			return "Ты вышел из городского автобуса."
+		if passenger == null:
+			passenger = actor
+			if actor.has_method("enter_vehicle"):
+				actor.call("enter_vehicle", self, true)
+			return "Ты едешь пассажиром городского автобуса. Нажми ДЕЙСТВИЕ, чтобы выйти."
+		return "В автобусе уже занят пассажирский слот."
 	if entered and driver == actor:
 		entered = false
 		speed = 0.0
