@@ -6,6 +6,7 @@ extends CharacterBody3D
 @export var resident_name := "Житель"
 @export var district_name := "Вайс-Коста"
 @export var occupation := "горожанин"
+@export var resident_id := "resident_unknown"
 
 var _target_index := 0
 var _pause := 0.0
@@ -139,7 +140,29 @@ func interact(actor: Node3D) -> String:
 	]
 	var line: String = lines[_conversation_index % lines.size()]
 	_conversation_index += 1
-	return "%s • %s, %s: %s" % [resident_name, occupation, district_name, line]
+	var contact_note := ""
+	if has_node("/root/GameSave"):
+		var state: Dictionary = GameSave.load_game_state()
+		if not state.is_empty():
+			var known: Array = state.get("known_residents", [])
+			if not resident_id in known:
+				known.append(resident_id)
+				state["known_residents"] = known
+				state["reputation"] = mini(100, int(state.get("reputation", 0)) + 1)
+				var contacts: Array = state.get("resident_contacts", [])
+				contacts.append({
+					"id": resident_id,
+					"name": resident_name,
+					"occupation": occupation,
+					"district": district_name
+				})
+				state["resident_contacts"] = contacts
+				if GameSave.save_game_state(state):
+					contact_note = " Новый контакт: +1 репутация."
+	if actor:
+		actor.set("status_message", "РАЗГОВОР: " + resident_name + contact_note)
+		actor.set("message_time", 5.0)
+	return "%s • %s, %s: %s%s" % [resident_name, occupation, district_name, line, contact_note]
 
 func _build_visual() -> void:
 	_visual = Node3D.new()
