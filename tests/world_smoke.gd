@@ -78,10 +78,10 @@ func _verify_world() -> void:
 	if get_tree().get_nodes_in_group("pedestrians").size() < 20:
 		_fail("Expected pedestrian routes were not populated.")
 		return
-	if get_tree().get_nodes_in_group("side_activities").size() < 19:
+	if get_tree().get_nodes_in_group("side_activities").size() < 23:
 		_fail("Expanded city contract board is missing new delivery activities.")
 		return
-	if get_tree().get_nodes_in_group("city_events").size() < 13:
+	if get_tree().get_nodes_in_group("city_events").size() < 17:
 		_fail("Expanded public city event network is incomplete.")
 		return
 	if get_tree().get_nodes_in_group("discoveries").size() < 13:
