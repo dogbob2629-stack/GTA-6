@@ -119,6 +119,21 @@ func _verify_world() -> void:
 	if detailed_car.find_child("ExhaustPipe_1.0", true, false) == null or detailed_car.find_child("VehicleExhaust", true, false) == null:
 		_fail("Player coupe exhaust pipes or exhaust particle effect are missing.")
 		return
+	var nitro_flames: Array = detailed_car.get("_nitro_flame_nodes")
+	if nitro_flames.size() != 2 or detailed_car.find_child("NitroGlow", true, false) == null:
+		_fail("Dual nitro exhaust flames or boost glow are missing.")
+		return
+	detailed_car.call("_update_nitro_visuals", true)
+	var all_nitro_active := true
+	for flame in nitro_flames:
+		all_nitro_active = all_nitro_active and bool(flame.emitting)
+	if not all_nitro_active or not bool(detailed_car.get("_nitro_light").visible):
+		_fail("Nitro boost did not activate exhaust flames and rear glow.")
+		return
+	detailed_car.call("_update_nitro_visuals", false)
+	if bool(detailed_car.get("_nitro_light").visible):
+		_fail("Nitro glow did not switch off after boost.")
+		return
 	if detailed_car.find_child("RegistrationPlate_Front", true, false) == null or detailed_car.find_child("RegistrationPlate_Rear", true, false) == null or detailed_car.find_child("RegistrationText_Front", true, false) == null or detailed_car.find_child("RegistrationText_Rear", true, false) == null:
 		_fail("Vehicle front/rear registration plate details are missing.")
 		return
