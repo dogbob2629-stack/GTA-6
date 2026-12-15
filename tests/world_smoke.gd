@@ -124,6 +124,7 @@ func _verify_world() -> void:
 	test_pedestrian.add_to_group("pedestrians")
 	var test_direction := -traffic_car.global_basis.z
 	test_pedestrian.global_position = traffic_car.global_position + test_direction * 4.0
+	traffic_car.set("_pedestrian_scan_timer", 0.0)
 	world.add_child(test_pedestrian)
 	if not bool(traffic_car.call("_is_pedestrian_ahead", test_direction)):
 		_fail("Traffic did not detect a pedestrian directly ahead.")
