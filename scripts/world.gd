@@ -484,7 +484,7 @@ func _build_enterable_interiors() -> void:
 	cafe.set_script(BUILDING_INTERIOR_SCRIPT)
 	cafe.set("building_title", "Palm Grove Cafe")
 	cafe.set("interior_origin", Vector3(60, 250, 0))
-	cafe.position = Vector3(-111, 0, 43)
+	cafe.position = Vector3(-104, 0, 38.0)
 	add_child(cafe)
 
 func _build_garage() -> void:
