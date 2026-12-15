@@ -23,6 +23,9 @@ const DEFINITIONS := [
 	{"id":"ten_events","title":"Опора города","description":"Заверши десять городских событий.","kind":"events","target":10,"reward":650},
 	{"id":"twenty_contacts","title":"Знакомое лицо","description":"Познакомься с двадцатью жителями острова.","kind":"contacts","target":20,"reward":700},
 	{"id":"full_garage","title":"Автопарк побережья","description":"Собери весь доступный каталог личных автомобилей.","kind":"vehicles","target":4,"reward":800}
+	{"id":"trusted_neighbor","title":"Надёжный сосед","description":"Добейся третьего уровня доверия с одним жителем.","kind":"trusted_residents","target":1,"reward":180},
+	{"id":"neighborhood_circle","title":"Свой в каждом районе","description":"Добейся третьего уровня доверия с пятью жителями.","kind":"trusted_residents","target":5,"reward":550},
+	{"id":"local_guide","title":"Свой человек","description":"Достигни максимального доверия с одним жителем.","kind":"close_residents","target":1,"reward":400}
 ]
 
 
@@ -84,6 +87,17 @@ func get_progress_summary(state: Dictionary) -> Dictionary:
 			tuned_vehicle_count += 1
 		if engine_level >= 3 and handling_level >= 3 and brake_level >= 3:
 			maxed_vehicle_count += 1
+	var resident_records: Array = state.get("resident_contacts", [])
+	var trusted_resident_count := 0
+	var close_resident_count := 0
+	for resident_record in resident_records:
+		if not resident_record is Dictionary:
+			continue
+		var rapport := clampi(int(resident_record.get("rapport", 1)), 1, 5)
+		if rapport >= 3:
+			trusted_resident_count += 1
+		if rapport >= 5:
+			close_resident_count += 1
 	var contacts: Array = state.get("known_residents", [])
 	var jobs: Array = state.get("completed_activities", [])
 	var event_stats: Dictionary = state.get("city_event_stats", {})
@@ -95,6 +109,8 @@ func get_progress_summary(state: Dictionary) -> Dictionary:
 		"tuned_vehicles": tuned_vehicle_count,
 		"maxed_vehicles": maxed_vehicle_count,
 		"contacts": contacts.size(),
+		"trusted_residents": trusted_resident_count,
+		"close_residents": close_resident_count,
 		"reputation": int(state.get("reputation", 0)),
 		"jobs": jobs.size(),
 		"events": int(event_stats.get("completed", 0)),
