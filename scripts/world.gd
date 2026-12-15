@@ -9,6 +9,7 @@ const PEDESTRIAN_SCRIPT = preload("res://scripts/pedestrian.gd")
 const POLICE_SCRIPT = preload("res://scripts/police_unit.gd")
 const WEATHER_SCRIPT = preload("res://scripts/weather_system.gd")
 const SHOP_SCRIPT = preload("res://scripts/shop.gd")
+const ACTIVITY_SCRIPT = preload("res://scripts/side_activity.gd")
 
 var player: CharacterBody3D
 var hud: CanvasLayer
@@ -24,6 +25,7 @@ func _ready() -> void:
 	_build_roads()
 	_build_city()
 	_build_shops()
+	_build_side_activities()
 	_build_pedestrians()
 	_build_landmarks()
 	_build_vehicle()
@@ -201,6 +203,43 @@ func _add_shop(shop_title: String, shop_position: Vector3, color: Color, stock: 
 	shop.position = shop_position
 	shop.configure(shop_title, color, stock)
 	add_child(shop)
+
+
+func _build_side_activities() -> void:
+	_add_side_activity(
+		"market_delivery",
+		"Срочная доставка",
+		"Забери заказ у рынка и доставь его к старому маяку.",
+		180,
+		Vector3(-78, 0, -8),
+		Vector3(88, 0, -82),
+		Color(0.10, 0.62, 0.72)
+	)
+	_add_side_activity(
+		"marina_supplies",
+		"Снабжение марины",
+		"Отвези коробку с припасами на восточную марину.",
+		240,
+		Vector3(66, 0, 48),
+		Vector3(78, 0, 12),
+		Color(0.72, 0.38, 0.12)
+	)
+	_add_side_activity(
+		"coast_parcel",
+		"Посылка на побережье",
+		"Доставь посылку к южной смотровой площадке.",
+		320,
+		Vector3(55, 0, -66),
+		Vector3(-82, 0, 72),
+		Color(0.35, 0.30, 0.68)
+	)
+
+func _add_side_activity(id: String, title: String, description: String, reward: int, board_position: Vector3, target_position: Vector3, color: Color) -> void:
+	var activity := Node3D.new()
+	activity.name = "Activity_" + id
+	activity.set_script(ACTIVITY_SCRIPT)
+	activity.configure(id, title, description, reward, board_position, target_position, color)
+	add_child(activity)
 
 func _build_missions() -> void:
 	_add_mission("intro_city", "Первое знакомство", "Доберись до центра города и осмотрись.", Vector3(0, 0, -2), 250, "marina_visit")
