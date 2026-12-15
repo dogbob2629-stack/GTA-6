@@ -518,7 +518,7 @@ func open_vehicle_tuning(garage: Node) -> void:
 	var viewport_size := get_viewport().get_visible_rect().size
 	shop_panel = PanelContainer.new()
 	shop_panel.name = "VehicleTuningPanel"
-	shop_panel.size = Vector2(minf(360.0, viewport_size.x - 24.0), minf(390.0, viewport_size.y - 24.0))
+	shop_panel.size = Vector2(minf(390.0, viewport_size.x - 24.0), minf(520.0, viewport_size.y - 24.0))
 	shop_panel.custom_minimum_size = shop_panel.size
 	shop_panel.position = (viewport_size - shop_panel.size) * 0.5
 	shop_panel.z_index = 21
@@ -563,11 +563,30 @@ func open_vehicle_tuning(garage: Node) -> void:
 				button.text = "%s  •  УРОВЕНЬ %d/3  •  $%d" % [str(upgrade_names[selected_type]), level, price]
 				button.pressed.connect(func(): _upgrade_garage_vehicle(garage, selected_type))
 			layout.add_child(button)
+		var paint_heading := Label.new()
+		paint_heading.text = "ЦВЕТ КУЗОВА"
+		paint_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		layout.add_child(paint_heading)
+		var paints: Array = garage.get_paint_catalog()
+		for paint_index in range(paints.size()):
+			var paint_item: Dictionary = paints[paint_index]
+			var paint_button := Button.new()
+			paint_button.custom_minimum_size = Vector2(0, 38)
+			paint_button.text = "%s  •  %s" % [str(paint_item.name), "БЕСПЛАТНО" if int(paint_item.price) == 0 else "$%d" % int(paint_item.price)]
+			var selected_paint_index := paint_index
+			paint_button.pressed.connect(func(): _paint_garage_vehicle(garage, selected_paint_index))
+			layout.add_child(paint_button)
 	var close_button := Button.new()
 	close_button.text = "НАЗАД В ГАРАЖ"
 	close_button.custom_minimum_size = Vector2(0, 40)
 	close_button.pressed.connect(func(): open_garage(garage))
 	layout.add_child(close_button)
+
+
+func _paint_garage_vehicle(garage: Node, paint_index: int) -> void:
+	var result := str(garage.paint_nearby(target_player, paint_index))
+	_show_garage_result(result)
+	open_vehicle_tuning(garage)
 
 
 func _upgrade_garage_vehicle(garage: Node, upgrade_type: String) -> void:
