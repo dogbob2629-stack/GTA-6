@@ -290,7 +290,10 @@ func _add_side_activity(id: String, title: String, description: String, reward: 
 func _build_missions() -> void:
 	_add_mission("intro_city", "Первое знакомство", "Доберись до центра города и осмотрись.", Vector3(0, 0, -2), 250, "marina_visit")
 	_add_mission("marina_visit", "Морской воздух", "Посети небольшую марину на восточном побережье.", Vector3(78, 0, 12), 400, "lighthouse_trip")
-	_add_mission("lighthouse_trip", "Старый маяк", "Найди маяк и заверши первое исследование побережья.", Vector3(88, 0, -82), 650, "")
+	_add_mission("lighthouse_trip", "Старый маяк", "Найди маяк и заверши первое исследование побережья.", Vector3(88, 0, -82), 650, "palm_trail")
+	_add_mission("palm_trail", "Тропа среди пальм", "Исследуй тихую западную поляну и найди старую отметку на карте.", Vector3(-88, 0, -78), 520, "shipwreck_story")
+	_add_mission("shipwreck_story", "Следы у берега", "Доберись до юго-западного берега и осмотри место старой морской истории.", Vector3(-88, 0, 88), 700, "south_overlook")
+	_add_mission("south_overlook", "Горизонт Вайс-Коста", "Поднимись к южной смотровой точке и заверши первую главу исследования острова.", Vector3(0, 0, 96), 900, "")
 
 func _add_mission(id: String, title: String, description: String, pos: Vector3, reward: int, next_id: String) -> void:
 	var point := Area3D.new()
