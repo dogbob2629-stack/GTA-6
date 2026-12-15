@@ -34,6 +34,13 @@ var _wheel_nodes: Array[MeshInstance3D] = []
 var _headlight_nodes: Array[SpotLight3D] = []
 var _brake_lamp_nodes: Array[MeshInstance3D] = []
 var _brake_lights_active := false
+var _indicator_lamps_left: Array[MeshInstance3D] = []
+var _indicator_lamps_right: Array[MeshInstance3D] = []
+var _reverse_lamp_nodes: Array[MeshInstance3D] = []
+var _indicator_clock := 0.0
+var _left_indicator_active := false
+var _right_indicator_active := false
+var _reverse_lights_active := false
 var _light_check_clock := 0.0
 var _weather_controller: Node
 var _engine_audio: AudioStreamPlayer3D
@@ -94,6 +101,7 @@ func _physics_process(delta: float) -> void:
 	var previous_speed := speed
 	var throttle := -drive.y
 	var steering := drive.x
+	_update_turn_signals(steering < -0.18, steering > 0.18, delta)
 	if fuel <= 0.0 and throttle > 0.0:
 		throttle = 0.0
 	if throttle > 0.05:
@@ -103,6 +111,7 @@ func _physics_process(delta: float) -> void:
 	var rate := (braking if abs(throttle) < 0.05 else acceleration) * grip
 	speed = move_toward(speed, target_speed, rate * delta)
 	_update_brake_lights(absf(speed) < absf(previous_speed) - 0.08 and absf(previous_speed) > 0.45)
+	_update_reverse_lights(speed < -0.35)
 	if abs(speed) > 0.15:
 		rotation.y -= steering * steering_speed * (0.78 if grip < 1.0 else 1.0) * delta * clamp(abs(speed) / max_speed, 0.18, 1.0) * sign(speed)
 	velocity = -global_basis.z * speed
@@ -136,6 +145,9 @@ func _drive_traffic(delta: float) -> void:
 	var direction := Vector3.ZERO
 	if offset.length() > 0.1:
 		direction = offset.normalized()
+		var forward_direction := -global_basis.z
+		var turn_amount := forward_direction.cross(direction).y
+		_update_turn_signals(turn_amount > 0.12, turn_amount < -0.12, delta)
 		var desired_yaw := atan2(-direction.x, -direction.z)
 		rotation.y = rotate_toward(rotation.y, desired_yaw, steering_speed * delta)
 	var red_light := _is_red_light_ahead(direction)
@@ -147,6 +159,7 @@ func _drive_traffic(delta: float) -> void:
 	var response := (braking * 1.35 if should_stop else acceleration * 0.55) * grip
 	speed = move_toward(speed, target_speed, response * delta)
 	_update_brake_lights(should_stop or (absf(speed) < absf(previous_speed) - 0.08 and absf(previous_speed) > 0.45))
+	_update_reverse_lights(false)
 	velocity = -global_basis.z * speed
 	velocity.y -= 18.0 * delta
 	move_and_slide()
@@ -382,6 +395,24 @@ func _build_car() -> void:
 	var rear_z := 3.52 if is_bus else 2.105
 	_brake_lamp_nodes.append(_add_lamp(Vector3(-0.72, 1.02 if is_bus else 0.91, rear_z), Color(0.8, 0.025, 0.018)))
 	_brake_lamp_nodes.append(_add_lamp(Vector3(0.72, 1.02 if is_bus else 0.91, rear_z), Color(0.8, 0.025, 0.018)))
+	_reverse_lamp_nodes.append(_add_lamp(Vector3(-0.48, 0.72 if is_bus else 0.72, rear_z + 0.025), Color(0.88, 0.92, 1.0)))
+	_reverse_lamp_nodes.append(_add_lamp(Vector3(0.48, 0.72 if is_bus else 0.72, rear_z + 0.025), Color(0.88, 0.92, 1.0)))
+	for side in [-1.0, 1.0]:
+		var front_indicator := _add_lamp(Vector3(side * 0.82, 1.02 if is_bus else 0.91, front_z - 0.025), Color(1.0, 0.42, 0.025))
+		var rear_indicator := _add_lamp(Vector3(side * 0.82, 1.02 if is_bus else 0.91, rear_z + 0.025), Color(1.0, 0.42, 0.025))
+		front_indicator.visible = false
+		rear_indicator.visible = false
+		if side < 0.0:
+			_indicator_lamps_left.append(front_indicator)
+			_indicator_lamps_left.append(rear_indicator)
+		else:
+			_indicator_lamps_right.append(front_indicator)
+			_indicator_lamps_right.append(rear_indicator)
+		for signal_lamp in [front_indicator, rear_indicator]:
+			var signal_material := signal_lamp.material_override as StandardMaterial3D
+			if signal_material:
+				signal_material.emission = Color(1.0, 0.32, 0.015)
+				signal_material.emission_energy_multiplier = 0.7
 	if not is_bus and not traffic_mode:
 		for headlight_x in [-0.62, 0.62]:
 			var headlight := SpotLight3D.new()
@@ -406,6 +437,35 @@ func _build_car() -> void:
 		dark.albedo_color = Color(0.025, 0.035, 0.04)
 		grille.material_override = dark
 		add_child(grille)
+
+func _update_turn_signals(left_active: bool, right_active: bool, delta: float) -> void:
+	_left_indicator_active = left_active
+	_right_indicator_active = right_active
+	_indicator_clock = fposmod(_indicator_clock + delta, 0.84)
+	var blink_on := _indicator_clock < 0.42
+	for lamp in _indicator_lamps_left:
+		if is_instance_valid(lamp):
+			lamp.visible = left_active and blink_on
+	for lamp in _indicator_lamps_right:
+		if is_instance_valid(lamp):
+			lamp.visible = right_active and blink_on
+
+
+func _update_reverse_lights(active: bool) -> void:
+	_reverse_lights_active = active
+	for lamp in _reverse_lamp_nodes:
+		if is_instance_valid(lamp):
+			lamp.visible = active
+
+
+func get_lighting_state() -> Dictionary:
+	return {
+		"brake": _brake_lights_active,
+		"left_indicator": _left_indicator_active,
+		"right_indicator": _right_indicator_active,
+		"reverse": _reverse_lights_active
+	}
+
 
 func _update_brake_lights(active: bool) -> void:
 	_brake_lights_active = active
