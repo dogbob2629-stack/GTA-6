@@ -396,6 +396,11 @@ func _build_expansion_districts() -> void:
 	for index in range(10):
 		_add_box("Runway Dash %02d" % index, Vector3(59 + index * 7.0, 0.19, -105), Vector3(2.4, 0.03, 0.16), Color(1.0, 0.96, 0.82), false)
 	_add_box("Airport Terminal", Vector3(88, 3.2, -88), Vector3(28, 6.4, 13), Color(0.66, 0.72, 0.72))
+	_add_building_windows(Vector3(88, 3.2, -88), 28, 6.4, 13)
+	_add_box("Airport Terminal Entrance Canopy", Vector3(88, 2.7, -80.9), Vector3(12, 0.28, 2.2), Color(0.18, 0.28, 0.32), false)
+	_add_box("Airport Terminal Sign", Vector3(88, 5.2, -80.95), Vector3(8.5, 0.72, 0.22), Color(0.08, 0.23, 0.30), false)
+	for lamp_x in [62.0, 88.0, 114.0]:
+		_add_promenade_lamp(Vector3(lamp_x, 0, -78))
 	_add_box("Airport Hangar", Vector3(119, 4.0, -111), Vector3(16, 8, 15), Color(0.42, 0.48, 0.51))
 	_add_box("Airport Control Tower", Vector3(70, 8.0, -89), Vector3(5, 16, 5), Color(0.72, 0.76, 0.74))
 	_add_box("Airport Tower Glass", Vector3(70, 15.0, -89), Vector3(5.3, 2.0, 5.3), Color(0.08, 0.24, 0.31), false)
@@ -422,10 +427,17 @@ func _build_expansion_districts() -> void:
 		var column := index % 4
 		var container_position := Vector3(95 + column * 10.0, 1.35 + (1.0 if index % 3 == 0 else 0.0), 93 + row * 9.0)
 		_add_box("Cargo Container %02d" % index, container_position, Vector3(8.5, 2.7, 7.5), container_colors[index % container_colors.size()])
+		var rib_color := container_colors[index % container_colors.size()].lightened(0.13)
+		for rib_index in range(5):
+			var rib_x := container_position.x - 3.35 + float(rib_index) * 1.68
+			_add_box("Cargo Rib %02d_%02d" % [index, rib_index], Vector3(rib_x, container_position.y, container_position.z + 3.79), Vector3(0.10, 2.42, 0.075), rib_color, false)
+		_add_box("Cargo Top Rail %02d" % index, container_position + Vector3(0, 1.31, 0), Vector3(8.35, 0.08, 7.38), rib_color.darkened(0.12), false)
 	_add_box("Harbor Crane Left", Vector3(91, 7.0, 119), Vector3(1.0, 14.0, 1.0), Color(0.82, 0.56, 0.14))
 	_add_box("Harbor Crane Right", Vector3(125, 7.0, 119), Vector3(1.0, 14.0, 1.0), Color(0.82, 0.56, 0.14))
 	_add_box("Harbor Crane Beam", Vector3(108, 14.0, 119), Vector3(35, 1.0, 1.0), Color(0.82, 0.56, 0.14))
 	_add_box("Harbor Crane Trolley", Vector3(113, 12.5, 119), Vector3(2.0, 2.0, 2.0), Color(0.12, 0.15, 0.17))
+	for lamp_position in [Vector3(88, 0, 88), Vector3(133, 0, 88), Vector3(88, 0, 119), Vector3(133, 0, 119)]:
+		_add_promenade_lamp(lamp_position)
 
 
 func _build_district_roads() -> void:
