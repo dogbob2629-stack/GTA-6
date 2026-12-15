@@ -58,6 +58,7 @@ func interact(actor: Node3D) -> String:
 		"description": event_description,
 		"reward": reward,
 		"destination": destination,
+		"checkpoint": (position + destination) * 0.5,
 		"stage": 0
 	}
 	if not GameSave.save_game_state(state):
