@@ -201,6 +201,62 @@ func open_shop(shop: Node) -> void:
 	close_button.pressed.connect(_close_shop)
 	layout.add_child(close_button)
 
+func open_garage(garage: Node) -> void:
+	if shop_panel and is_instance_valid(shop_panel):
+		shop_panel.queue_free()
+	shop_panel = PanelContainer.new()
+	shop_panel.name = "GaragePanel"
+	shop_panel.custom_minimum_size = Vector2(320, 350)
+	shop_panel.size = Vector2(320, 350)
+	shop_panel.position = (get_viewport().get_visible_rect().size - shop_panel.size) * 0.5
+	shop_panel.z_index = 20
+	_ui_root.add_child(shop_panel)
+	var layout := VBoxContainer.new()
+	layout.add_theme_constant_override("separation", 7)
+	shop_panel.add_child(layout)
+	var heading := Label.new()
+	heading.text = "VICE AUTO  •  ГАРАЖ"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_size_override("font_size", 17)
+	layout.add_child(heading)
+	var state: Dictionary = GameSave.load_game_state()
+	var owned: Array = state.get("owned_vehicles", [])
+	for index in range(garage.get_catalog().size()):
+		var item: Dictionary = garage.get_catalog()[index]
+		var id := str(item.get("id", ""))
+		var already_owned := id in owned
+		var car_button := Button.new()
+		car_button.text = "%s  •  %s" % [str(item.get("name", "Автомобиль")), "УЖЕ ТВОЯ" if already_owned else "$%d" % int(item.get("price", 0))]
+		car_button.custom_minimum_size = Vector2(0, 43)
+		car_button.disabled = already_owned
+		car_button.pressed.connect(func(): _buy_garage_vehicle(garage, index))
+		layout.add_child(car_button)
+	var repair_button := Button.new()
+	repair_button.text = "ОТРЕМОНТИРОВАТЬ СВОЮ МАШИНУ"
+	repair_button.custom_minimum_size = Vector2(0, 46)
+	repair_button.pressed.connect(func(): _repair_garage_vehicle(garage))
+	layout.add_child(repair_button)
+	var close_button := Button.new()
+	close_button.text = "ЗАКРЫТЬ"
+	close_button.custom_minimum_size = Vector2(0, 40)
+	close_button.pressed.connect(_close_shop)
+	layout.add_child(close_button)
+
+func _buy_garage_vehicle(garage: Node, index: int) -> void:
+	var result := str(garage.buy_vehicle(index))
+	_show_garage_result(result)
+
+func _repair_garage_vehicle(garage: Node) -> void:
+	var result := str(garage.repair_nearby(target_player))
+	_show_garage_result(result)
+
+func _show_garage_result(result: String) -> void:
+	if target_player:
+		target_player.status_message = result
+		target_player.message_time = 5.0
+	if info_label:
+		info_label.text = result
+
 func _purchase_shop_item(shop: Node, item_index: int) -> void:
 	if not is_instance_valid(shop):
 		return
