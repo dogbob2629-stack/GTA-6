@@ -10,6 +10,8 @@ var _lamp_x: MeshInstance3D
 var _lamp_z: MeshInstance3D
 var _pedestrian_lamp_x: MeshInstance3D
 var _pedestrian_lamp_z: MeshInstance3D
+var _pedestrian_countdown_x: Label3D
+var _pedestrian_countdown_z: Label3D
 var _red_material: StandardMaterial3D
 var _green_material: StandardMaterial3D
 var _off_material: StandardMaterial3D
@@ -36,6 +38,22 @@ func is_pedestrian_crossing_allowed(direction: Vector3) -> bool:
 func _is_vehicle_phase_active() -> bool:
 	return _clock < cycle_duration * 0.42 or (_clock >= cycle_duration * 0.5 and _clock < cycle_duration * 0.92)
 
+
+func get_seconds_to_phase_change() -> float:
+	var phase_clock := fposmod(_clock, cycle_duration)
+	if phase_clock < cycle_duration * 0.42:
+		return cycle_duration * 0.42 - phase_clock
+	if phase_clock < cycle_duration * 0.5:
+		return cycle_duration * 0.5 - phase_clock
+	if phase_clock < cycle_duration * 0.92:
+		return cycle_duration * 0.92 - phase_clock
+	return cycle_duration - phase_clock
+
+
+func get_pedestrian_signal_text(direction: Vector3) -> String:
+	var state := "WALK" if is_pedestrian_crossing_allowed(direction) else "WAIT"
+	return "%s %02d" % [state, ceili(get_seconds_to_phase_change())]
+
 func _update_phase() -> void:
 	var phase := _clock / cycle_duration
 	_green_axis = "x" if phase < 0.5 else "z"
@@ -48,6 +66,10 @@ func _update_phase() -> void:
 		_pedestrian_lamp_x.material_override = _green_material if is_pedestrian_crossing_allowed(Vector3.RIGHT) else _red_material
 	if _pedestrian_lamp_z:
 		_pedestrian_lamp_z.material_override = _green_material if is_pedestrian_crossing_allowed(Vector3.FORWARD) else _red_material
+	if is_instance_valid(_pedestrian_countdown_x):
+		_pedestrian_countdown_x.text = get_pedestrian_signal_text(Vector3.RIGHT)
+	if is_instance_valid(_pedestrian_countdown_z):
+		_pedestrian_countdown_z.text = get_pedestrian_signal_text(Vector3.FORWARD)
 
 func _build_signal() -> void:
 	var pole := MeshInstance3D.new()
@@ -86,6 +108,21 @@ func _build_signal() -> void:
 	add_child(pedestrian_housing)
 	_pedestrian_lamp_x = _make_pedestrian_lamp("PedestrianWalk_X", Vector3(-0.19, 1.55, -0.365))
 	_pedestrian_lamp_z = _make_pedestrian_lamp("PedestrianWalk_Z", Vector3(0.19, 1.55, -0.365))
+	_pedestrian_countdown_x = _make_pedestrian_countdown("PedestrianSignalCountdown_X", Vector3(-0.19, 1.15, -0.38))
+	_pedestrian_countdown_z = _make_pedestrian_countdown("PedestrianSignalCountdown_Z", Vector3(0.19, 1.15, -0.38))
+
+func _make_pedestrian_countdown(node_name: String, pos: Vector3) -> Label3D:
+	var label := Label3D.new()
+	label.name = node_name
+	label.position = pos
+	label.font_size = 30
+	label.pixel_size = 0.004
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.modulate = Color(0.88, 1.0, 0.88)
+	label.text = "WAIT"
+	add_child(label)
+	return label
+
 
 func _make_pedestrian_lamp(node_name: String, pos: Vector3) -> MeshInstance3D:
 	var lamp := MeshInstance3D.new()
