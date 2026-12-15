@@ -178,10 +178,15 @@ func _drive_traffic(delta: float) -> void:
 	var red_light := _is_red_light_ahead(direction)
 	var vehicle_ahead := _is_vehicle_ahead(direction)
 	var pedestrian_ahead := _is_pedestrian_ahead(direction)
-	var emergency_behind := _is_emergency_vehicle_behind(direction)
+	var emergency_distance := _get_emergency_vehicle_behind_distance(direction)
+	var emergency_behind := emergency_distance >= 0.0
 	var should_stop := red_light or vehicle_ahead or pedestrian_ahead
 	var grip := _get_weather_grip()
-	var target_speed := 0.0 if should_stop else (minf(traffic_speed, 3.2) if emergency_behind else traffic_speed) * (0.90 if grip < 1.0 else 1.0)
+	var emergency_speed := 0.0
+	if emergency_behind:
+		var approach_factor := inverse_lerp(2.0, 18.0, emergency_distance)
+		emergency_speed = lerpf(0.9, minf(traffic_speed, 3.2), approach_factor)
+	var target_speed := 0.0 if should_stop else (emergency_speed if emergency_behind else traffic_speed) * (0.90 if grip < 1.0 else 1.0)
 	if emergency_behind and not should_stop:
 		_update_turn_signals(false, true, delta)
 	var previous_speed := speed
@@ -225,8 +230,13 @@ func _is_vehicle_ahead(direction: Vector3) -> bool:
 
 
 func _is_emergency_vehicle_behind(direction: Vector3) -> bool:
+	return _get_emergency_vehicle_behind_distance(direction) >= 0.0
+
+
+func _get_emergency_vehicle_behind_distance(direction: Vector3) -> float:
 	if not traffic_mode or direction.length_squared() < 0.01:
-		return false
+		return -1.0
+	var nearest_distance := -1.0
 	for police_unit in get_tree().get_nodes_in_group("police_units"):
 		if not is_instance_valid(police_unit) or not police_unit is Node3D:
 			continue
@@ -242,8 +252,9 @@ func _is_emergency_vehicle_behind(direction: Vector3) -> bool:
 			var police_forward := -police_unit.global_basis.z
 			police_forward.y = 0.0
 			if police_forward.length_squared() > 0.01 and police_forward.normalized().dot(direction.normalized()) > 0.35:
-				return true
-	return false
+				if nearest_distance < 0.0 or distance < nearest_distance:
+					nearest_distance = distance
+	return nearest_distance
 
 
 func _is_pedestrian_ahead(direction: Vector3) -> bool:
