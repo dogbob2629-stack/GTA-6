@@ -40,3 +40,15 @@ jobs:
             echo "Godot runtime reported script or resource errors."
             exit 1
           fi
+
+      - name: Save migration and recovery smoke test
+        shell: bash
+        run: |
+          set -o pipefail
+          output=$(godot --headless --path . res://tests/save_smoke.tscn 2>&1) || status=$?
+          status=\${status:-0}
+          printf '%s\n' "$output"
+          if [ "$status" -ne 0 ] || grep -E 'SCRIPT ERROR:|Parse Error:|Compile Error:|Failed to load script|ERROR:' <<< "$output"; then
+            echo "Save system smoke test failed."
+            exit 1
+          fi
