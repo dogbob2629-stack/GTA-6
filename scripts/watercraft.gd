@@ -14,6 +14,8 @@ var driver: Node3D
 var entered := false
 var _engine_audio: AudioStreamPlayer3D
 var _weather_controller: Node
+var _base_max_speed := 19.0
+var _impact_cooldown := 0.0
 
 func _ready() -> void:
 	add_to_group("vehicles")
@@ -21,6 +23,7 @@ func _ready() -> void:
 	var weather_nodes := get_tree().get_nodes_in_group("weather_controller")
 	if not weather_nodes.is_empty():
 		_weather_controller = weather_nodes[0]
+	_base_max_speed = max_speed
 	_build_boat()
 	if has_node("/root/AudioSystem"):
 		_engine_audio = AudioStreamPlayer3D.new()
@@ -32,6 +35,7 @@ func _ready() -> void:
 		add_child(_engine_audio)
 
 func _physics_process(delta: float) -> void:
+	_impact_cooldown = maxf(0.0, _impact_cooldown - delta)
 	if not entered or not is_instance_valid(driver):
 		if _engine_audio and _engine_audio.playing:
 			_engine_audio.stop()
@@ -46,7 +50,8 @@ func _physics_process(delta: float) -> void:
 	var grip := 1.0
 	if is_instance_valid(_weather_controller) and _weather_controller.has_method("get_weather_mode") and str(_weather_controller.call("get_weather_mode")) == "rain":
 		grip = 0.9
-	var target_speed: float = throttle * max_speed
+	var condition_factor := lerpf(0.45, 1.0, clampf(durability / 100.0, 0.0, 1.0))
+	var target_speed: float = throttle * max_speed * condition_factor
 	var response := braking if absf(throttle) < 0.05 else acceleration
 	speed = move_toward(speed, target_speed, response * grip * delta)
 	if absf(speed) > 0.12:
@@ -54,11 +59,36 @@ func _physics_process(delta: float) -> void:
 	velocity = -global_basis.z * speed
 	velocity.y = clampf((0.16 - global_position.y) * 3.2, -0.9, 0.9)
 	move_and_slide()
+	_process_impact_damage()
 	driver.global_position = global_position + Vector3(0, 1.25, 0)
 	if _engine_audio:
 		if not _engine_audio.playing:
 			_engine_audio.play()
 		_engine_audio.pitch_scale = clampf(0.82 + absf(speed) * 0.02, 0.82, 1.35)
+
+func _process_impact_damage() -> void:
+	if _impact_cooldown > 0.0 or get_slide_collision_count() == 0:
+		return
+	var impact_speed := velocity.length()
+	if impact_speed < 5.0:
+		return
+	var collision := get_slide_collision(0)
+	var damage := clampf((impact_speed - 4.0) * 1.05, 1.0, 28.0)
+	durability = maxf(0.0, durability - damage)
+	_impact_cooldown = 0.8
+	speed *= 0.55
+	if is_instance_valid(driver) and driver.has_method("show_vehicle_damage"):
+		driver.show_vehicle_damage(int(round(damage)), int(round(durability)))
+
+
+func repair() -> void:
+	durability = 100.0
+	max_speed = _base_max_speed
+
+
+func set_durability(value: float) -> void:
+	durability = clampf(value, 0.0, 100.0)
+
 
 func interact(actor: Node3D) -> String:
 	if entered and driver == actor:
