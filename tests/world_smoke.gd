@@ -46,6 +46,7 @@ func _verify_world() -> void:
 	weather_controller.set("_day_clock", 0.9)
 	test_car.set("entered", true)
 	test_car.call("_process", 0.5)
+	print("WORLD DEBUG: entered=", test_car.get("entered"), " night=", weather_controller.call("is_night"), " headlights=", test_car.get("_headlight_nodes").size())
 	var visible_headlight_count := 0
 	for headlight in test_car.find_children("FunctionalHeadlight", "SpotLight3D", true, false):
 		if headlight.visible:
