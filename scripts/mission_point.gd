@@ -102,8 +102,8 @@ func _on_body_exited(body: Node3D) -> void:
 
 
 func interact(actor: Node3D) -> String:
-	if completed or not visible:
-		return "Это задание уже недоступно."
+	if completed:
+		return "Это задание уже выполнено."
 	if not is_instance_valid(actor) or actor.global_position.distance_to(global_position) > 6.0:
 		return "Подойди ближе к цели задания."
 	var state: Dictionary = GameSave.load_game_state()
