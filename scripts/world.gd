@@ -487,6 +487,21 @@ func _build_enterable_interiors() -> void:
 	cafe.position = Vector3(-104, 0, 38.0)
 	add_child(cafe)
 
+	var home_specs: Array[Dictionary] = [
+		{"title": "Дом семьи Маркес", "position": Vector3(-113, 0, 59)},
+		{"title": "Дом у пальмовой улицы", "position": Vector3(-88, 0, 59)},
+		{"title": "Дом на южной аллее", "position": Vector3(-113, 0, 97)},
+		{"title": "Гостевой дом Palm Grove", "position": Vector3(-88, 0, 97)}
+	]
+	for index in range(home_specs.size()):
+		var home := Node3D.new()
+		home.name = "PalmGroveHomeDoor_%02d" % (index + 1)
+		home.set_script(BUILDING_INTERIOR_SCRIPT)
+		home.set("building_title", str(home_specs[index]["title"]))
+		home.set("interior_origin", Vector3(90.0 + float(index) * 30.0, 250, 0))
+		home.position = home_specs[index]["position"]
+		add_child(home)
+
 func _build_garage() -> void:
 	var garage := Node3D.new()
 	garage.name = "ViceAutoGarage"
