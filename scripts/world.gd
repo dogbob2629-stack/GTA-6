@@ -125,25 +125,31 @@ func _build_environment() -> void:
 	env.sky.sky_material = sky_mat
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.72, 0.78, 0.88)
-	env.ambient_light_energy = 0.72
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 1.08
-	env.glow_enabled = true
-	env.glow_intensity = 0.32
-	env.glow_bloom = 0.06
-	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.08
-	env.adjustment_saturation = 1.12
 	world_env.environment = env
 	add_child(world_env)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-38, -28, 0)
-	sun.light_energy = 1.25
-	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 110.0
 	sun.shadow_bias = 0.035
 	sun.shadow_normal_bias = 1.2
+	_apply_graphics_profile(env, sun)
 	add_child(sun)
+
+func _apply_graphics_profile(env: Environment, sun: DirectionalLight3D) -> void:
+	var realistic := true
+	if has_node("/root/GameSave"):
+		realistic = str(GameSave.settings.get("graphics_mode", "realistic")) == "realistic"
+	env.ambient_light_energy = 0.72 if realistic else 0.60
+	env.tonemap_exposure = 1.08 if realistic else 1.0
+	env.glow_enabled = realistic
+	env.glow_intensity = 0.32 if realistic else 0.12
+	env.glow_bloom = 0.06 if realistic else 0.0
+	env.adjustment_enabled = true
+	env.adjustment_contrast = 1.08 if realistic else 1.02
+	env.adjustment_saturation = 1.12 if realistic else 1.04
+	sun.light_energy = 1.25 if realistic else 1.05
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 110.0 if realistic else 72.0
 
 func _build_weather_controller() -> void:
 	weather_controller = Node3D.new()
