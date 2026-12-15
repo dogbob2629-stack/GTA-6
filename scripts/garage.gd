@@ -210,9 +210,13 @@ func upgrade_nearby(actor: Node3D, upgrade_type: String) -> String:
 	target.call("apply_upgrades", updated_levels)
 	state["money"] = int(state.get("money", 0)) - price
 	_store_vehicle_state(state, target)
+	var unlocked_achievements: Array[Dictionary] = AchievementManager.evaluate(state)
 	if not GameSave.save_game_state(state):
 		target.call("apply_upgrades", levels)
 		return "Не удалось сохранить тюнинг. Изменения отменены."
+	for achievement in unlocked_achievements:
+		if is_instance_valid(actor) and actor.has_method("notify_discovery"):
+			actor.notify_discovery("ДОСТИЖЕНИЕ: " + str(achievement.get("title", "")), str(achievement.get("description", "")) + " Награда: $" + str(achievement.get("reward", 0)))
 	var upgrade_names := {"engine": "двигатель", "handling": "управляемость", "brakes": "тормоза"}
 	return "Улучшение «%s» установлено: уровень %d/3. Списано $%d." % [str(upgrade_names[upgrade_type]), current_level + 1, price]
 
