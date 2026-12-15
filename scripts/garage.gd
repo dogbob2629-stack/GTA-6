@@ -80,6 +80,9 @@ func spawn_owned_vehicles() -> void:
 			else:
 				spawned.set("durability", clampf(float(saved.get("durability", 100.0)), 0.0, 100.0))
 			spawned.set("fuel", clampf(float(saved.get("fuel", 100.0)), 0.0, 100.0))
+			var saved_upgrades: Variant = saved.get("upgrades", {})
+			if saved_upgrades is Dictionary and spawned.has_method("apply_upgrades"):
+				spawned.call("apply_upgrades", saved_upgrades)
 			break
 
 func repair_nearby(actor: Node3D) -> String:
@@ -154,6 +157,66 @@ func refuel_nearby(actor: Node3D) -> String:
 		return "Не удалось сохранить заправку."
 	return "Полный бак за $%d." % cost
 
+func get_nearby_owned_vehicle(actor: Node3D) -> Node3D:
+	if actor == null:
+		return null
+	var current: Variant = actor.get("current_vehicle")
+	if current is Node3D and _is_owned_vehicle(current):
+		return current
+	var nearest_distance := 12.0
+	var nearest: Node3D
+	for vehicle in get_tree().get_nodes_in_group("vehicles"):
+		if not is_instance_valid(vehicle) or not _is_owned_vehicle(vehicle):
+			continue
+		var distance := actor.global_position.distance_to(vehicle.global_position)
+		if distance < nearest_distance:
+			nearest_distance = distance
+			nearest = vehicle
+	return nearest
+
+
+func get_upgrade_levels(actor: Node3D) -> Dictionary:
+	var target := get_nearby_owned_vehicle(actor)
+	if target == null or not target.has_method("get_upgrade_data"):
+		return {}
+	return target.call("get_upgrade_data")
+
+
+func upgrade_nearby(actor: Node3D, upgrade_type: String) -> String:
+	var costs: Dictionary = {
+		"engine": [750, 1300, 2100],
+		"handling": [600, 1100, 1800],
+		"brakes": [500, 950, 1600]
+	}
+	if not costs.has(upgrade_type):
+		return "Такое улучшение недоступно."
+	var target := get_nearby_owned_vehicle(actor)
+	if target == null:
+		return "Подгони личный автомобиль к гаражу или сядь в него."
+	if not target.has_method("get_upgrade_data") or not target.has_method("apply_upgrades"):
+		return "Эта модель не поддерживает тюнинг."
+	var levels: Dictionary = target.call("get_upgrade_data")
+	var current_level := clampi(int(levels.get(upgrade_type, 0)), 0, 3)
+	if current_level >= 3:
+		return "Это улучшение уже максимального уровня."
+	var price := int(costs[upgrade_type][current_level])
+	var state: Dictionary = GameSave.load_game_state()
+	if state.is_empty():
+		return "Не удалось загрузить сохранение."
+	if int(state.get("money", 0)) < price:
+		return "Улучшение стоит $%d. Не хватает денег." % price
+	var updated_levels := levels.duplicate(true)
+	updated_levels[upgrade_type] = current_level + 1
+	target.call("apply_upgrades", updated_levels)
+	state["money"] = int(state.get("money", 0)) - price
+	_store_vehicle_state(state, target)
+	if not GameSave.save_game_state(state):
+		target.call("apply_upgrades", levels)
+		return "Не удалось сохранить тюнинг. Изменения отменены."
+	var upgrade_names := {"engine": "двигатель", "handling": "управляемость", "brakes": "тормоза"}
+	return "Улучшение «%s» установлено: уровень %d/3. Списано $%d." % [str(upgrade_names[upgrade_type]), current_level + 1, price]
+
+
 func _is_owned_vehicle(vehicle: Node3D) -> bool:
 	if not is_instance_valid(vehicle):
 		return false
@@ -174,7 +237,8 @@ func _store_vehicle_state(state: Dictionary, vehicle: Node3D) -> void:
 		"position": vehicle.global_position,
 		"rotation": vehicle.global_rotation,
 		"durability": float(vehicle.get("durability")),
-		"fuel": float(vehicle.get("fuel"))
+		"fuel": float(vehicle.get("fuel")),
+		"upgrades": vehicle.call("get_upgrade_data") if vehicle.has_method("get_upgrade_data") else {}
 	}
 	var replaced := false
 	for index in range(saved_states.size()):
