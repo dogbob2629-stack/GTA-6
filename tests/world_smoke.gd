@@ -322,6 +322,20 @@ func _verify_world() -> void:
 	if float(boat.get("speed")) <= 0.0 or player.current_vehicle != boat:
 		_fail("Speedboat did not accept player driving input.")
 		return
+	boat.set("speed", 12.0)
+	boat.call("_update_wake_effects")
+	var active_wake_count := 0
+	for wake in boat.get("_wake_emitters"):
+		if is_instance_valid(wake) and wake.emitting:
+			active_wake_count += 1
+	if active_wake_count != 2 or not bool(boat.get("_bow_spray").emitting):
+		_fail("Speedboat wake and bow spray did not activate at cruising speed.")
+		return
+	boat.set("speed", 0.0)
+	boat.call("_update_wake_effects")
+	if bool(boat.get("_bow_spray").emitting):
+		_fail("Speedboat bow spray remained active after stopping.")
+		return
 	boat.call("interact", player)
 	player.set_mobile_direction(Vector2.ZERO)
 	if player.current_vehicle != null or player.global_position.x > 142.1:
