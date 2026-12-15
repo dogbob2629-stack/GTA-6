@@ -351,7 +351,6 @@ func _build_city() -> void:
 
 
 func _add_building_windows(pos: Vector3, width: float, height: float, depth: float) -> void:
-	var columns := maxi(2, int(floor(width / 2.2)))
 	var floors := maxi(2, int(floor(height / 3.2)))
 	var window_mesh := QuadMesh.new()
 	window_mesh.size = Vector2(0.92, 1.18)
@@ -361,23 +360,34 @@ func _add_building_windows(pos: Vector3, width: float, height: float, depth: flo
 	glass.roughness = 0.2
 	glass.emission_enabled = true
 	glass.emission = Color(0.018, 0.055, 0.075)
-	var windows := MultiMesh.new()
-	windows.transform_format = MultiMesh.TRANSFORM_3D
-	windows.mesh = window_mesh
-	windows.instance_count = columns * floors
-	var index := 0
-	for floor_index in range(floors):
-		for column_index in range(columns):
-			var x := (float(column_index) - float(columns - 1) * 0.5) * (width / float(columns))
-			var y := 1.8 + float(floor_index) * 2.7
-			windows.set_instance_transform(index, Transform3D(Basis.IDENTITY, Vector3(x, y, 0)))
-			index += 1
-	var facade := MultiMeshInstance3D.new()
-	facade.name = "FacadeWindows"
-	facade.multimesh = windows
-	facade.material_override = glass
-	facade.position = Vector3(pos.x, 0, pos.z + depth * 0.5 + 0.035)
-	add_child(facade)
+	var facade_specs: Array[Dictionary] = [
+		{"label": "Front", "span": width, "offset": Vector3(0, 0, depth * 0.5 + 0.035), "yaw": 0.0},
+		{"label": "Rear", "span": width, "offset": Vector3(0, 0, -depth * 0.5 - 0.035), "yaw": PI},
+		{"label": "Right", "span": depth, "offset": Vector3(width * 0.5 + 0.035, 0, 0), "yaw": PI * 0.5},
+		{"label": "Left", "span": depth, "offset": Vector3(-width * 0.5 - 0.035, 0, 0), "yaw": -PI * 0.5}
+	]
+	for facade_spec in facade_specs:
+		var facade_width := float(facade_spec["span"])
+		var columns := maxi(2, int(floor(facade_width / 2.2)))
+		var windows := MultiMesh.new()
+		windows.transform_format = MultiMesh.TRANSFORM_3D
+		windows.mesh = window_mesh
+		windows.instance_count = columns * floors
+		var index := 0
+		for floor_index in range(floors):
+			for column_index in range(columns):
+				var x := (float(column_index) - float(columns - 1) * 0.5) * (facade_width / float(columns))
+				var y := 1.8 + float(floor_index) * 2.7
+				windows.set_instance_transform(index, Transform3D(Basis.IDENTITY, Vector3(x, y, 0)))
+				index += 1
+		var facade := MultiMeshInstance3D.new()
+		facade.name = "FacadeWindows_" + str(facade_spec["label"])
+		facade.add_to_group("building_facades")
+		facade.multimesh = windows
+		facade.material_override = glass
+		facade.position = pos + facade_spec["offset"]
+		facade.rotation.y = float(facade_spec["yaw"])
+		add_child(facade)
 
 func _build_expansion_districts() -> void:
 	# Airport district: runway, taxi lines and a compact terminal.
