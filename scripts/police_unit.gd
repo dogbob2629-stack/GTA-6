@@ -9,6 +9,8 @@ var _capture_done := false
 var _siren: AudioStreamPlayer3D
 var _red_lamp: MeshInstance3D
 var _blue_lamp: MeshInstance3D
+var _red_beacon_light: OmniLight3D
+var _blue_beacon_light: OmniLight3D
 var _lamp_clock := 0.0
 var _last_known_player_position := Vector3.ZERO
 var _search_clock := 0.0
@@ -178,11 +180,20 @@ func _update_lights(delta: float) -> void:
 	if _response_state != "PURSUIT":
 		_set_lamp(_red_lamp, false)
 		_set_lamp(_blue_lamp, false)
+		_set_beacon_light(_red_beacon_light, false)
+		_set_beacon_light(_blue_beacon_light, false)
 		return
 	_lamp_clock += delta
 	var red_on := fposmod(_lamp_clock, 0.8) < 0.4
 	_set_lamp(_red_lamp, red_on)
 	_set_lamp(_blue_lamp, not red_on)
+	_set_beacon_light(_red_beacon_light, red_on)
+	_set_beacon_light(_blue_beacon_light, not red_on)
+
+
+func _set_beacon_light(beacon: OmniLight3D, enabled: bool) -> void:
+	if is_instance_valid(beacon):
+		beacon.light_energy = 1.7 if enabled else 0.0
 
 
 func are_emergency_lights_active() -> bool:
@@ -220,6 +231,8 @@ func _build_vehicle() -> void:
 	add_child(roof)
 	_red_lamp = _make_lightbar(Vector3(-0.38, 1.94, 0.0), Color(1.0, 0.035, 0.025))
 	_blue_lamp = _make_lightbar(Vector3(0.38, 1.94, 0.0), Color(0.025, 0.16, 1.0))
+	_red_beacon_light = _make_beacon_light("RedBeaconGlow", Vector3(-0.38, 2.0, 0.0), Color(1.0, 0.025, 0.015))
+	_blue_beacon_light = _make_beacon_light("BlueBeaconGlow", Vector3(0.38, 2.0, 0.0), Color(0.025, 0.12, 1.0))
 	for x in [-0.95, 0.95]:
 		for z in [-1.35, 1.35]:
 			var wheel := MeshInstance3D.new()
@@ -240,6 +253,18 @@ func _build_vehicle() -> void:
 	collision.shape = shape
 	collision.position.y = 0.82
 	add_child(collision)
+
+func _make_beacon_light(light_name: String, pos: Vector3, color: Color) -> OmniLight3D:
+	var beacon := OmniLight3D.new()
+	beacon.name = light_name
+	beacon.position = pos
+	beacon.light_color = color
+	beacon.light_energy = 0.0
+	beacon.omni_range = 7.5
+	beacon.shadow_enabled = false
+	add_child(beacon)
+	return beacon
+
 
 func _make_lightbar(pos: Vector3, color: Color) -> MeshInstance3D:
 	var lamp := MeshInstance3D.new()
