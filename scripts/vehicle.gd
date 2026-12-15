@@ -205,6 +205,8 @@ func repair() -> void:
 
 func interact(actor: Node3D) -> String:
 	if traffic_vehicle_type == "bus":
+		if passenger != null and not is_instance_valid(passenger):
+			passenger = null
 		if passenger == actor:
 			passenger = null
 			if actor.has_method("exit_vehicle"):
