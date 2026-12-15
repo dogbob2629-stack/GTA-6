@@ -3,6 +3,9 @@ extends CharacterBody3D
 @export var acceleration := 13.0
 @export var braking := 22.0
 @export var max_speed := 25.0
+@export var vehicle_name := "Coastal Coupe"
+@export var vehicle_color := Color(0.72, 0.12, 0.09)
+var owner_vehicle_id := ""
 @export var steering_speed := 1.8
 @export var traffic_mode := false
 @export var traffic_speed := 9.0
@@ -121,7 +124,7 @@ func repair() -> void:
 	durability = 100.0
 	max_speed = 25.0
 	if _paint_material:
-		_paint_material.albedo_color = Color(0.72, 0.12, 0.09)
+		_paint_material.albedo_color = vehicle_color
 
 func interact(actor: Node3D) -> String:
 	if entered and driver == actor:
@@ -145,6 +148,7 @@ func interact(actor: Node3D) -> String:
 
 func _build_car() -> void:
 	var body := MeshInstance3D.new()
+	body.name = "VehicleBody"
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3(2.0, 0.72, 4.2)
 	body.mesh = mesh
