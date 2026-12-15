@@ -119,6 +119,9 @@ func _verify_world() -> void:
 	if detailed_car.find_child("ExhaustPipe_1.0", true, false) == null or detailed_car.find_child("VehicleExhaust", true, false) == null:
 		_fail("Player coupe exhaust pipes or exhaust particle effect are missing.")
 		return
+	if detailed_car.find_child("RegistrationPlate_Front", true, false) == null or detailed_car.find_child("RegistrationPlate_Rear", true, false) == null or detailed_car.find_child("RegistrationText_Front", true, false) == null or detailed_car.find_child("RegistrationText_Rear", true, false) == null:
+		_fail("Vehicle front/rear registration plate details are missing.")
+		return
 	for cockpit_part in ["CockpitDashboard", "CockpitSteeringWheel", "CockpitRearViewMirror", "CockpitDriverSeat"]:
 		if detailed_car.find_child(cockpit_part, true, false) == null:
 			_fail("Player coupe cockpit part is missing: " + cockpit_part)
