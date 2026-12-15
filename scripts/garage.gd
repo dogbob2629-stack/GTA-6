@@ -52,12 +52,27 @@ func spawn_owned_vehicles() -> void:
 	if state.is_empty():
 		return
 	var owned: Array = state.get("owned_vehicles", [])
+	var saved_states: Array = state.get("owned_vehicle_states", [])
 	for index in range(owned.size()):
 		var id := str(owned[index])
 		var item := _find_catalog_item(id)
 		if item.is_empty() or _find_spawned_vehicle(id) != null:
 			continue
 		_spawn_owned_vehicle(item, index)
+		var spawned := _find_spawned_vehicle(id)
+		if spawned == null:
+			continue
+		for saved in saved_states:
+			if str(saved.get("id", "")) != id:
+				continue
+			var saved_position: Variant = saved.get("position", spawned.global_position)
+			var saved_rotation: Variant = saved.get("rotation", spawned.global_rotation)
+			if saved_position is Vector3:
+				spawned.global_position = saved_position
+			if saved_rotation is Vector3:
+				spawned.global_rotation = saved_rotation
+			spawned.set("durability", clampf(float(saved.get("durability", 100.0)), 0.0, 100.0))
+			break
 
 func repair_nearby(actor: Node3D) -> String:
 	var target: Node3D
