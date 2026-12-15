@@ -1057,6 +1057,7 @@ func _build_marina_services() -> void:
 		service.set("service_price", int(spec["price"]))
 		service.set("service_color", spec["color"])
 		service.position = spec["position"]
+		service.add_to_group("marina_services")
 		add_child(service)
 
 func _build_traffic() -> void:
