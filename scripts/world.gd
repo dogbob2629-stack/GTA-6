@@ -365,33 +365,40 @@ func _add_building_windows(pos: Vector3, width: float, height: float, depth: flo
 	glass.emission_enabled = true
 	glass.emission = Color(0.018, 0.055, 0.075)
 	var facade_specs: Array[Dictionary] = [
-		{"label": "Front", "span": width, "offset": Vector3(0, 0, depth * 0.5 + 0.035), "yaw": 0.0},
-		{"label": "Rear", "span": width, "offset": Vector3(0, 0, -depth * 0.5 - 0.035), "yaw": PI},
-		{"label": "Right", "span": depth, "offset": Vector3(width * 0.5 + 0.035, 0, 0), "yaw": PI * 0.5},
-		{"label": "Left", "span": depth, "offset": Vector3(-width * 0.5 - 0.035, 0, 0), "yaw": -PI * 0.5}
+		{"span": width, "offset": Vector3(0, 0, depth * 0.5 + 0.035), "yaw": 0.0},
+		{"span": width, "offset": Vector3(0, 0, -depth * 0.5 - 0.035), "yaw": PI},
+		{"span": depth, "offset": Vector3(width * 0.5 + 0.035, 0, 0), "yaw": PI * 0.5},
+		{"span": depth, "offset": Vector3(-width * 0.5 - 0.035, 0, 0), "yaw": -PI * 0.5}
 	]
+	var total_windows := 0
+	for facade_spec in facade_specs:
+		var facade_width := float(facade_spec["span"])
+		total_windows += maxi(2, int(floor(facade_width / 2.2))) * floors
+	var windows := MultiMesh.new()
+	windows.transform_format = MultiMesh.TRANSFORM_3D
+	windows.mesh = window_mesh
+	windows.instance_count = total_windows
+	var index := 0
 	for facade_spec in facade_specs:
 		var facade_width := float(facade_spec["span"])
 		var columns := maxi(2, int(floor(facade_width / 2.2)))
-		var windows := MultiMesh.new()
-		windows.transform_format = MultiMesh.TRANSFORM_3D
-		windows.mesh = window_mesh
-		windows.instance_count = columns * floors
-		var index := 0
+		var yaw := float(facade_spec["yaw"])
+		var rotation_basis := Basis(Vector3.UP, yaw)
+		var offset: Vector3 = facade_spec["offset"]
 		for floor_index in range(floors):
 			for column_index in range(columns):
 				var x := (float(column_index) - float(columns - 1) * 0.5) * (facade_width / float(columns))
 				var y := 1.8 + float(floor_index) * 2.7
-				windows.set_instance_transform(index, Transform3D(Basis.IDENTITY, Vector3(x, y, 0)))
+				var local_position := offset + rotation_basis * Vector3(x, y, 0)
+				windows.set_instance_transform(index, Transform3D(rotation_basis, local_position))
 				index += 1
-		var facade := MultiMeshInstance3D.new()
-		facade.name = "FacadeWindows_" + str(facade_spec["label"])
-		facade.add_to_group("building_facades")
-		facade.multimesh = windows
-		facade.material_override = glass
-		facade.position = pos + facade_spec["offset"]
-		facade.rotation.y = float(facade_spec["yaw"])
-		add_child(facade)
+	var facade := MultiMeshInstance3D.new()
+	facade.name = "FacadeWindows"
+	facade.add_to_group("building_facades")
+	facade.multimesh = windows
+	facade.material_override = glass
+	facade.position = pos
+	add_child(facade)
 
 
 func _set_window_lighting(night: bool) -> void:
