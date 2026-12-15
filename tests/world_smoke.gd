@@ -682,6 +682,18 @@ func _verify_world() -> void:
 	if visible_calipers != 4:
 		_fail("Brake upgrade did not reveal all four brake calipers.")
 		return
+	var paint_result := str(garage_node.call("paint_nearby", player, 1))
+	if not paint_result.contains("нанесён") or str(owned_car.call("get_paint_id")) != "ocean_blue":
+		_fail("Garage paint service did not apply the selected finish.")
+		return
+	var paint_state := GameSave.load_game_state()
+	var paint_saved := false
+	for paint_record in paint_state.get("owned_vehicle_states", []):
+		if str(paint_record.get("id", "")) == str(owned_car.get("owner_vehicle_id")) and str(paint_record.get("paint_id", "")) == "ocean_blue":
+			paint_saved = true
+	if not paint_saved:
+		_fail("Vehicle paint finish was not persisted.")
+		return
 	var upgraded_speed := float(owned_car.get("max_speed"))
 	owned_car.call("repair")
 	if not is_equal_approx(float(owned_car.get("max_speed")), upgraded_speed):
