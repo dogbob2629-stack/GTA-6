@@ -117,7 +117,7 @@ func _default_state() -> Dictionary:
 		"map_waypoint": null,
 		"wanted_state": {},
 		"watercraft_state": {},
-		"world_stats": {"play_seconds": 0.0, "walking_distance_m": 0.0, "driving_distance_m": 0.0, "total_distance_m": 0.0}
+		"world_stats": {"play_seconds": 0.0, "walking_distance_m": 0.0, "driving_distance_m": 0.0, "total_distance_m": 0.0, "money_earned": 0, "money_spent": 0, "transactions_count": 0}
 	}
 
 func _normalize_state(raw_state: Dictionary) -> Dictionary:
