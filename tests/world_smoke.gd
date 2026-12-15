@@ -138,6 +138,24 @@ func _verify_world() -> void:
 	if bool(traffic_car.call("_is_pedestrian_ahead", test_direction)):
 		_fail("Traffic pedestrian detection cache did not refresh after its timer expired.")
 		return
+	var test_traffic_obstacle := Node3D.new()
+	test_traffic_obstacle.name = "TrafficVehicleCacheTestObstacle"
+	test_traffic_obstacle.add_to_group("vehicles")
+	test_traffic_obstacle.global_position = traffic_car.global_position + test_direction * 5.0
+	traffic_car.set("_vehicle_scan_timer", 0.0)
+	world.add_child(test_traffic_obstacle)
+	if not bool(traffic_car.call("_is_vehicle_ahead", test_direction)):
+		_fail("Traffic did not detect another vehicle directly ahead.")
+		test_traffic_obstacle.queue_free()
+		return
+	test_traffic_obstacle.queue_free()
+	if not bool(traffic_car.call("_is_vehicle_ahead", test_direction)):
+		_fail("Traffic vehicle detection cache did not retain its short valid result.")
+		return
+	traffic_car.set("_vehicle_scan_timer", 0.0)
+	if bool(traffic_car.call("_is_vehicle_ahead", test_direction)):
+		_fail("Traffic vehicle detection cache did not refresh after its timer expired.")
+		return
 	await get_tree().process_frame
 
 	var test_police := CharacterBody3D.new()
