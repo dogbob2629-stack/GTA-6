@@ -395,6 +395,7 @@ func _build_registration_plates(is_bus: bool) -> void:
 		var plate_mesh := BoxMesh.new()
 		plate_mesh.size = Vector3(0.76, 0.22, 0.035)
 		plate.mesh = plate_mesh
+		plate.add_to_group("vehicle_registration_plates")
 		plate.position = Vector3(0.0, 0.79, -2.135 if is_front else 2.135)
 		var plate_material := StandardMaterial3D.new()
 		plate_material.albedo_color = Color(0.88, 0.90, 0.84)
@@ -404,6 +405,7 @@ func _build_registration_plates(is_bus: bool) -> void:
 		add_child(plate)
 		var lettering := Label3D.new()
 		lettering.name = "RegistrationText_Front" if is_front else "RegistrationText_Rear"
+		lettering.add_to_group("vehicle_registration_plates")
 		lettering.text = plate_text
 		lettering.font_size = 30
 		lettering.pixel_size = 0.0038
@@ -413,7 +415,6 @@ func _build_registration_plates(is_bus: bool) -> void:
 		if is_front:
 			lettering.rotation.y = PI
 		add_child(lettering)
-		add_to_group("vehicle_registration_plates")
 
 
 func _build_car() -> void:
