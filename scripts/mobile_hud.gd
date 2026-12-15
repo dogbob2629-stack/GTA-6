@@ -16,6 +16,7 @@ var money_label: Label
 var weather_label: Label
 var objective_label: Label
 var vehicle_status_label: Label
+var navigation_label: Label
 
 func _ready() -> void:
 	_build_ui()
@@ -54,6 +55,47 @@ func _process(_delta: float) -> void:
 			var current_fuel := int(round(float(current_vehicle.get("fuel"))))
 			var current_condition := int(round(float(current_vehicle.get("durability"))))
 			vehicle_status_label.text = "СКОРОСТЬ %d км/ч   •   ТОПЛИВО %d%%   •   СОСТОЯНИЕ %d%%" % [current_speed, current_fuel, current_condition]
+	if navigation_label and target_player:
+		_update_navigation_display()
+
+func _update_navigation_display() -> void:
+	var target_position: Variant = null
+	var target_name := ""
+	if has_node("/root/GameSave"):
+		var state: Dictionary = GameSave.active_state
+		var activity: Dictionary = state.get("active_activity", {})
+		var activity_destination: Variant = activity.get("destination", null)
+		if not activity.is_empty() and activity_destination is Vector3:
+			target_position = activity_destination
+			target_name = str(activity.get("title", "Работа"))
+		else:
+			var active_mission := str(state.get("active_mission", ""))
+			if not active_mission.is_empty():
+				for point in get_tree().get_nodes_in_group("mission_points"):
+					if is_instance_valid(point) and str(point.get("mission_id")) == active_mission:
+						target_position = point.global_position
+						target_name = str(point.get("title", "Задание"))
+						break
+	if not target_position is Vector3:
+		navigation_label.text = "КОМПАС   •   СВОБОДНОЕ ИССЛЕДОВАНИЕ"
+		return
+	var offset: Vector3 = target_position - target_player.global_position
+	offset.y = 0.0
+	var distance := int(round(offset.length()))
+	var direction_text := "•"
+	if offset.length() > 0.5 and target_player.camera_pivot:
+		var target_angle := atan2(-offset.x, -offset.z)
+		var relative_angle := wrapf(target_angle - target_player.camera_pivot.global_rotation.y, -PI, PI)
+		var directions: Array[String] = ["↑", "↗", "→", "↘", "↓", "↙", "←", "↖"]
+		var sector := posmod(int(round(relative_angle / (PI / 4.0))), 8)
+		direction_text = directions[sector]
+	var heading := "N"
+	if target_player.camera_pivot:
+		var yaw := wrapf(target_player.camera_pivot.global_rotation.y, -PI, PI)
+		var heading_names: Array[String] = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+		var heading_sector := posmod(int(round(yaw / (PI / 4.0))), 8)
+		heading = heading_names[heading_sector]
+	navigation_label.text = "%s   •   ЦЕЛЬ %s %d м" % [heading, direction_text, distance]
 
 func _on_wanted_level_changed(level: int) -> void:
 	if wanted_label and has_node("/root/WantedSystem"):
@@ -96,6 +138,18 @@ func _build_ui() -> void:
 	objective_label.add_theme_color_override("font_color", Color(0.98, 0.86, 0.58))
 	objective_label.text = "РАБОТЫ  •  доступны на досках города"
 	root.add_child(objective_label)
+	navigation_label = Label.new()
+	navigation_label.name = "NavigationCompass"
+	navigation_label.size = Vector2(360, 28)
+	navigation_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	navigation_label.position.y = 18
+	navigation_label.add_theme_font_size_override("font_size", 15)
+	navigation_label.add_theme_color_override("font_color", Color(0.82, 0.94, 1.0, 0.96))
+	navigation_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
+	navigation_label.add_theme_constant_override("shadow_offset_x", 2)
+	navigation_label.add_theme_constant_override("shadow_offset_y", 2)
+	navigation_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(navigation_label)
 	vehicle_status_label = Label.new()
 	vehicle_status_label.position = Vector2(24, 184)
 	vehicle_status_label.add_theme_font_size_override("font_size", 12)
@@ -154,6 +208,8 @@ func _layout_ui() -> void:
 	if shop_panel and is_instance_valid(shop_panel):
 		shop_panel.position = (get_viewport().get_visible_rect().size - shop_panel.size) * 0.5
 	var size := get_viewport().get_visible_rect().size
+	if navigation_label:
+		navigation_label.position.x = (size.x - navigation_label.size.x) * 0.5
 	camera_pad.position = Vector2(size.x * 0.48, 0)
 	camera_pad.size = Vector2(size.x * 0.52, size.y)
 	joystick.position = Vector2(28, size.y - 178)
