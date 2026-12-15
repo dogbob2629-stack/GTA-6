@@ -27,12 +27,16 @@ var _paint_material: StandardMaterial3D
 var _wheel_nodes: Array[MeshInstance3D] = []
 var _headlight_nodes: Array[SpotLight3D] = []
 var _light_check_clock := 0.0
+var _weather_controller: Node
 var _engine_audio: AudioStreamPlayer3D
 
 func _ready() -> void:
 	_base_max_speed = max_speed
 	_apply_condition_effects()
 	add_to_group("vehicles")
+	var weather_nodes := get_tree().get_nodes_in_group("weather_controller")
+	if not weather_nodes.is_empty():
+		_weather_controller = weather_nodes[0]
 	_build_car()
 	if has_node("/root/AudioSystem"):
 		_engine_audio = AudioStreamPlayer3D.new()
@@ -82,11 +86,12 @@ func _physics_process(delta: float) -> void:
 		throttle = 0.0
 	if throttle > 0.05:
 		fuel = maxf(0.0, fuel - fuel_consumption * throttle * delta)
-	var target_speed := throttle * max_speed
-	var rate := braking if abs(throttle) < 0.05 else acceleration
+	var grip := _get_weather_grip()
+	var target_speed := throttle * max_speed * (0.92 if grip < 1.0 else 1.0)
+	var rate := (braking if abs(throttle) < 0.05 else acceleration) * grip
 	speed = move_toward(speed, target_speed, rate * delta)
 	if abs(speed) > 0.15:
-		rotation.y -= steering * steering_speed * delta * clamp(abs(speed) / max_speed, 0.18, 1.0) * sign(speed)
+		rotation.y -= steering * steering_speed * (0.78 if grip < 1.0 else 1.0) * delta * clamp(abs(speed) / max_speed, 0.18, 1.0) * sign(speed)
 	velocity = -global_basis.z * speed
 	velocity.y -= 18.0 * delta
 	move_and_slide()
@@ -123,8 +128,9 @@ func _drive_traffic(delta: float) -> void:
 	var red_light := _is_red_light_ahead(direction)
 	var vehicle_ahead := _is_vehicle_ahead(direction)
 	var should_stop := red_light or vehicle_ahead
-	var target_speed := 0.0 if should_stop else traffic_speed
-	var response := braking * 1.35 if should_stop else acceleration * 0.55
+	var grip := _get_weather_grip()
+	var target_speed := 0.0 if should_stop else traffic_speed * (0.90 if grip < 1.0 else 1.0)
+	var response := (braking * 1.35 if should_stop else acceleration * 0.55) * grip
 	speed = move_toward(speed, target_speed, response * delta)
 	velocity = -global_basis.z * speed
 	velocity.y -= 18.0 * delta
@@ -132,6 +138,12 @@ func _drive_traffic(delta: float) -> void:
 	_process_impact_damage()
 	_rotate_wheels(delta)
 	_update_engine_audio()
+
+func _get_weather_grip() -> float:
+	if is_instance_valid(_weather_controller) and _weather_controller.has_method("get_weather_mode"):
+		if str(_weather_controller.call("get_weather_mode")) == "rain":
+			return 0.72
+	return 1.0
 
 func _is_vehicle_ahead(direction: Vector3) -> bool:
 	if direction.length_squared() < 0.01:
