@@ -114,6 +114,8 @@ func _sync_police_units(level: int) -> void:
 
 func _build_environment() -> void:
 	var world_env := WorldEnvironment.new()
+	world_env.name = "WorldEnvironment"
+	world_env.add_to_group("world_graphics_environment")
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	env.sky = Sky.new()
@@ -129,6 +131,8 @@ func _build_environment() -> void:
 	world_env.environment = env
 	add_child(world_env)
 	var sun := DirectionalLight3D.new()
+	sun.name = "DirectionalLight3D"
+	sun.add_to_group("world_graphics_sun")
 	sun.rotation_degrees = Vector3(-38, -28, 0)
 	sun.shadow_bias = 0.035
 	sun.shadow_normal_bias = 1.2
