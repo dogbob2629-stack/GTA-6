@@ -184,8 +184,7 @@ func _drive_traffic(delta: float) -> void:
 	var grip := _get_weather_grip()
 	var emergency_speed := 0.0
 	if emergency_behind:
-		var approach_factor := inverse_lerp(2.0, 18.0, emergency_distance)
-		emergency_speed = lerpf(0.9, minf(traffic_speed, 3.2), approach_factor)
+		emergency_speed = _get_emergency_yield_speed(emergency_distance)
 	var target_speed := 0.0 if should_stop else (emergency_speed if emergency_behind else traffic_speed) * (0.90 if grip < 1.0 else 1.0)
 	if emergency_behind and not should_stop:
 		_update_turn_signals(false, true, delta)
@@ -200,6 +199,11 @@ func _drive_traffic(delta: float) -> void:
 	_process_impact_damage()
 	_rotate_wheels(delta)
 	_update_engine_audio()
+
+func _get_emergency_yield_speed(distance: float) -> float:
+	var approach_factor := inverse_lerp(2.0, 18.0, clampf(distance, 2.0, 18.0))
+	return lerpf(0.9, minf(traffic_speed, 3.2), approach_factor)
+
 
 func _get_weather_grip() -> float:
 	if is_instance_valid(_weather_controller) and _weather_controller.has_method("get_weather_mode"):
