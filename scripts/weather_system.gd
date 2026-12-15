@@ -13,6 +13,7 @@ var _rain_audio: AudioStreamPlayer3D
 var _sky_material: ProceduralSkyMaterial
 
 func _ready() -> void:
+	add_to_group("weather_controller")
 	_build_rain()
 	_apply_weather()
 
