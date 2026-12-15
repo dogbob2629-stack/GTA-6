@@ -4,6 +4,15 @@ extends Node3D
 const CAR_SCRIPT = preload("res://scripts/vehicle.gd")
 
 @export var garage_name := "VICE AUTO GARAGE"
+var paint_catalog: Array[Dictionary] = [
+	{"id": "factory_red", "name": "Красный закат", "price": 0, "color": Color(0.72, 0.12, 0.09)},
+	{"id": "ocean_blue", "name": "Океанский синий", "price": 380, "color": Color(0.035, 0.22, 0.62)},
+	{"id": "midnight_black", "name": "Полночный чёрный", "price": 520, "color": Color(0.025, 0.035, 0.055)},
+	{"id": "pearl_white", "name": "Жемчужный белый", "price": 650, "color": Color(0.86, 0.88, 0.86)},
+	{"id": "sunset_gold", "name": "Золотой закат", "price": 780, "color": Color(0.92, 0.48, 0.12)},
+	{"id": "coast_teal", "name": "Бирюза побережья", "price": 900, "color": Color(0.02, 0.56, 0.52)}
+]
+
 var catalog: Array[Dictionary] = [
 	{"id": "coastal_coupe", "name": "Coastal Coupe", "price": 0, "speed": 25.0, "color": Color(0.72, 0.12, 0.09)},
 	{"id": "sunset_gt", "name": "Sunset GT", "price": 1850, "speed": 30.0, "color": Color(0.92, 0.48, 0.12)},
@@ -83,6 +92,10 @@ func spawn_owned_vehicles() -> void:
 			var saved_upgrades: Variant = saved.get("upgrades", {})
 			if saved_upgrades is Dictionary and spawned.has_method("apply_upgrades"):
 				spawned.call("apply_upgrades", saved_upgrades)
+			var saved_paint := str(saved.get("paint_id", "factory_red"))
+			var paint_item := _find_paint_item(saved_paint)
+			if not paint_item.is_empty() and spawned.has_method("apply_paint"):
+				spawned.call("apply_paint", saved_paint, paint_item.color)
 			break
 
 func repair_nearby(actor: Node3D) -> String:
@@ -175,6 +188,45 @@ func get_nearby_owned_vehicle(actor: Node3D) -> Node3D:
 	return nearest
 
 
+func get_paint_catalog() -> Array[Dictionary]:
+	return paint_catalog
+
+
+func paint_nearby(actor: Node3D, paint_index: int) -> String:
+	if paint_index < 0 or paint_index >= paint_catalog.size():
+		return "Этот цвет недоступен."
+	var target := get_nearby_owned_vehicle(actor)
+	if target == null:
+		return "Подгони личный автомобиль к гаражу или сядь в него."
+	if not target.has_method("apply_paint"):
+		return "Эта модель не поддерживает покраску."
+	var paint: Dictionary = paint_catalog[paint_index]
+	var previous_paint := str(target.call("get_paint_id")) if target.has_method("get_paint_id") else "factory_red"
+	var previous_color: Color = target.get("vehicle_color")
+	if previous_paint == str(paint.id):
+		return "Этот цвет уже установлен."
+	var state: Dictionary = GameSave.load_game_state()
+	if state.is_empty():
+		return "Не удалось загрузить сохранение."
+	var price := int(paint.price)
+	if int(state.get("money", 0)) < price:
+		return "Покраска стоит $%d. Не хватает денег." % price
+	target.call("apply_paint", str(paint.id), paint.color)
+	state["money"] = int(state.get("money", 0)) - price
+	_store_vehicle_state(state, target)
+	if not GameSave.save_game_state(state):
+		target.call("apply_paint", previous_paint, previous_color)
+		return "Не удалось сохранить покраску. Изменения отменены."
+	return "Новый цвет «%s» нанесён за $%d." % [str(paint.name), price]
+
+
+func _find_paint_item(id: String) -> Dictionary:
+	for item in paint_catalog:
+		if str(item.id) == id:
+			return item
+	return {}
+
+
 func get_upgrade_levels(actor: Node3D) -> Dictionary:
 	var target := get_nearby_owned_vehicle(actor)
 	if target == null or not target.has_method("get_upgrade_data"):
@@ -243,7 +295,8 @@ func _store_vehicle_state(state: Dictionary, vehicle: Node3D) -> void:
 		"rotation": vehicle.global_rotation,
 		"durability": float(vehicle.get("durability")),
 		"fuel": float(vehicle.get("fuel")),
-		"upgrades": vehicle.call("get_upgrade_data") if vehicle.has_method("get_upgrade_data") else {}
+		"upgrades": vehicle.call("get_upgrade_data") if vehicle.has_method("get_upgrade_data") else {},
+		"paint_id": str(vehicle.call("get_paint_id")) if vehicle.has_method("get_paint_id") else "factory_red"
 	}
 	var replaced := false
 	for index in range(saved_states.size()):
