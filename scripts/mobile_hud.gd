@@ -414,29 +414,6 @@ func open_shop(shop: Node) -> void:
 		item_button.custom_minimum_size = Vector2(0, 42)
 		item_button.pressed.connect(func(): _purchase_shop_item(shop, index))
 		layout.add_child(item_button)
-	var contacts_heading := Label.new()
-	contacts_heading.text = "ЗНАКОМЫЕ ЖИТЕЛИ"
-	contacts_heading.add_theme_font_size_override("font_size", 13)
-	layout.add_child(contacts_heading)
-	var contacts: Array = state.get("resident_contacts", [])
-	var contacts_list := VBoxContainer.new()
-	contacts_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	layout.add_child(contacts_list)
-	if contacts.is_empty():
-		var no_contacts := Label.new()
-		no_contacts.text = "Пока ты ни с кем не познакомился."
-		contacts_list.add_child(no_contacts)
-	else:
-		for index in range(contacts.size() - 1, -1, -1):
-			var contact: Dictionary = contacts[index]
-			var contact_label := Label.new()
-			contact_label.text = "%s  •  %s, %s" % [
-				str(contact.get("name", "Житель")),
-				str(contact.get("occupation", "горожанин")),
-				str(contact.get("district", "Вайс-Коста"))
-			]
-			contact_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			contacts_list.add_child(contact_label)
 	var close_button := Button.new()
 	close_button.text = "ЗАКРЫТЬ"
 	close_button.custom_minimum_size = Vector2(0, 42)
@@ -621,6 +598,29 @@ func open_mission_journal() -> void:
 			secret_label.text = "%s  •  +$%d" % [str(secret.get("title", "Секрет")), int(secret.get("reward", 0))]
 			secret_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			discovery_list.add_child(secret_label)
+	var contacts_heading := Label.new()
+	contacts_heading.text = "ЗНАКОМЫЕ ЖИТЕЛИ"
+	contacts_heading.add_theme_font_size_override("font_size", 13)
+	layout.add_child(contacts_heading)
+	var contacts: Array = state.get("resident_contacts", [])
+	var contacts_list := VBoxContainer.new()
+	contacts_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	layout.add_child(contacts_list)
+	if contacts.is_empty():
+		var no_contacts := Label.new()
+		no_contacts.text = "Пока ты ни с кем не познакомился."
+		contacts_list.add_child(no_contacts)
+	else:
+		for index in range(contacts.size() - 1, -1, -1):
+			var contact: Dictionary = contacts[index]
+			var contact_label := Label.new()
+			contact_label.text = "%s  •  %s, %s" % [
+				str(contact.get("name", "Житель")),
+				str(contact.get("occupation", "горожанин")),
+				str(contact.get("district", "Вайс-Коста"))
+			]
+			contact_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			contacts_list.add_child(contact_label)
 	var close_button := Button.new()
 	close_button.text = "ЗАКРЫТЬ"
 	close_button.custom_minimum_size = Vector2(0, 38)
