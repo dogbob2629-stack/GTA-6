@@ -1225,6 +1225,10 @@ func _restore_saved_state() -> void:
 	player.stamina = clampf(float(state.get("player_stamina", 100.0)), 0.0, player.max_stamina)
 	if state.has("wanted_state") and has_node("/root/WantedSystem"):
 		WantedSystem.load_save_data(state.get("wanted_state", {}))
+	var saved_boat: Variant = state.get("watercraft_state", {})
+	var boat := get_node_or_null("ViceCoastSpeedboat")
+	if boat and saved_boat is Dictionary and not saved_boat.is_empty() and boat.has_method("apply_save_data"):
+		boat.call("apply_save_data", saved_boat)
 
 func _save_current_state() -> void:
 	if not has_node("/root/GameSave") or player == null or not GameSave.has_continue_game():
@@ -1250,6 +1254,9 @@ func _save_current_state() -> void:
 			"fuel": float(vehicle.get("fuel"))
 		})
 	state["owned_vehicle_states"] = owned_vehicle_states
+	var boat := get_node_or_null("ViceCoastSpeedboat")
+	if boat and boat.has_method("get_save_data"):
+		state["watercraft_state"] = boat.call("get_save_data")
 	if has_node("/root/WantedSystem"):
 		state["wanted_state"] = WantedSystem.get_save_data()
 	GameSave.save_game_state(state)
