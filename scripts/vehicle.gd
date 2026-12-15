@@ -22,6 +22,12 @@ var entered := false
 @export_range(0.0, 100.0, 1.0) var fuel := 100.0
 @export var fuel_consumption := 0.035
 var _base_max_speed := 25.0
+var _base_acceleration := 13.0
+var _base_braking := 22.0
+var _base_steering_speed := 1.8
+var _engine_upgrade_level := 0
+var _handling_upgrade_level := 0
+var _brake_upgrade_level := 0
 var _collision_cooldown := 0.0
 var _paint_material: StandardMaterial3D
 var _wheel_nodes: Array[MeshInstance3D] = []
@@ -32,6 +38,9 @@ var _engine_audio: AudioStreamPlayer3D
 
 func _ready() -> void:
 	_base_max_speed = max_speed
+	_base_acceleration = acceleration
+	_base_braking = braking
+	_base_steering_speed = steering_speed
 	_apply_condition_effects()
 	add_to_group("vehicles")
 	var weather_nodes := get_tree().get_nodes_in_group("weather_controller")
@@ -142,8 +151,8 @@ func _drive_traffic(delta: float) -> void:
 func _get_weather_grip() -> float:
 	if is_instance_valid(_weather_controller) and _weather_controller.has_method("get_weather_mode"):
 		if str(_weather_controller.call("get_weather_mode")) == "rain":
-			return 0.72
-	return 1.0
+			return 0.72 * (1.0 + float(_handling_upgrade_level) * 0.04)
+	return 1.0 + float(_handling_upgrade_level) * 0.04
 
 func _is_vehicle_ahead(direction: Vector3) -> bool:
 	if direction.length_squared() < 0.01:
@@ -220,12 +229,31 @@ func _process_impact_damage() -> void:
 	if is_instance_valid(driver) and driver.has_method("show_vehicle_damage"):
 		driver.show_vehicle_damage(int(round(damage)), int(round(durability)))
 
+func get_upgrade_data() -> Dictionary:
+	return {
+		"engine": _engine_upgrade_level,
+		"handling": _handling_upgrade_level,
+		"brakes": _brake_upgrade_level
+	}
+
+
+func apply_upgrades(levels: Dictionary) -> void:
+	_engine_upgrade_level = clampi(int(levels.get("engine", 0)), 0, 3)
+	_handling_upgrade_level = clampi(int(levels.get("handling", 0)), 0, 3)
+	_brake_upgrade_level = clampi(int(levels.get("brakes", 0)), 0, 3)
+	acceleration = _base_acceleration + float(_engine_upgrade_level) * 1.6
+	braking = _base_braking + float(_brake_upgrade_level) * 3.0
+	steering_speed = _base_steering_speed + float(_handling_upgrade_level) * 0.15
+	_apply_condition_effects()
+
+
 func set_durability(value: float) -> void:
 	durability = clampf(value, 0.0, 100.0)
 	_apply_condition_effects()
 
 func _apply_condition_effects() -> void:
-	max_speed = minf(_base_max_speed, 12.0) if durability < 30.0 else _base_max_speed
+	var upgraded_speed := _base_max_speed + float(_engine_upgrade_level) * 2.2
+	max_speed = minf(upgraded_speed, 12.0) if durability < 30.0 else upgraded_speed
 	if _paint_material:
 		_paint_material.albedo_color = vehicle_color if durability >= 65.0 else vehicle_color.darkened(0.48)
 
