@@ -178,9 +178,12 @@ func _drive_traffic(delta: float) -> void:
 	var red_light := _is_red_light_ahead(direction)
 	var vehicle_ahead := _is_vehicle_ahead(direction)
 	var pedestrian_ahead := _is_pedestrian_ahead(direction)
+	var emergency_behind := _is_emergency_vehicle_behind(direction)
 	var should_stop := red_light or vehicle_ahead or pedestrian_ahead
 	var grip := _get_weather_grip()
-	var target_speed := 0.0 if should_stop else traffic_speed * (0.90 if grip < 1.0 else 1.0)
+	var target_speed := 0.0 if should_stop else (minf(traffic_speed, 3.2) if emergency_behind else traffic_speed) * (0.90 if grip < 1.0 else 1.0)
+	if emergency_behind and not should_stop:
+		_update_turn_signals(false, true, delta)
 	var previous_speed := speed
 	var response := (braking * 1.35 if should_stop else acceleration * 0.55) * grip
 	speed = move_toward(speed, target_speed, response * delta)
@@ -218,6 +221,28 @@ func _is_vehicle_ahead(direction: Vector3) -> bool:
 		var forward_distance := direction.dot(offset)
 		if forward_distance > 0.0 and forward_distance > 3.0 and absf(direction.cross(offset.normalized()).y) < 0.42:
 			return true
+	return false
+
+
+func _is_emergency_vehicle_behind(direction: Vector3) -> bool:
+	if not traffic_mode or direction.length_squared() < 0.01:
+		return false
+	for police_unit in get_tree().get_nodes_in_group("police_units"):
+		if not is_instance_valid(police_unit) or not police_unit is Node3D:
+			continue
+		if not police_unit.has_method("get_response_state") or str(police_unit.call("get_response_state")) != "PURSUIT":
+			continue
+		var offset: Vector3 = police_unit.global_position - global_position
+		offset.y = 0.0
+		var distance := offset.length()
+		if distance < 2.0 or distance > 18.0:
+			continue
+		var behind_amount := direction.normalized().dot(offset.normalized())
+		if behind_amount < -0.55:
+			var police_forward := -police_unit.global_basis.z
+			police_forward.y = 0.0
+			if police_forward.length_squared() > 0.01 and police_forward.normalized().dot(direction.normalized()) > 0.35:
+				return true
 	return false
 
 
