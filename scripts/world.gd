@@ -13,6 +13,7 @@ const GARAGE_SCRIPT = preload("res://scripts/garage.gd")
 const ACTIVITY_SCRIPT = preload("res://scripts/side_activity.gd")
 const TRAFFIC_LIGHT_SCRIPT = preload("res://scripts/traffic_light.gd")
 const BUILDING_INTERIOR_SCRIPT = preload("res://scripts/building_interior.gd")
+const CITY_EVENT_SCRIPT = preload("res://scripts/city_event.gd")
 
 var player: CharacterBody3D
 var hud: CanvasLayer
@@ -29,11 +30,13 @@ func _ready() -> void:
 	_build_city()
 	_build_expansion_districts()
 	_build_east_promenade()
+	_build_palm_grove()
 	_build_district_roads()
 	_build_shops()
 	_build_enterable_interiors()
 	_build_garage()
 	_build_side_activities()
+	_build_city_events()
 	_build_pedestrians()
 	_build_landmarks()
 	_build_vehicle()
@@ -360,6 +363,52 @@ func _add_promenade_bench(pos: Vector3) -> void:
 	for x_offset in [-0.85, 0.85]:
 		_add_box("Promenade Bench Leg", pos + Vector3(x_offset, -0.22, 0), Vector3(0.12, 0.55, 0.48), Color(0.12, 0.15, 0.17), false)
 
+func _build_palm_grove() -> void:
+	# A compact residential quarter with a community square and public transport stop.
+	_add_box("Palm Grove Main Street", Vector3(-91, 0.035, 61), Vector3(8.5, 0.17, 74), Color(0.075, 0.085, 0.095))
+	_add_box("Palm Grove Cross Street", Vector3(-101, 0.035, 43), Vector3(30, 0.17, 8.5), Color(0.075, 0.085, 0.095))
+	for z in range(28, 94, 10):
+		_add_box("Palm Grove Lane Marking", Vector3(-91, 0.135, z), Vector3(0.18, 0.025, 3.2), Color(0.95, 0.82, 0.47), false)
+	for x in range(-112, -82, 9):
+		_add_box("Palm Grove Cross Marking", Vector3(x, 0.135, 43), Vector3(3.0, 0.025, 0.18), Color(0.95, 0.82, 0.47), false)
+
+	var house_positions: Array[Vector3] = [
+		Vector3(-113, 3.0, 53), Vector3(-88, 3.4, 53),
+		Vector3(-113, 3.1, 91), Vector3(-88, 3.2, 91)
+	]
+	var house_colors: Array[Color] = [
+		Color(0.76, 0.60, 0.44), Color(0.66, 0.72, 0.68),
+		Color(0.78, 0.72, 0.56), Color(0.62, 0.52, 0.43)
+	]
+	for index in range(house_positions.size()):
+		var pos := house_positions[index]
+		_add_box("Palm Grove Home %02d" % index, pos, Vector3(14, 6.0 + float(index % 2) * 0.8, 12), house_colors[index])
+		_add_box("Palm Grove Roof %02d" % index, pos + Vector3(0, 3.2 + float(index % 2) * 0.4, 0), Vector3(14.8, 0.45, 12.8), Color(0.24, 0.19, 0.16), false)
+		_add_building_windows(pos, 14, 6.0 + float(index % 2) * 0.8, 12)
+		_add_box("Home Front Door %02d" % index, pos + Vector3(0, -1.0, 6.08), Vector3(1.7, 2.8, 0.12), Color(0.20, 0.13, 0.09), false)
+
+	# Small public park and children's play area.
+	_add_box("Palm Grove Community Park", Vector3(-119, 0.08, 77), Vector3(19, 0.18, 30), Color(0.20, 0.38, 0.22))
+	_add_box("Playground Safety Surface", Vector3(-119, 0.20, 77), Vector3(10, 0.12, 12), Color(0.58, 0.38, 0.24), false)
+	_add_box("Playground Slide Platform", Vector3(-119, 1.25, 77), Vector3(2.4, 0.35, 2.4), Color(0.82, 0.32, 0.16), false)
+	_add_box("Playground Slide", Vector3(-119, 0.75, 79.0), Vector3(1.0, 0.12, 3.8), Color(0.16, 0.48, 0.76), false)
+	_add_box("Swing Crossbar", Vector3(-124, 2.5, 72), Vector3(5.5, 0.18, 0.18), Color(0.18, 0.20, 0.22), false)
+	for x_offset in [-2.2, 2.2]:
+		_add_box("Swing Support", Vector3(-124 + x_offset, 1.25, 72), Vector3(0.16, 2.5, 0.16), Color(0.18, 0.20, 0.22), false)
+	_add_box("Community Notice Board", Vector3(-103, 1.35, 74), Vector3(2.8, 2.7, 0.25), Color(0.35, 0.23, 0.14), false)
+	_add_box("Bus Stop Shelter Roof", Vector3(-82, 3.0, 51), Vector3(7.5, 0.3, 3.0), Color(0.14, 0.24, 0.29), false)
+	_add_box("Bus Stop Back Panel", Vector3(-82, 1.6, 52.3), Vector3(7.2, 3.0, 0.16), Color(0.13, 0.27, 0.31), false)
+	_add_box("Bus Stop Bench", Vector3(-82, 0.55, 50.8), Vector3(4.0, 0.16, 0.65), Color(0.40, 0.26, 0.16), false)
+	_add_box("Bus Stop Sign", Vector3(-78, 2.2, 49.2), Vector3(0.65, 1.4, 0.16), Color(0.10, 0.48, 0.57), false)
+	for z in [36.0, 58.0, 82.0, 101.0]:
+		_add_promenade_lamp(Vector3(-78, 0, z))
+		_add_promenade_lamp(Vector3(-124, 0, z))
+	for pos in [Vector3(-124, 0, 49), Vector3(-105, 0, 97), Vector3(-78, 0, 88)]:
+		_add_palm(pos, RandomNumberGenerator.new())
+	_add_discovery("Двор пальмовой рощи", "На старой скамейке оставлена памятная монета первых жителей района.", Vector3(-119, 0, 88))
+	_add_discovery("Автобусная остановка", "На табличке сохранился маршрут самого первого городского автобуса.", Vector3(-78, 0, 49))
+	_add_discovery("Детская площадка", "На ограждении площадки спрятан рисунок местного художника.", Vector3(-124, 0, 77))
+
 func _build_shops() -> void:
 	_add_shop("24/7 MARKET", Vector3(-78, 0, -8), Color(0.12, 0.55, 0.60), [
 		{"id": "water", "name": "Бутылка воды", "price": 8, "category": "food"},
@@ -373,6 +422,11 @@ func _build_shops() -> void:
 	_add_shop("COAST CLOTHING", Vector3(55, 0, -66), Color(0.35, 0.28, 0.68), [
 		{"id": "cap", "name": "Городская кепка", "price": 45, "category": "clothing"},
 		{"id": "jacket", "name": "Куртка побережья", "price": 90, "category": "clothing"}
+	])
+	_add_shop("PALM GROVE CAFE", Vector3(-104, 0, 43), Color(0.58, 0.35, 0.18), [
+		{"id": "espresso", "name": "Эспрессо", "price": 16, "category": "food"},
+		{"id": "fruit_box", "name": "Коробка фруктов", "price": 26, "category": "food"},
+		{"id": "local_map", "name": "Карта района", "price": 18, "category": "supplies"}
 	])
 
 func _add_shop(shop_title: String, shop_position: Vector3, color: Color, stock: Array[Dictionary]) -> void:
@@ -542,6 +596,33 @@ func _build_side_activities() -> void:
 		Vector3(129, 0, -42),
 		Color(0.78, 0.60, 0.24)
 	)
+	_add_side_activity(
+		"palm_grove_groceries",
+		"Покупки для соседей",
+		"Забери пакет в кафе и отнеси его к общественному парку.",
+		340,
+		Vector3(-104, 0, 43),
+		Vector3(-119, 0, 77),
+		Color(0.34, 0.62, 0.34)
+	)
+	_add_side_activity(
+		"bus_stop_parcel",
+		"Посылка на остановку",
+		"Доставь небольшую посылку к автобусной остановке Palm Grove.",
+		290,
+		Vector3(-62, 0, 43),
+		Vector3(-82, 0, 51),
+		Color(0.20, 0.54, 0.72)
+	)
+	_add_side_activity(
+		"park_equipment",
+		"Инвентарь для парка",
+		"Отвези спортивный инвентарь на площадку общественного парка.",
+		390,
+		Vector3(-103, 0, 74),
+		Vector3(-119, 0, 77),
+		Color(0.76, 0.48, 0.18)
+	)
 
 func _add_side_activity(id: String, title: String, description: String, reward: int, board_position: Vector3, target_position: Vector3, color: Color) -> void:
 	var activity := Node3D.new()
@@ -549,6 +630,42 @@ func _add_side_activity(id: String, title: String, description: String, reward: 
 	activity.set_script(ACTIVITY_SCRIPT)
 	activity.configure(id, title, description, reward, board_position, target_position, color)
 	add_child(activity)
+
+func _build_city_events() -> void:
+	_add_city_event(
+		"tourist_directions",
+		"Заблудившийся турист",
+		"Помоги туристу найти дорогу к старому маяку.",
+		310,
+		Vector3(-8, 0, -12),
+		Vector3(88, 0, -82),
+		Color(0.16, 0.72, 0.90)
+	)
+	_add_city_event(
+		"park_supplies",
+		"Помощь общественному парку",
+		"Доставь коробку с инвентарём на детскую площадку Palm Grove.",
+		230,
+		Vector3(-104, 0, 43),
+		Vector3(-119, 0, 77),
+		Color(0.28, 0.82, 0.46)
+	)
+	_add_city_event(
+		"harbor_worker_call",
+		"Просьба портового рабочего",
+		"Отнеси документы сотруднику у контейнерного причала.",
+		360,
+		Vector3(55, 0, 72),
+		Vector3(132, 0, 124),
+		Color(0.94, 0.62, 0.22)
+	)
+
+func _add_city_event(id: String, title: String, description: String, reward: int, start_position: Vector3, target_position: Vector3, color: Color) -> void:
+	var event_node := Node3D.new()
+	event_node.name = "CityEvent_" + id
+	event_node.set_script(CITY_EVENT_SCRIPT)
+	event_node.configure(id, title, description, reward, start_position, target_position, color)
+	add_child(event_node)
 
 func _build_missions() -> void:
 	_add_mission("intro_city", "Первое знакомство", "Доберись до центра города и осмотрись.", Vector3(0, 0, -2), 250, "marina_visit")
@@ -583,11 +700,15 @@ func _build_pedestrians() -> void:
 		[Vector3(-128, 0, -36), Vector3(-111, 0, -12), Vector3(-96, 0, 12), Vector3(-111, 0, 34)],
 		[Vector3(88, 0, 91), Vector3(106, 0, 91), Vector3(125, 0, 91), Vector3(125, 0, 111), Vector3(105, 0, 111)],
 		[Vector3(118, 0, -55), Vector3(118, 0, -25), Vector3(118, 0, 5), Vector3(118, 0, 35), Vector3(118, 0, 65)],
-		[Vector3(132, 0, -48), Vector3(132, 0, -18), Vector3(132, 0, 12), Vector3(132, 0, 42), Vector3(132, 0, 68)]
+		[Vector3(132, 0, -48), Vector3(132, 0, -18), Vector3(132, 0, 12), Vector3(132, 0, 42), Vector3(132, 0, 68)],
+		[Vector3(-119, 0, 48), Vector3(-91, 0, 48), Vector3(-82, 0, 60), Vector3(-91, 0, 72), Vector3(-119, 0, 72)],
+		[Vector3(-124, 0, 70), Vector3(-105, 0, 70), Vector3(-88, 0, 70), Vector3(-88, 0, 91), Vector3(-108, 0, 91)],
+		[Vector3(-100, 0, 35), Vector3(-82, 0, 35), Vector3(-82, 0, 52), Vector3(-100, 0, 52), Vector3(-112, 0, 52)]
 	]
 	for route_index in range(routes.size()):
 		var route: Array = routes[route_index]
-		for person_index in range(4):
+		var people_count := 3 if route_index >= 8 else 4
+		for person_index in range(people_count):
 			var pedestrian := CharacterBody3D.new()
 			pedestrian.name = "Pedestrian_%02d_%02d" % [route_index, person_index]
 			pedestrian.set_script(PEDESTRIAN_SCRIPT)
@@ -605,6 +726,9 @@ func _build_pedestrians() -> void:
 					adjusted.z += float(person_index) * 3.0
 				points.append(adjusted)
 			pedestrian.set("patrol_points", points)
+			pedestrian.set("district_name", "Palm Grove" if route_index >= 8 else ("East Coast Promenade" if route_index >= 6 else "Вайс-Коста"))
+			pedestrian.set("resident_name", ["Алекс", "Мария", "Даниэль", "София", "Марк", "Лина"][posmod(route_index * 3 + person_index, 6)])
+			pedestrian.set("occupation", ["местный житель", "курьер", "студент", "продавец", "турист", "сотрудник кафе"][posmod(route_index + person_index, 6)])
 			pedestrian.position = points[person_index]
 			add_child(pedestrian)
 
