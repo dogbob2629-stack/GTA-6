@@ -514,7 +514,10 @@ func _build_traffic() -> void:
 		[Vector3(-3.2, 0.1, -82), Vector3(-3.2, 0.1, -24), Vector3(-3.2, 0.1, 82), Vector3(-3.2, 0.1, -24)],
 		[Vector3(3.2, 0.1, 82), Vector3(3.2, 0.1, -24), Vector3(3.2, 0.1, -82), Vector3(3.2, 0.1, -24)],
 		[Vector3(-88, 0.1, -27.2), Vector3(0, 0.1, -27.2), Vector3(88, 0.1, -27.2), Vector3(0, 0.1, -27.2)],
-		[Vector3(88, 0.1, -20.8), Vector3(0, 0.1, -20.8), Vector3(-88, 0.1, -20.8), Vector3(0, 0.1, -20.8)]
+		[Vector3(88, 0.1, -20.8), Vector3(0, 0.1, -20.8), Vector3(-88, 0.1, -20.8), Vector3(0, 0.1, -20.8)],
+		[Vector3(55, 0.1, -27), Vector3(55, 0.1, -48), Vector3(55, 0.1, -68), Vector3(71, 0.1, -72), Vector3(55, 0.1, -68), Vector3(55, 0.1, -48)],
+		[Vector3(3.2, 0.1, 103), Vector3(55, 0.1, 103), Vector3(105, 0.1, 103), Vector3(55, 0.1, 103)],
+		[Vector3(-60, 0.1, 14), Vector3(-84, 0.1, 14), Vector3(-108, 0.1, 14), Vector3(-84, 0.1, 14)]
 	]
 	for index in range(routes.size()):
 		var car := CharacterBody3D.new()
