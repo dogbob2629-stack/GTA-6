@@ -779,6 +779,26 @@ func _verify_world() -> void:
 	if int(contact_state.get("reputation", 0)) != 1 or contact_state.get("known_residents", []).size() != 1 or int(contact_state.get("money", 0)) != contact_money or contact_state.get("achievement_history", []).size() != contact_achievement_count:
 		_fail("Repeated resident conversation incorrectly increased reputation or paid an achievement twice.")
 		return
+	var rapport_test_state := contact_state.duplicate(true)
+	var resident_record: Dictionary = rapport_test_state.get("resident_contacts", [])[0].duplicate(true)
+	var rapport_test_now := int(resident_record.get("last_rapport_unix", 0)) + 120
+	var rapport_result: Dictionary = resident.call("_update_resident_relationship", rapport_test_state, rapport_test_now)
+	var rapport_record: Dictionary = rapport_test_state.get("resident_contacts", [])[0]
+	if int(rapport_result.get("rapport", 0)) != 2 or not bool(rapport_result.get("rapport_gained", false)) or int(rapport_test_state.get("reputation", 0)) != 2 or int(rapport_record.get("conversations", 0)) != 3:
+		_fail("Resident rapport did not increase after its persisted cooldown or update conversation history.")
+		return
+	var immediate_repeat := resident.call("_update_resident_relationship", rapport_test_state, rapport_test_now + 30)
+	if bool(immediate_repeat.get("rapport_gained", true)) or int(rapport_test_state.get("reputation", 0)) != 2:
+		_fail("Resident rapport cooldown allowed rapid repeated interactions to farm reputation.")
+		return
+	var maximum_rapport := rapport_test_state.duplicate(true)
+	var max_contact: Dictionary = maximum_rapport.get("resident_contacts", [])[0].duplicate(true)
+	max_contact["rapport"] = 5
+	maximum_rapport["resident_contacts"][0] = max_contact
+	var capped_result: Dictionary = resident.call("_update_resident_relationship", maximum_rapport, rapport_test_now + 5000)
+	if int(capped_result.get("rapport", 0)) != 5 or int(maximum_rapport.get("reputation", 0)) != 2:
+		_fail("Resident rapport exceeded its five-level cap or kept granting reputation after max trust.")
+		return
 	var secret_reward := int(lighthouse_secret.get("reward"))
 	lighthouse_secret.call("_on_body_entered", player)
 	var secret_state: Dictionary = GameSave.load_game_state(migration_slot)
