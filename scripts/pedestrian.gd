@@ -32,6 +32,8 @@ var _blink_timer := 0.0
 var _blink_remaining := 0.0
 var _animation_state := "idle"
 var _idle_clock := 0.0
+var _emergency_yield_timer := 0.0
+var _emergency_yield_direction := Vector3.ZERO
 
 func _ready() -> void:
 	add_to_group("pedestrians")
@@ -53,6 +55,8 @@ func _physics_process(delta: float) -> void:
 	if _reaction_scan <= 0.0:
 		_reaction_scan = 0.48
 		_check_player_proximity()
+	if _update_emergency_yield(delta):
+		return
 	if _pause > 0.0:
 		_animation_state = "talk" if _player_close else "idle"
 		_update_idle_animation(delta)
@@ -113,6 +117,58 @@ func _physics_process(delta: float) -> void:
 		for limb_index in range(_arm_nodes.size()):
 			_arm_nodes[limb_index].rotation.x = sin(_walk_clock + float(limb_index + 1) * PI) * 0.22
 	move_and_slide()
+
+func get_emergency_yield_direction() -> Vector3:
+	var best_direction := Vector3.ZERO
+	var best_distance := 13.0
+	for police_unit in get_tree().get_nodes_in_group("police_units"):
+		if not is_instance_valid(police_unit) or not police_unit is Node3D:
+			continue
+		if not police_unit.has_method("get_response_state") or str(police_unit.call("get_response_state")) != "PURSUIT":
+			continue
+		var offset: Vector3 = global_position - police_unit.global_position
+		offset.y = 0.0
+		var distance := offset.length()
+		if distance < 3.0 or distance > best_distance or distance < 0.05:
+			continue
+		var forward: Vector3 = -police_unit.global_basis.z
+		forward.y = 0.0
+		if forward.length_squared() < 0.01:
+			continue
+		forward = forward.normalized()
+		if forward.dot(offset.normalized()) < 0.30:
+			continue
+		var side := Vector3(forward.z, 0.0, -forward.x)
+		if side.dot(offset) < 0.0:
+			side = -side
+		best_direction = side.normalized()
+		best_distance = distance
+	return best_direction
+
+
+func _update_emergency_yield(delta: float) -> bool:
+	var detected_direction := get_emergency_yield_direction()
+	if detected_direction.length_squared() > 0.01:
+		_emergency_yield_direction = detected_direction
+		_emergency_yield_timer = maxf(_emergency_yield_timer, 1.0)
+	if _emergency_yield_timer <= 0.0:
+		return false
+	_emergency_yield_timer = maxf(0.0, _emergency_yield_timer - delta)
+	_animation_state = "walk"
+	var yield_speed := walk_speed * 0.82
+	velocity.x = move_toward(velocity.x, _emergency_yield_direction.x * yield_speed, 4.5 * delta)
+	velocity.z = move_toward(velocity.z, _emergency_yield_direction.z * yield_speed, 4.5 * delta)
+	if _visual:
+		_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(-_emergency_yield_direction.x, -_emergency_yield_direction.z), delta * 4.0)
+		_walk_clock += delta * yield_speed * 4.0
+		_visual.position.y = absf(sin(_walk_clock)) * 0.025
+	if not is_on_floor():
+		velocity.y -= 18.0 * delta
+	else:
+		velocity.y = -0.15
+	move_and_slide()
+	return true
+
 
 func get_animation_state() -> String:
 	return _animation_state
