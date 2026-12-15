@@ -162,7 +162,7 @@ func interact(actor: Node3D) -> String:
 					contact_note = " Новый контакт: +1 репутация."
 					for achievement in unlocked_achievements:
 						if actor and actor.has_method("notify_discovery"):
-							actor.notify_discovery("ДОСТИЖЕНИЕ: " + str(achievement.get("title", "")), str(achievement.get("description", "")) + " Награда: $" + str(achievement.get("reward", 0))
+							actor.notify_discovery("ДОСТИЖЕНИЕ: " + str(achievement.get("title", "")), str(achievement.get("description", "")) + " Награда: $" + str(achievement.get("reward", 0)))
 	if actor:
 		actor.set("status_message", "РАЗГОВОР: " + resident_name + contact_note)
 		actor.set("message_time", 5.0)
