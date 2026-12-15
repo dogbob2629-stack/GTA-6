@@ -42,6 +42,7 @@ func _ready() -> void:
 	_build_environment()
 	_build_weather_controller()
 	_build_island()
+	_build_beach_amenities()
 	if has_node("/root/AudioSystem"):
 		AudioSystem.start_ambience(self)
 	_build_roads()
@@ -193,6 +194,97 @@ void fragment() {
 	water_material.shader = water_shader
 	ocean.material_override = water_material
 	add_child(ocean)
+
+
+func _build_beach_amenities() -> void:
+	var beach_colors: Array[Color] = [
+		Color(0.94, 0.38, 0.24), Color(0.20, 0.62, 0.88),
+		Color(0.96, 0.78, 0.28), Color(0.26, 0.68, 0.48)
+	]
+	for index in range(5):
+		var offset := -88.0 + float(index) * 44.0
+		_add_beach_setup(Vector3(offset, 0.10, -136), beach_colors[index % beach_colors.size()], 0.0)
+		_add_beach_setup(Vector3(offset, 0.10, 136), beach_colors[(index + 2) % beach_colors.size()], PI)
+	for index in range(3):
+		var offset := -72.0 + float(index) * 72.0
+		_add_beach_setup(Vector3(136, 0.10, offset), beach_colors[(index + 1) % beach_colors.size()], -PI * 0.5)
+		_add_beach_setup(Vector3(-136, 0.10, offset), beach_colors[(index + 3) % beach_colors.size()], PI * 0.5)
+
+func _add_beach_setup(pos: Vector3, canopy_color: Color, facing: float) -> void:
+	var setup := Node3D.new()
+	setup.name = "BeachAmenities"
+	setup.position = pos
+	setup.rotation.y = facing
+	add_child(setup)
+	var pole := MeshInstance3D.new()
+	var pole_mesh := CylinderMesh.new()
+	pole_mesh.top_radius = 0.035
+	pole_mesh.bottom_radius = 0.055
+	pole_mesh.height = 2.25
+	pole.mesh = pole_mesh
+	pole.position.y = 1.12
+	var pole_material := StandardMaterial3D.new()
+	pole_material.albedo_color = Color(0.78, 0.78, 0.72)
+	pole_material.metallic = 0.42
+	pole.material_override = pole_material
+	setup.add_child(pole)
+	var canopy := MeshInstance3D.new()
+	var canopy_mesh := CylinderMesh.new()
+	canopy_mesh.top_radius = 0.10
+	canopy_mesh.bottom_radius = 1.22
+	canopy_mesh.height = 0.22
+	canopy.mesh = canopy_mesh
+	canopy.position.y = 2.28
+	var canopy_material := StandardMaterial3D.new()
+	canopy_material.albedo_color = canopy_color
+	canopy_material.roughness = 0.72
+	canopy.material_override = canopy_material
+	setup.add_child(canopy)
+	for side in [-1.0, 1.0]:
+		var lounger := MeshInstance3D.new()
+		var lounger_mesh := BoxMesh.new()
+		lounger_mesh.size = Vector3(1.65, 0.13, 0.58)
+		lounger.mesh = lounger_mesh
+		lounger.position = Vector3(side * 1.1, 0.32, 0.0)
+		lounger.rotation.y = side * 0.12
+		var fabric := StandardMaterial3D.new()
+		fabric.albedo_color = canopy_color.lightened(0.22)
+		fabric.roughness = 0.88
+		lounger.material_override = fabric
+		setup.add_child(lounger)
+		for leg_side in [-1.0, 1.0]:
+			var leg := MeshInstance3D.new()
+			var leg_mesh := BoxMesh.new()
+			leg_mesh.size = Vector3(0.09, 0.34, 0.09)
+			leg.mesh = leg_mesh
+			leg.position = Vector3(side * 1.1 + leg_side * 0.62, 0.15, 0.0)
+			var frame := StandardMaterial3D.new()
+			frame.albedo_color = Color(0.82, 0.83, 0.78)
+			leg.material_override = frame
+			setup.add_child(leg)
+	var table := MeshInstance3D.new()
+	var table_mesh := CylinderMesh.new()
+	table_mesh.top_radius = 0.36
+	table_mesh.bottom_radius = 0.36
+	table_mesh.height = 0.10
+	table.mesh = table_mesh
+	table.position = Vector3(0, 0.58, 1.45)
+	var table_material := StandardMaterial3D.new()
+	table_material.albedo_color = Color(0.91, 0.87, 0.75)
+	table.material_override = table_material
+	setup.add_child(table)
+	var bin := MeshInstance3D.new()
+	var bin_mesh := CylinderMesh.new()
+	bin_mesh.top_radius = 0.22
+	bin_mesh.bottom_radius = 0.25
+	bin_mesh.height = 0.72
+	bin.mesh = bin_mesh
+	bin.position = Vector3(2.6, 0.36, 1.0)
+	var bin_material := StandardMaterial3D.new()
+	bin_material.albedo_color = Color(0.12, 0.30, 0.27)
+	bin_material.roughness = 0.9
+	bin.material_override = bin_material
+	setup.add_child(bin)
 
 func _build_roads() -> void:
 	_add_box("Ocean Drive", Vector3(0, 0.02, 12), Vector3(15, 0.16, 190), Color(0.075, 0.085, 0.095))
