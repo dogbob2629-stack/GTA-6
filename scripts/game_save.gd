@@ -7,6 +7,7 @@ const SAVE_DIR := "user://saves"
 const SAVE_VERSION := 1
 var settings: Dictionary = {}
 var profile: Dictionary = {}
+var active_state: Dictionary = {}
 
 func _ready() -> void:
 	load_settings()
@@ -84,7 +85,7 @@ func create_new_game(slot_id: String = "") -> bool:
 	var file := ConfigFile.new()
 	file.set_value("meta", "version", SAVE_VERSION)
 	file.set_value("meta", "created_unix", int(Time.get_unix_time_from_system()))
-	file.set_value("game", "state", {
+	active_state = {
 		"money": 0,
 		"mission_states": {"intro_city": "active"},
 		"active_mission": "intro_city",
@@ -93,7 +94,8 @@ func create_new_game(slot_id: String = "") -> bool:
 		"inventory": [],
 		"world_flags": {},
 		"player_position": Vector3(0, 1.2, 30)
-	})
+	}
+	file.set_value("game", "state", active_state)
 	if file.save(_slot_path(slot_id)) != OK:
 		return false
 	profile["last_slot"] = slot_id
@@ -117,7 +119,8 @@ func load_game_state(slot_id: String = "") -> Dictionary:
 		return {}
 	profile["last_slot"] = selected_slot
 	save_profile()
-	return file.get_value("game", "state", {})
+	active_state = file.get_value("game", "state", {})
+	return active_state.duplicate(true)
 
 func save_game_state(state: Dictionary, slot_id: String = "") -> bool:
 	var selected_slot := slot_id if not slot_id.is_empty() else get_last_slot()
@@ -139,7 +142,10 @@ func save_game_state(state: Dictionary, slot_id: String = "") -> bool:
 	file.set_value("meta", "version", SAVE_VERSION)
 	file.set_value("meta", "saved_unix", int(Time.get_unix_time_from_system()))
 	file.set_value("game", "state", state)
-	return file.save(path) == OK
+	var saved := file.save(path) == OK
+	if saved:
+		active_state = state.duplicate(true)
+	return saved
 
 func has_continue_game() -> bool:
 	var slot_id := get_last_slot()
