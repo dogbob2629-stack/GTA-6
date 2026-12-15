@@ -454,8 +454,10 @@ func _build_expansion_districts() -> void:
 		var rib_color := container_colors[index % container_colors.size()].lightened(0.13)
 		for rib_index in range(5):
 			var rib_x := container_position.x - 3.35 + float(rib_index) * 1.68
-			_add_box("Cargo Rib %02d_%02d" % [index, rib_index], Vector3(rib_x, container_position.y, container_position.z + 3.79), Vector3(0.10, 2.42, 0.075), rib_color, false)
-		_add_box("Cargo Top Rail %02d" % index, container_position + Vector3(0, 1.31, 0), Vector3(8.35, 0.08, 7.38), rib_color.darkened(0.12), false)
+			var cargo_rib := _add_box("Cargo Rib %02d_%02d" % [index, rib_index], Vector3(rib_x, container_position.y, container_position.z + 3.79), Vector3(0.10, 2.42, 0.075), rib_color, false)
+			cargo_rib.add_to_group("cargo_container_details")
+		var cargo_rail := _add_box("Cargo Top Rail %02d" % index, container_position + Vector3(0, 1.31, 0), Vector3(8.35, 0.08, 7.38), rib_color.darkened(0.12), false)
+		cargo_rail.add_to_group("cargo_container_details")
 	_add_box("Harbor Crane Left", Vector3(91, 7.0, 119), Vector3(1.0, 14.0, 1.0), Color(0.82, 0.56, 0.14))
 	_add_box("Harbor Crane Right", Vector3(125, 7.0, 119), Vector3(1.0, 14.0, 1.0), Color(0.82, 0.56, 0.14))
 	_add_box("Harbor Crane Beam", Vector3(108, 14.0, 119), Vector3(35, 1.0, 1.0), Color(0.82, 0.56, 0.14))
@@ -1429,7 +1431,7 @@ func _add_palm(pos: Vector3, rng: RandomNumberGenerator) -> void:
 		leaf.material_override = green
 		add_child(leaf)
 
-func _add_box(label: String, pos: Vector3, size: Vector3, color: Color, solid: bool = true) -> void:
+func _add_box(label: String, pos: Vector3, size: Vector3, color: Color, solid: bool = true) -> Node3D:
 	var parent: Node3D
 	if solid:
 		parent = StaticBody3D.new()
@@ -1453,6 +1455,7 @@ func _add_box(label: String, pos: Vector3, size: Vector3, color: Color, solid: b
 		collision.shape = shape
 		parent.add_child(collision)
 	add_child(parent)
+	return parent
 
 
 func _restore_saved_state() -> void:
