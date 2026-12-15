@@ -87,6 +87,28 @@ func _verify_world() -> void:
 	if get_tree().get_nodes_in_group("discoveries").size() < 13:
 		_fail("Expanded island secret collection is incomplete.")
 		return
+
+	var traffic_car: Node3D
+	for candidate in get_tree().get_nodes_in_group("vehicles"):
+		if is_instance_valid(candidate) and bool(candidate.get("traffic_mode")):
+			traffic_car = candidate as Node3D
+			break
+	if traffic_car == null or not traffic_car.has_method("_is_pedestrian_ahead"):
+		_fail("Traffic pedestrian-yield logic is missing.")
+		return
+	var test_pedestrian := Node3D.new()
+	test_pedestrian.name = "TrafficYieldTestPedestrian"
+	test_pedestrian.add_to_group("pedestrians")
+	var test_direction := -traffic_car.global_basis.z
+	test_pedestrian.global_position = traffic_car.global_position + test_direction * 4.0
+	world.add_child(test_pedestrian)
+	if not bool(traffic_car.call("_is_pedestrian_ahead", test_direction)):
+		_fail("Traffic did not detect a pedestrian directly ahead.")
+		test_pedestrian.queue_free()
+		return
+	test_pedestrian.queue_free()
+	await get_tree().process_frame
+
 	var cached_crowd_agent: Node = get_tree().get_nodes_in_group("pedestrians")[0]
 	if cached_crowd_agent.find_child("PedestrianArm_L", true, false) == null or cached_crowd_agent.find_child("PedestrianLeg_R", true, false) == null or cached_crowd_agent.find_child("PedestrianShoe_L", true, false) == null or cached_crowd_agent.find_child("PedestrianHair", true, false) == null or cached_crowd_agent.find_child("PedestrianCollar", true, false) == null:
 		_fail("Pedestrian limb, clothing, hair or collar geometry is missing.")
