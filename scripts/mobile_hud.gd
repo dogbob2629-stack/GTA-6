@@ -913,7 +913,7 @@ func _save_world_state() -> bool:
 	if world and world.has_method("_save_current_state"):
 		world.call("_save_current_state")
 		return true
-	if has_node("/root/GameSave") and not GameSave.active_slot_id.is_empty():
+	if has_node("/root/GameSave") and not GameSave.get_last_slot().is_empty():
 		return GameSave.save_game_state(GameSave.active_state)
 	return false
 
