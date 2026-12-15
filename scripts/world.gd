@@ -1327,7 +1327,7 @@ func _mission_steps_for(id: String) -> Array[Dictionary]:
 	return steps
 
 
-func _mission_step_positions_for(id: String, fallback: Vector3) -> Array[Vector3]:
+func _mission_step_positions_for(id: String) -> Array[Vector3]:
 	var positions: Array[Vector3] = []
 	match id:
 		"hotel_guest":
@@ -1368,7 +1368,7 @@ func _add_mission(id: String, title: String, description: String, pos: Vector3, 
 	point.set("next_mission_id", next_id)
 	point.set("action_label", _mission_action_label(id))
 	point.set("mission_steps", _mission_steps_for(id))
-	point.set("mission_step_positions", _mission_step_positions_for(id, pos))
+	point.set("mission_step_positions", _mission_step_positions_for(id))
 	point.position = pos
 	add_child(point)
 
