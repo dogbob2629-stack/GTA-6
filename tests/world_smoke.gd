@@ -94,6 +94,21 @@ func _verify_world() -> void:
 	if player.current_vehicle != null or player.global_position.x > 142.1:
 		_fail("Speedboat exit did not return the player to the nearby shore.")
 		return
+	var boat_saved_position := Vector3(118.0, 0.2, 42.0)
+	boat.global_position = boat_saved_position
+	boat.fuel = 63.0
+	boat.durability = 81.0
+	var boat_data: Dictionary = boat.call("get_save_data")
+	boat.global_position = Vector3(149.0, 0.16, 28.0)
+	boat.fuel = 100.0
+	boat.durability = 100.0
+	boat.call("apply_save_data", boat_data)
+	if boat.global_position.distance_to(boat_saved_position) > 0.01 or not is_equal_approx(float(boat.fuel), 63.0) or not is_equal_approx(float(boat.durability), 81.0):
+		_fail("Speedboat position, fuel and durability did not survive save-state restoration.")
+		return
+	boat.global_position = Vector3(149.0, 0.16, 28.0)
+	boat.fuel = 100.0
+	boat.durability = 100.0
 	if get_tree().get_nodes_in_group("buildings").size() < 8:
 		_fail("Enterable buildings and exit points were not created.")
 		return
