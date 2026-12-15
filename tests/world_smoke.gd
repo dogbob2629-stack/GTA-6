@@ -346,6 +346,23 @@ func _verify_world() -> void:
 		return
 	crossing_signal.set("_green_axis", saved_green_axis)
 	(cached_crowd_agent as Node3D).global_position = saved_pedestrian_position
+	var zero_duration_signal := Node3D.new()
+	zero_duration_signal.name = "ZeroDurationSignalSafetyTest"
+	zero_duration_signal.set_script(load("res://scripts/traffic_light.gd"))
+	zero_duration_signal.set("cycle_duration", 0.0)
+	world.add_child(zero_duration_signal)
+	await get_tree().process_frame
+	var safe_signal_countdown := float(zero_duration_signal.call("get_seconds_to_phase_change"))
+	if not is_finite(safe_signal_countdown) or safe_signal_countdown <= 0.0:
+		_fail("Traffic signal did not protect its phase timer from a zero-length cycle.")
+		zero_duration_signal.queue_free()
+		return
+	if not str(zero_duration_signal.call("get_pedestrian_signal_text", Vector3.RIGHT)).begins_with("WALK ") and not str(zero_duration_signal.call("get_pedestrian_signal_text", Vector3.RIGHT)).begins_with("WAIT "):
+		_fail("Traffic signal did not produce a valid pedestrian state with a safe cycle duration.")
+		zero_duration_signal.queue_free()
+		return
+	zero_duration_signal.queue_free()
+	await get_tree().process_frame
 	if cached_crowd_agent.find_child("PedestrianArm_L", true, false) == null or cached_crowd_agent.find_child("PedestrianLeg_R", true, false) == null or cached_crowd_agent.find_child("PedestrianShoe_L", true, false) == null or cached_crowd_agent.find_child("PedestrianHair", true, false) == null or cached_crowd_agent.find_child("PedestrianCollar", true, false) == null:
 		_fail("Pedestrian limb, clothing, hair or collar geometry is missing.")
 	var pedestrian_shoes: Array = cached_crowd_agent.get("_shoe_nodes")
