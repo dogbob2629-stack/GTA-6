@@ -29,6 +29,7 @@ var _engine_upgrade_level := 0
 var _handling_upgrade_level := 0
 var _brake_upgrade_level := 0
 var _collision_cooldown := 0.0
+var _horn_cooldown := 0.0
 var _paint_material: StandardMaterial3D
 var _wheel_nodes: Array[MeshInstance3D] = []
 var _headlight_nodes: Array[SpotLight3D] = []
@@ -86,6 +87,7 @@ func refresh_headlights() -> void:
 
 func _physics_process(delta: float) -> void:
 	_collision_cooldown = maxf(0.0, _collision_cooldown - delta)
+	_horn_cooldown = maxf(0.0, _horn_cooldown - delta)
 	if is_instance_valid(passenger):
 		passenger.global_position = global_position + Vector3(0, 0.85 if traffic_vehicle_type == "bus" else 1.4, 0)
 	if not entered or not is_instance_valid(driver):
@@ -253,6 +255,24 @@ func _process_impact_damage() -> void:
 			WantedSystem.report_incident(clampf(impact_speed * 1.4, 12.0, 38.0), "ДТП с другим автомобилем")
 	if is_instance_valid(driver) and driver.has_method("show_vehicle_damage"):
 		driver.show_vehicle_damage(int(round(damage)), int(round(durability)))
+
+func honk() -> bool:
+	if _horn_cooldown > 0.0 or not has_node("/root/AudioSystem"):
+		return false
+	_horn_cooldown = 1.0
+	var horn := AudioStreamPlayer3D.new()
+	horn.name = "VehicleHorn"
+	horn.stream = AudioSystem.create_horn_stream()
+	horn.bus = "SFX"
+	horn.volume_db = -3.0
+	horn.max_distance = 68.0
+	horn.unit_size = 18.0
+	horn.position = Vector3(0.0, 0.75, -1.65)
+	add_child(horn)
+	horn.finished.connect(horn.queue_free)
+	horn.play()
+	return true
+
 
 func get_upgrade_data() -> Dictionary:
 	return {
