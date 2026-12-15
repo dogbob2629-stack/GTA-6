@@ -80,6 +80,7 @@ func _build_interior() -> void:
 	_room_box("Lounge Chair", Vector3(3.8, 0.48, -0.8), Vector3(1.5, 0.95, 1.2), Color(0.44, 0.25, 0.17), false)
 	_room_box("Coffee Table", Vector3(0, 0.42, 0.2), Vector3(2.1, 0.18, 1.2), Color(0.28, 0.20, 0.14), false)
 	_room_box("Interior Window", Vector3(-6.78, 2.8, -2.0), Vector3(0.08, 1.8, 3.0), Color(0.10, 0.30, 0.38), false)
+	_build_interior_details()
 	var ceiling_light := OmniLight3D.new()
 	ceiling_light.position = Vector3(0, 4.2, 0)
 	ceiling_light.light_color = Color(1.0, 0.82, 0.62)
@@ -102,6 +103,25 @@ func _build_interior() -> void:
 	exit_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	exit_point.add_child(exit_label)
 	_add_building_service()
+
+
+func _build_interior_details() -> void:
+	# Lightweight architectural trim and small props shared by public interiors.
+	var dark_wood := Color(0.16, 0.12, 0.10)
+	var brass := Color(0.62, 0.43, 0.19)
+	var soft_blue := Color(0.12, 0.34, 0.43)
+	_room_box("ReceptionMonitor", Vector3(0.0, 1.72, -3.55), Vector3(0.72, 0.48, 0.10), Color(0.025, 0.055, 0.07), false)
+	_room_box("ReceptionKeyboard", Vector3(0.0, 1.37, -2.95), Vector3(0.82, 0.045, 0.28), dark_wood, false)
+	_room_box("InteriorWelcomeSign", Vector3(0.0, 3.65, -5.77), Vector3(4.2, 0.72, 0.10), soft_blue, false)
+	_room_box("WelcomeSignTrim", Vector3(0.0, 4.03, -5.70), Vector3(4.35, 0.055, 0.13), brass, false)
+	_room_box("EntranceRug", Vector3(0.0, 0.015, 4.45), Vector3(3.2, 0.035, 1.45), Color(0.18, 0.25, 0.27), false)
+	_room_box("BackWallBaseboard", Vector3(0.0, 0.12, -5.76), Vector3(13.5, 0.22, 0.12), dark_wood, false)
+	_room_box("LeftWallBaseboard", Vector3(-6.76, 0.12, 0.0), Vector3(0.12, 0.22, 11.5), dark_wood, false)
+	_room_box("RightWallBaseboard", Vector3(6.76, 0.12, 0.0), Vector3(0.12, 0.22, 11.5), dark_wood, false)
+	_room_box("CeilingFeatureBeam", Vector3(0.0, 4.58, -1.6), Vector3(13.2, 0.12, 0.18), brass, false)
+	_room_box("WindowSill", Vector3(-6.58, 1.82, -2.0), Vector3(0.34, 0.12, 3.25), brass, false)
+	_room_box("SideTableTop", Vector3(4.1, 0.95, 1.25), Vector3(1.0, 0.12, 0.8), dark_wood, false)
+	_room_box("SideTableLeg", Vector3(4.1, 0.47, 1.25), Vector3(0.10, 0.9, 0.10), brass, false)
 
 func _add_building_service() -> void:
 	var service_type := ""
