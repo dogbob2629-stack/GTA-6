@@ -1058,6 +1058,8 @@ func _restore_saved_state() -> void:
 	var saved_position: Variant = state.get("player_position", player.global_position)
 	if saved_position is Vector3:
 		player.global_position = saved_position
+	player.health = clampf(float(state.get("player_health", 100.0)), 1.0, player.max_health)
+	player.stamina = clampf(float(state.get("player_stamina", 100.0)), 0.0, player.max_stamina)
 	if state.has("wanted_state") and has_node("/root/WantedSystem"):
 		WantedSystem.load_save_data(state.get("wanted_state", {}))
 
@@ -1068,6 +1070,8 @@ func _save_current_state() -> void:
 	if state.is_empty():
 		return
 	state["player_position"] = player.global_position
+	state["player_health"] = player.health
+	state["player_stamina"] = player.stamina
 	var owned_vehicle_states: Array[Dictionary] = []
 	for vehicle in get_tree().get_nodes_in_group("vehicles"):
 		if not is_instance_valid(vehicle):
