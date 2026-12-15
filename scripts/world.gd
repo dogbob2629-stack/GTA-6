@@ -1403,6 +1403,11 @@ func _restore_saved_state() -> void:
 		state["mission_states"] = mission_states
 		state["active_mission"] = "hotel_guest"
 		GameSave.save_game_state(state)
+	if str(mission_states.get("harbor_signal", "")) == "completed" and str(state.get("active_mission", "")).is_empty() and not mission_states.has("signal_trace"):
+		mission_states["signal_trace"] = "active"
+		state["mission_states"] = mission_states
+		state["active_mission"] = "signal_trace"
+		GameSave.save_game_state(state)
 	var saved_position: Variant = state.get("player_position", player.global_position)
 	if saved_position is Vector3:
 		player.global_position = saved_position
