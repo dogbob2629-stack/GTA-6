@@ -117,7 +117,7 @@ func _verify_world() -> void:
 	if get_tree().get_nodes_in_group("buildings").size() < 8:
 		_fail("Enterable buildings and exit points were not created.")
 		return
-	if get_tree().get_nodes_in_group("mission_points").size() < 14:
+	if get_tree().get_nodes_in_group("mission_points").size() < 20:
 		_fail("The expanded main story mission chain is incomplete.")
 		return
 	var migration_slot := ""
@@ -167,6 +167,20 @@ func _verify_world() -> void:
 		return
 	if world.hud == null or not world.hud.has_method("open_mission_journal"):
 		_fail("Mobile story journal is not available from the HUD.")
+		return
+	var legacy_chapter_two := GameSave.load_game_state(migration_slot)
+	legacy_chapter_two["mission_states"] = {
+		"harbor_shift": "completed",
+		"promenade_night": "completed",
+		"marina_finale": "completed"
+	}
+	legacy_chapter_two["active_mission"] = ""
+	GameSave.save_game_state(legacy_chapter_two, migration_slot)
+	world.call("_restore_saved_state")
+	var chapter_two_state: Dictionary = GameSave.load_game_state(migration_slot)
+	var hotel_guest_point := world.get_node_or_null("Mission_hotel_guest")
+	if str(chapter_two_state.get("active_mission", "")) != "hotel_guest" or hotel_guest_point == null or not hotel_guest_point.visible:
+		_fail("Completed legacy first-chapter saves did not unlock and display chapter two.")
 		return
 	story_point.call("interact", player)
 	var duplicate_state: Dictionary = GameSave.load_game_state(migration_slot)
