@@ -121,6 +121,12 @@ func _verify_world() -> void:
 	if crossing_signal.find_child("PedestrianSignalHousing", true, false) == null or crossing_signal.find_child("PedestrianWalk_X", true, false) == null or crossing_signal.find_child("PedestrianWalk_Z", true, false) == null or not crossing_signal.has_method("is_pedestrian_crossing_allowed"):
 		_fail("Dedicated pedestrian crossing signal indicators are missing.")
 		return
+	if crossing_signal.find_child("PedestrianSignalCountdown_X", true, false) == null or crossing_signal.find_child("PedestrianSignalCountdown_Z", true, false) == null or not crossing_signal.has_method("get_seconds_to_phase_change") or not crossing_signal.has_method("get_pedestrian_signal_text"):
+		_fail("Pedestrian crossing countdown displays are missing.")
+		return
+	if float(crossing_signal.call("get_seconds_to_phase_change")) <= 0.0:
+		_fail("Traffic signal phase countdown must remain positive.")
+		return
 	var saved_green_axis := str(crossing_signal.get("_green_axis"))
 	var saved_pedestrian_position := (cached_crowd_agent as Node3D).global_position
 	(cached_crowd_agent as Node3D).global_position = crossing_signal.global_position + Vector3(0, 0, 2)
