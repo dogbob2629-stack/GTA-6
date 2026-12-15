@@ -2,6 +2,7 @@ extends Node
 
 const CITY_EVENT_SCRIPT = preload("res://scripts/city_event.gd")
 const SIDE_ACTIVITY_SCRIPT = preload("res://scripts/side_activity.gd")
+const MOBILE_HUD_SCRIPT = preload("res://scripts/mobile_hud.gd")
 
 var world: Node3D
 
@@ -1200,5 +1201,26 @@ func _verify_world() -> void:
 		_fail("Side contract stages do not route through the saved intermediate and final checkpoints.")
 		return
 	side_activity_probe.free()
+	var hud_probe := MOBILE_HUD_SCRIPT.new() as CanvasLayer
+	add_child(hud_probe)
+	var previous_active_state: Dictionary = GameSave.active_state.duplicate(true)
+	GameSave.active_state = {"map_waypoint": null, "active_activity": {"id": "smoke_contract", "stage": 0, "checkpoint": Vector3(3, 0, 4), "destination": Vector3(30, 0, 20)}, "active_city_event": {}}
+	if hud_probe.call("_get_navigation_target") != Vector3(3, 0, 4):
+		_fail("HUD navigation did not select the intermediate side contract checkpoint.")
+		return
+	GameSave.active_state["active_activity"]["stage"] = 1
+	if hud_probe.call("_get_navigation_target") != Vector3(30, 0, 20):
+		_fail("HUD navigation did not switch to the final side contract destination.")
+		return
+	GameSave.active_state = {"map_waypoint": null, "active_activity": {}, "active_city_event": {"id": "smoke_route", "stage": 0, "checkpoint": Vector3(-2, 0, 6), "destination": Vector3(20, 0, 10)}}
+	if hud_probe.call("_get_navigation_target") != Vector3(-2, 0, 6):
+		_fail("HUD navigation did not select the intermediate city event checkpoint.")
+		return
+	GameSave.active_state["active_city_event"]["stage"] = 1
+	if hud_probe.call("_get_navigation_target") != Vector3(20, 0, 10):
+		_fail("HUD navigation did not switch to the final city event destination.")
+		return
+	GameSave.active_state = previous_active_state
+	hud_probe.queue_free()
 	print("WORLD SMOKE TEST: passed world systems, boat persistence, repair, refuelling, marina affordability, interiors and story migration.")
 	get_tree().quit(0)
