@@ -837,6 +837,43 @@ func _build_side_activities() -> void:
 		Color(0.76, 0.48, 0.18)
 	)
 
+	_add_side_activity(
+		"airport_catering",
+		"Поставка для аэропорта",
+		"Доставь коробки с питанием в служебную зону Coastline Airport.",
+		560,
+		Vector3(34, 0, -42),
+		Vector3(108, 0, -91),
+		Color(0.22, 0.48, 0.68)
+	)
+	_add_side_activity(
+		"promenade_repairs",
+		"Материалы для набережной",
+		"Отвези крепёж и доски рабочим на восточный променад.",
+		510,
+		Vector3(52, 0, 42),
+		Vector3(129, 0, 20),
+		Color(0.68, 0.42, 0.20)
+	)
+	_add_side_activity(
+		"forest_water",
+		"Вода для заповедника",
+		"Доставь питьевую воду на удалённый пост лесных смотрителей.",
+		470,
+		Vector3(-76, 0, 30),
+		Vector3(-111, 0, -5),
+		Color(0.20, 0.56, 0.38)
+	)
+	_add_side_activity(
+		"harbor_toolbox",
+		"Инструменты для механика",
+		"Передай ящик инструментов в мастерскую контейнерного порта.",
+		590,
+		Vector3(66, 0, 64),
+		Vector3(111, 0, 103),
+		Color(0.72, 0.48, 0.16)
+	)
+
 func _add_side_activity(id: String, title: String, description: String, reward: int, board_position: Vector3, target_position: Vector3, color: Color) -> void:
 	var activity := Node3D.new()
 	activity.name = "Activity_" + id
@@ -932,6 +969,47 @@ func _build_city_events() -> void:
 		Vector3(89, 0, -7),
 		Color(0.98, 0.62, 0.34),
 		300
+	)
+
+	_add_city_event(
+		"pier_fisherman",
+		"Помощь рыбаку",
+		"Отнеси снасти рыбаку на дальнем конце пирса.",
+		380,
+		Vector3(118, 0, 18),
+		Vector3(137, 0, 8),
+		Color(0.18, 0.68, 0.82),
+		360
+	)
+	_add_city_event(
+		"hotel_maintenance",
+		"Заявка отеля",
+		"Доставь комплект для ремонта к служебному входу Seabreeze.",
+		440,
+		Vector3(52, 0, -18),
+		Vector3(88, 0, -52),
+		Color(0.82, 0.66, 0.34),
+		420
+	)
+	_add_city_event(
+		"forest_first_aid",
+		"Помощь рейнджеру",
+		"Привези аптечку на лесной пост.",
+		490,
+		Vector3(-60, 0, -12),
+		Vector3(-111, 0, 34),
+		Color(0.24, 0.72, 0.40),
+		480
+	)
+	_add_city_event(
+		"airport_documents",
+		"Документы диспетчеру",
+		"Передай запечатанный пакет в административный корпус аэропорта.",
+		530,
+		Vector3(24, 0, -52),
+		Vector3(70, 0, -89),
+		Color(0.34, 0.58, 0.92),
+		420
 	)
 
 func _add_city_event(id: String, title: String, description: String, reward: int, start_position: Vector3, target_position: Vector3, color: Color, cooldown: int = 300) -> void:
