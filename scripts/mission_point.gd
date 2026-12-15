@@ -132,12 +132,13 @@ func interact(actor: Node3D) -> String:
 			return "Не удалось сохранить этап задания. Попробуй ещё раз."
 		var step_title := str(step.get("title", "Этап %d" % step_index))
 		var step_message := str(step.get("description", "Продолжай расследование."))
-		if actor.has_method("notify_discovery"):
-			actor.notify_discovery("ЭТАП ВЫПОЛНЕН: " + step_title, step_message)
-		actor.set("status_message", "ЭТАП ВЫПОЛНЕН: " + step_title)
-		actor.set("message_time", 5.0)
-		refresh_state()
-		return "Этап выполнен: " + step_title
+		if step_index < mission_steps.size():
+			if actor.has_method("notify_discovery"):
+				actor.notify_discovery("ЭТАП ВЫПОЛНЕН: " + step_title, step_message)
+			actor.set("status_message", "ЭТАП ВЫПОЛНЕН: " + step_title)
+			actor.set("message_time", 5.0)
+			refresh_state()
+			return "Этап выполнен: " + step_title
 	missions[mission_id] = "completed"
 	if not next_mission_id.is_empty() and str(missions.get(next_mission_id, "")) != "completed":
 		missions[next_mission_id] = "active"
