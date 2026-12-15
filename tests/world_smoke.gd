@@ -190,5 +190,24 @@ func _verify_world() -> void:
 	if WantedSystem.wanted_level != 0 or int(service_state.get("money", 0)) != 129 or float(service_state.get("wanted_state", {}).get("heat", 1.0)) != 0.0:
 		_fail("Police station fine service did not clear wanted level and save the payment.")
 		return
-	print("WORLD SMOKE TEST: passed ocean, weather, beaches, pedestrians, vehicle lights, interiors, story migration and building services.")
+	service_state = GameSave.load_game_state(migration_slot)
+	service_state["inventory"] = [{"id": "repair_kit", "name": "Ремонтный набор"}]
+	GameSave.save_game_state(service_state, migration_slot)
+	player.current_vehicle = boat
+	boat.set_durability(42.0)
+	var repair_result := str(player.call("use_inventory_item", 0))
+	service_state = GameSave.load_game_state(migration_slot)
+	if float(boat.durability) < 99.0 or not service_state.get("inventory", []).is_empty() or float(service_state.get("watercraft_state", {}).get("durability", 0.0)) < 99.0:
+		_fail("Repair kit did not atomically repair and save the speedboat.")
+		return
+	service_state["inventory"] = [{"id": "premium_fuel", "name": "Премиальное топливо"}]
+	GameSave.save_game_state(service_state, migration_slot)
+	boat.fuel = 35.0
+	player.call("use_inventory_item", 0)
+	service_state = GameSave.load_game_state(migration_slot)
+	if float(boat.fuel) < 74.0 or not service_state.get("inventory", []).is_empty() or float(service_state.get("watercraft_state", {}).get("fuel", 0.0)) < 74.0:
+		_fail("Premium fuel did not atomically refuel and save the speedboat.")
+		return
+	player.current_vehicle = null
+		print("WORLD SMOKE TEST: passed world systems, boat persistence, repair, refuelling, interiors and story migration.")
 	get_tree().quit(0)
