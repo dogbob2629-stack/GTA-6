@@ -501,3 +501,11 @@
 - На мобильном экране кнопка «СИГНАЛ» появляется только во время управления транспортом.
 - Звуки пространственные, затухают с расстоянием и имеют защиту от слишком частого повторения.
 - CI проверяет работу сигнала и ограничение повторного нажатия для автомобиля и катера.
+
+## Story investigation stages
+
+The second investigation chapter now contains persistent two-step objectives for the hotel guest, market receipt, promenade courier, forest archive, airport manifest and harbor signal missions. Each intermediate interaction is saved independently in `mission_objective_steps`; the mobile objective HUD and world beacon show the current stage. The final stage completes the mission and awards its reward once. Older saves receive an empty stage-progress dictionary through normal save normalization.
+
+## Current platform focus
+
+Development and validation are currently focused on the iPhone build. Android export configuration and the Android APK workflow have been removed from the active project while the iPhone path is prepared. The app display name remains GTA VI and the existing app icon is unchanged. The project is an unofficial fan project and is not affiliated with Rockstar Games.
