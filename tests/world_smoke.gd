@@ -64,6 +64,23 @@ func _verify_world() -> void:
 	if not is_equal_approx(float(test_car.call("_get_weather_grip")), 1.0):
 		_fail("Dry weather did not restore normal vehicle grip.")
 		return
+	weather_controller.set("_weather_mode", "storm")
+	weather_controller.call("_apply_weather")
+	var storm_text := str(weather_controller.call("get_weather_text"))
+	var storm_boat := get_node_or_null("Main/ViceCoastSpeedboat") as Node3D
+	if not bool(weather_controller.call("is_storming")) or not storm_text.begins_with("Гроза") or not bool(weather_controller.get("_rain").emitting):
+		_fail("Thunderstorm weather state, text or rainfall did not activate.")
+		return
+	if float(test_car.call("_get_weather_grip")) >= 0.65 or storm_boat == null or float(storm_boat.call("_get_weather_grip")) >= 0.85:
+		_fail("Thunderstorm did not reduce road and watercraft grip.")
+		return
+	weather_controller.set("_lightning_clock", 0.01)
+	weather_controller.call("_update_storm_effects", 0.02)
+	if not bool(weather_controller.call("is_lightning_flash_active")):
+		_fail("Thunderstorm lightning flash did not trigger.")
+		return
+	weather_controller.set("_weather_mode", "clear")
+	weather_controller.call("_apply_weather")
 	var brake_lamps: Array = test_car.get("_brake_lamp_nodes")
 	if brake_lamps.size() != 2:
 		_fail("Vehicle brake lamps were not created.")
