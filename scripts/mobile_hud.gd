@@ -518,7 +518,7 @@ func open_vehicle_tuning(garage: Node) -> void:
 	var viewport_size := get_viewport().get_visible_rect().size
 	shop_panel = PanelContainer.new()
 	shop_panel.name = "VehicleTuningPanel"
-	shop_panel.size = Vector2(minf(360.0, viewport_size.x - 24.0), minf(340.0, viewport_size.y - 24.0))
+	shop_panel.size = Vector2(minf(360.0, viewport_size.x - 24.0), minf(390.0, viewport_size.y - 24.0))
 	shop_panel.custom_minimum_size = shop_panel.size
 	shop_panel.position = (viewport_size - shop_panel.size) * 0.5
 	shop_panel.z_index = 21
@@ -541,14 +541,16 @@ func open_vehicle_tuning(garage: Node) -> void:
 		var upgrade_costs: Dictionary = {
 			"engine": [750, 1300, 2100],
 			"handling": [600, 1100, 1800],
-			"brakes": [500, 950, 1600]
+			"brakes": [500, 950, 1600],
+			"tires": [450, 850, 1450]
 		}
 		var upgrade_names := {
 			"engine": "ДВИГАТЕЛЬ",
 			"handling": "УПРАВЛЯЕМОСТЬ",
-			"brakes": "ТОРМОЗА"
+			"brakes": "ТОРМОЗА",
+			"tires": "ШИНЫ / СЦЕПЛЕНИЕ"
 		}
-		for upgrade_type in ["engine", "handling", "brakes"]:
+		for upgrade_type in ["engine", "handling", "brakes", "tires"]:
 			var selected_type: String = upgrade_type
 			var level := clampi(int(levels.get(selected_type, 0)), 0, 3)
 			var button := Button.new()
