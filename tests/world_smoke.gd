@@ -209,5 +209,5 @@ func _verify_world() -> void:
 		_fail("Premium fuel did not atomically refuel and save the speedboat.")
 		return
 	player.current_vehicle = null
-		print("WORLD SMOKE TEST: passed world systems, boat persistence, repair, refuelling, interiors and story migration.")
+	print("WORLD SMOKE TEST: passed world systems, boat persistence, repair, refuelling, interiors and story migration.")
 	get_tree().quit(0)
