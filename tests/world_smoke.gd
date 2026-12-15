@@ -145,6 +145,24 @@ func _verify_world() -> void:
 	if lighthouse_secret == null:
 		_fail("Lighthouse discovery was not created.")
 		return
+	var resident: Node3D
+	for pedestrian in get_tree().get_nodes_in_group("pedestrians"):
+		if is_instance_valid(pedestrian):
+			resident = pedestrian as Node3D
+			break
+	if resident == null:
+		_fail("No resident is available for the contact system test.")
+		return
+	resident.call("interact", player)
+	var contact_state: Dictionary = GameSave.load_game_state(migration_slot)
+	if int(contact_state.get("reputation", 0)) != 1 or contact_state.get("known_residents", []).size() != 1 or contact_state.get("resident_contacts", []).size() != 1:
+		_fail("First resident conversation did not save reputation and contact details.")
+		return
+	resident.call("interact", player)
+	contact_state = GameSave.load_game_state(migration_slot)
+	if int(contact_state.get("reputation", 0)) != 1 or contact_state.get("known_residents", []).size() != 1:
+		_fail("Repeated resident conversation incorrectly increased reputation.")
+		return
 	var secret_reward := int(lighthouse_secret.get("reward"))
 	lighthouse_secret.call("_on_body_entered", player)
 	var secret_state: Dictionary = GameSave.load_game_state(migration_slot)
