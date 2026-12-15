@@ -15,6 +15,10 @@ var _reaction_scan := 0.0
 var _player_close := false
 var _personal_speed := 1.0
 var _rng := RandomNumberGenerator.new()
+var _weather_check := 0.0
+var _schedule_speed := 1.0
+var _walk_clock := 0.0
+var _weather_controller: Node
 
 func _ready() -> void:
 	add_to_group("pedestrians")
@@ -25,14 +29,20 @@ func _ready() -> void:
 		_target_index = 1
 
 func _physics_process(delta: float) -> void:
+	_weather_check -= delta
+	if _weather_check <= 0.0:
+		_weather_check = 8.0
+		_update_daily_schedule()
 	_reaction_scan -= delta
 	if _reaction_scan <= 0.0:
-		_reaction_scan = 0.38
+		_reaction_scan = 0.48
 		_check_player_proximity()
 	if _pause > 0.0:
 		_pause = maxf(0.0, _pause - delta)
 		velocity.x = move_toward(velocity.x, 0.0, walk_speed * 3.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, walk_speed * 3.0 * delta)
+		if _visual:
+			_visual.position.y = move_toward(_visual.position.y, 0.0, delta * 0.12)
 		if not is_on_floor():
 			velocity.y -= 18.0 * delta
 		else:
@@ -46,19 +56,47 @@ func _physics_process(delta: float) -> void:
 	offset.y = 0.0
 	if offset.length() <= arrival_distance:
 		_target_index = (_target_index + 1) % patrol_points.size()
-		_pause = _rng.randf_range(0.55, 1.75)
+		_pause = _rng.randf_range(0.7, 2.2) / maxf(0.65, _schedule_speed)
 		return
 	var direction := offset.normalized()
-	var current_speed := walk_speed * _personal_speed
+	direction = (direction + _get_crowd_avoidance()).normalized()
+	var current_speed := walk_speed * _personal_speed * _schedule_speed
 	velocity.x = move_toward(velocity.x, direction.x * current_speed, 5.0 * delta)
 	velocity.z = move_toward(velocity.z, direction.z * current_speed, 5.0 * delta)
 	if not is_on_floor():
 		velocity.y -= 18.0 * delta
 	else:
 		velocity.y = -0.15
+	_walk_clock += delta * current_speed * 4.0
 	if _visual:
 		_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(-direction.x, -direction.z), delta * 5.0)
+		_visual.position.y = absf(sin(_walk_clock)) * 0.035
 	move_and_slide()
+
+func _update_daily_schedule() -> void:
+	if _weather_controller == null and get_parent():
+		_weather_controller = get_parent().get_node_or_null("WeatherController")
+	_schedule_speed = 1.0
+	if _weather_controller and _weather_controller.has_method("is_night"):
+		if bool(_weather_controller.call("is_night")):
+			_schedule_speed = 0.76
+		if _weather_controller.has_method("get_weather_text"):
+			var weather_text := str(_weather_controller.call("get_weather_text"))
+			if weather_text.begins_with("Дождь"):
+				_schedule_speed *= 0.88
+
+func _get_crowd_avoidance() -> Vector3:
+	var avoidance := Vector3.ZERO
+	for other in get_tree().get_nodes_in_group("pedestrians"):
+		if other == self or not is_instance_valid(other) or not other is Node3D:
+			continue
+		var offset: Vector3 = global_position - other.global_position
+		offset.y = 0.0
+		var distance := offset.length()
+		if distance > 1.35 or distance < 0.05:
+			continue
+		avoidance += offset.normalized() * (1.35 - distance) * 0.85
+	return avoidance
 
 func _check_player_proximity() -> void:
 	var nearest_player: Node3D = null
