@@ -1003,6 +1003,44 @@ func _build_side_activities() -> void:
 		Color(0.72, 0.48, 0.16)
 	)
 
+
+	_add_side_activity(
+		"coastline_cafe_stock",
+		"Поставка в Coastline Diner",
+		"Забери ящик у складского проезда и доставь продукты в закусочную.",
+		620,
+		Vector3(38, 0, 18),
+		Vector3(89, 0, -7),
+		Color(0.82, 0.48, 0.24)
+	)
+	_add_side_activity(
+		"lighthouse_maintenance",
+		"Обслуживание маяка",
+		"Отвези комплект ламп и инструментов к старому маяку.",
+		680,
+		Vector3(24, 0, -48),
+		Vector3(88, 0, -82),
+		Color(0.82, 0.72, 0.34)
+	)
+	_add_side_activity(
+		"promenade_photo_reel",
+		"Кадры на променаде",
+		"Доставь оборудование фотографу на восточную набережную.",
+		640,
+		Vector3(38, 0, 42),
+		Vector3(129, 0, 50),
+		Color(0.42, 0.48, 0.82)
+	)
+	_add_side_activity(
+		"airport_maintenance_parts",
+		"Детали для аэропорта",
+		"Передай технический комплект сотрудникам ангара Coastline Airport.",
+		720,
+		Vector3(0, 0, -58),
+		Vector3(108, 0, -91),
+		Color(0.28, 0.56, 0.78)
+	)
+
 func _add_side_activity(id: String, title: String, description: String, reward: int, board_position: Vector3, target_position: Vector3, color: Color) -> void:
 	var activity := Node3D.new()
 	activity.name = "Activity_" + id
@@ -1139,6 +1177,48 @@ func _build_city_events() -> void:
 		Vector3(70, 0, -89),
 		Color(0.34, 0.58, 0.92),
 		420
+	)
+
+
+	_add_city_event(
+		"coastline_diner_guest",
+		"Гость закусочной",
+		"Помоги посетителю добраться от променада до Coastline Diner.",
+		410,
+		Vector3(118, 0, 26),
+		Vector3(89, 0, -7),
+		Color(0.94, 0.58, 0.30),
+		360
+	)
+	_add_city_event(
+		"lighthouse_signal_check",
+		"Проверка маячного сигнала",
+		"Доставь переносной прибор смотрителю старого маяка.",
+		560,
+		Vector3(12, 0, -44),
+		Vector3(88, 0, -82),
+		Color(0.88, 0.76, 0.32),
+		480
+	)
+	_add_city_event(
+		"airport_ground_crew",
+		"Запрос наземной службы",
+		"Передай комплект документов сотруднику наземной службы аэропорта.",
+		610,
+		Vector3(42, 0, -58),
+		Vector3(108, 0, -91),
+		Color(0.30, 0.58, 0.90),
+		420
+	)
+	_add_city_event(
+		"promenade_cleanup",
+		"Чистая набережная",
+		"Отнеси мешки и инвентарь городской бригаде на променаде.",
+		470,
+		Vector3(62, 0, 18),
+		Vector3(129, 0, 20),
+		Color(0.28, 0.72, 0.54),
+		390
 	)
 
 func _add_city_event(id: String, title: String, description: String, reward: int, start_position: Vector3, target_position: Vector3, color: Color, cooldown: int = 300) -> void:
