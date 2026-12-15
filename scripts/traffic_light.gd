@@ -15,6 +15,9 @@ var _pedestrian_countdown_z: Label3D
 var _red_material: StandardMaterial3D
 var _green_material: StandardMaterial3D
 var _off_material: StandardMaterial3D
+var _last_visual_phase := ""
+var _last_countdown_x := ""
+var _last_countdown_z := ""
 
 func _ready() -> void:
 	add_to_group("traffic_signals")
@@ -58,18 +61,29 @@ func _update_phase() -> void:
 	var phase := _clock / cycle_duration
 	_green_axis = "x" if phase < 0.5 else "z"
 	var active := _is_vehicle_phase_active()
-	if _lamp_x:
-		_lamp_x.material_override = _green_material if active and _green_axis == "x" else _red_material
-	if _lamp_z:
-		_lamp_z.material_override = _green_material if active and _green_axis == "z" else _red_material
-	if _pedestrian_lamp_x:
-		_pedestrian_lamp_x.material_override = _green_material if is_pedestrian_crossing_allowed(Vector3.RIGHT) else _red_material
-	if _pedestrian_lamp_z:
-		_pedestrian_lamp_z.material_override = _green_material if is_pedestrian_crossing_allowed(Vector3.FORWARD) else _red_material
+	var walk_x := is_pedestrian_crossing_allowed(Vector3.RIGHT)
+	var walk_z := is_pedestrian_crossing_allowed(Vector3.FORWARD)
+	var visual_phase := "%s_%s_%s_%s" % [_green_axis, str(active), str(walk_x), str(walk_z)]
+	if visual_phase != _last_visual_phase:
+		_last_visual_phase = visual_phase
+		if _lamp_x:
+			_lamp_x.material_override = _green_material if active and _green_axis == "x" else _red_material
+		if _lamp_z:
+			_lamp_z.material_override = _green_material if active and _green_axis == "z" else _red_material
+		if _pedestrian_lamp_x:
+			_pedestrian_lamp_x.material_override = _green_material if walk_x else _red_material
+		if _pedestrian_lamp_z:
+			_pedestrian_lamp_z.material_override = _green_material if walk_z else _red_material
 	if is_instance_valid(_pedestrian_countdown_x):
-		_pedestrian_countdown_x.text = get_pedestrian_signal_text(Vector3.RIGHT)
+		var countdown_x := get_pedestrian_signal_text(Vector3.RIGHT)
+		if countdown_x != _last_countdown_x:
+			_last_countdown_x = countdown_x
+			_pedestrian_countdown_x.text = countdown_x
 	if is_instance_valid(_pedestrian_countdown_z):
-		_pedestrian_countdown_z.text = get_pedestrian_signal_text(Vector3.FORWARD)
+		var countdown_z := get_pedestrian_signal_text(Vector3.FORWARD)
+		if countdown_z != _last_countdown_z:
+			_last_countdown_z = countdown_z
+			_pedestrian_countdown_z.text = countdown_z
 
 func _build_signal() -> void:
 	var pole := MeshInstance3D.new()
