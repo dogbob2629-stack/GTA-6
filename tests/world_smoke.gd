@@ -130,6 +130,13 @@ func _verify_world() -> void:
 		test_pedestrian.queue_free()
 		return
 	test_pedestrian.queue_free()
+	if not bool(traffic_car.call("_is_pedestrian_ahead", test_direction)):
+		_fail("Traffic pedestrian detection cache did not retain its short valid result.")
+		return
+	traffic_car.set("_pedestrian_scan_timer", 0.0)
+	if bool(traffic_car.call("_is_pedestrian_ahead", test_direction)):
+		_fail("Traffic pedestrian detection cache did not refresh after its timer expired.")
+		return
 	await get_tree().process_frame
 
 	var test_police := CharacterBody3D.new()
