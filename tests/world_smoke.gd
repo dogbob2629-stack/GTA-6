@@ -146,8 +146,10 @@ func _verify_world() -> void:
 	world.add_child(test_traffic_obstacle)
 	if not bool(traffic_car.call("_is_vehicle_ahead", test_direction)):
 		_fail("Traffic did not detect another vehicle directly ahead.")
+		test_traffic_obstacle.remove_from_group("vehicles")
 		test_traffic_obstacle.queue_free()
 		return
+	test_traffic_obstacle.remove_from_group("vehicles")
 	test_traffic_obstacle.queue_free()
 	if not bool(traffic_car.call("_is_vehicle_ahead", test_direction)):
 		_fail("Traffic vehicle detection cache did not retain its short valid result.")
