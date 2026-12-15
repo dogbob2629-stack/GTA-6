@@ -82,8 +82,11 @@ func _verify_world() -> void:
 		_fail("Expanded island secret collection is incomplete.")
 		return
 	var cached_crowd_agent: Node = get_tree().get_nodes_in_group("pedestrians")[0]
-	if cached_crowd_agent.find_child("PedestrianArm_L", true, false) == null or cached_crowd_agent.find_child("PedestrianLeg_R", true, false) == null or cached_crowd_agent.find_child("PedestrianShoe_L", true, false) == null:
-		_fail("Pedestrian limb, clothing or footwear geometry is missing.")
+	if cached_crowd_agent.find_child("PedestrianArm_L", true, false) == null or cached_crowd_agent.find_child("PedestrianLeg_R", true, false) == null or cached_crowd_agent.find_child("PedestrianShoe_L", true, false) == null or cached_crowd_agent.find_child("PedestrianHair", true, false) == null or cached_crowd_agent.find_child("PedestrianCollar", true, false) == null:
+		_fail("Pedestrian limb, clothing, hair or collar geometry is missing.")
+	var pedestrian_shoes: Array = cached_crowd_agent.get("_shoe_nodes")
+	if pedestrian_shoes.size() != 2:
+		_fail("Pedestrian footwear gait animation nodes are missing.")
 		return
 	if not cached_crowd_agent.has_method("_calculate_crowd_avoidance") or not cached_crowd_agent.has_method("_get_crowd_avoidance"):
 		_fail("Pedestrian crowd avoidance optimization is missing.")
