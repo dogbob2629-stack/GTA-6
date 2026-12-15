@@ -1,0 +1,152 @@
+extends Node3D
+## Player-owned vehicle showroom and service garage.
+
+const CAR_SCRIPT = preload("res://scripts/vehicle.gd")
+
+@export var garage_name := "VICE AUTO GARAGE"
+var catalog: Array[Dictionary] = [
+	{"id": "coastal_coupe", "name": "Coastal Coupe", "price": 0, "speed": 25.0, "color": Color(0.72, 0.12, 0.09)},
+	{"id": "sunset_gt", "name": "Sunset GT", "price": 1850, "speed": 30.0, "color": Color(0.92, 0.48, 0.12)},
+	{"id": "ocean_runner", "name": "Ocean Runner", "price": 2650, "speed": 27.0, "color": Color(0.08, 0.38, 0.66)},
+	{"id": "night_sedan", "name": "Night Sedan", "price": 3400, "speed": 24.0, "color": Color(0.12, 0.14, 0.19)}
+]
+
+func _ready() -> void:
+	add_to_group("garages")
+	_build_visuals()
+
+func interact(actor: Node3D) -> String:
+	var hud := actor.get_parent().get_node_or_null("MobileHUD")
+	if hud and hud.has_method("open_garage"):
+		hud.open_garage(self)
+		return "Открыт гараж: " + garage_name
+	return "Гараж временно недоступен."
+
+func get_catalog() -> Array[Dictionary]:
+	return catalog
+
+func buy_vehicle(index: int) -> String:
+	if index < 0 or index >= catalog.size():
+		return "Эта модель недоступна."
+	var item: Dictionary = catalog[index]
+	var state: Dictionary = GameSave.load_game_state()
+	if state.is_empty():
+		return "Сначала начни новое прохождение."
+	var owned: Array = state.get("owned_vehicles", [])
+	var id := str(item.id)
+	if id in owned:
+		return "Этот автомобиль уже принадлежит тебе."
+	var price := int(item.price)
+	if int(state.get("money", 0)) < price:
+		return "Не хватает денег. Нужно: $%d." % price
+	state["money"] = int(state.get("money", 0)) - price
+	owned.append(id)
+	state["owned_vehicles"] = owned
+	if not GameSave.save_game_state(state):
+		return "Не удалось сохранить покупку."
+	_spawn_owned_vehicle(item)
+	return "Куплен %s. Автомобиль доставлен к гаражу." % str(item.name)
+
+func spawn_owned_vehicles() -> void:
+	var state: Dictionary = GameSave.load_game_state()
+	if state.is_empty():
+		return
+	var owned: Array = state.get("owned_vehicles", [])
+	for index in range(owned.size()):
+		var id := str(owned[index])
+		var item := _find_catalog_item(id)
+		if item.is_empty() or _find_spawned_vehicle(id) != null:
+			continue
+		_spawn_owned_vehicle(item, index)
+
+func repair_nearby(actor: Node3D) -> String:
+	var target: Node3D
+	if actor.get("current_vehicle") is Node3D:
+		target = actor.get("current_vehicle")
+	else:
+		var nearest := 12.0
+		for vehicle in get_tree().get_nodes_in_group("vehicles"):
+			if not is_instance_valid(vehicle) or str(vehicle.get("owner_vehicle_id")) == "":
+				continue
+			var distance := actor.global_position.distance_to(vehicle.global_position)
+			if distance < nearest:
+				nearest = distance
+				target = vehicle
+	if target == null:
+		return "Подгони свой автомобиль к сервисной зоне."
+	var state: Dictionary = GameSave.load_game_state()
+	if state.is_empty():
+		return "Не удалось загрузить сохранение."
+	var condition := float(target.get("durability"))
+	if condition >= 99.5:
+		return "Автомобиль уже в отличном состоянии."
+	var cost := int(ceil((100.0 - condition) * 4.0))
+	if int(state.get("money", 0)) < cost:
+		return "Ремонт стоит $%d. Не хватает денег." % cost
+	state["money"] = int(state.get("money", 0)) - cost
+	if not GameSave.save_game_state(state):
+		return "Не удалось сохранить оплату ремонта."
+	if target.has_method("repair"):
+		target.repair()
+	return "Автомобиль отремонтирован за $%d." % cost
+
+func _find_catalog_item(id: String) -> Dictionary:
+	for item in catalog:
+		if str(item.id) == id:
+			return item
+	return {}
+
+func _find_spawned_vehicle(id: String) -> Node3D:
+	for vehicle in get_tree().get_nodes_in_group("vehicles"):
+		if is_instance_valid(vehicle) and str(vehicle.get("owner_vehicle_id")) == id:
+			return vehicle
+	return null
+
+func _spawn_owned_vehicle(item: Dictionary, ordinal: int = -1) -> void:
+	var car := CharacterBody3D.new()
+	car.name = str(item.name).replace(" ", "") + "_Owned"
+	car.set_script(CAR_SCRIPT)
+	car.set("vehicle_name", str(item.name))
+	car.set("vehicle_color", item.color)
+	car.set("max_speed", float(item.speed))
+	car.set("owner_vehicle_id", str(item.id))
+	var offset := Vector3(9.0 + float(maxi(ordinal, 0)) * 3.2, 0.1, 4.0)
+	car.position = global_position + global_basis * offset
+	get_parent().add_child(car)
+
+func _build_visuals() -> void:
+	var floor := MeshInstance3D.new()
+	var slab := BoxMesh.new()
+	slab.size = Vector3(17.0, 0.25, 13.0)
+	floor.mesh = slab
+	floor.position.y = 0.12
+	var concrete := StandardMaterial3D.new()
+	concrete.albedo_color = Color(0.23, 0.25, 0.27)
+	concrete.roughness = 0.9
+	floor.material_override = concrete
+	add_child(floor)
+	var canopy := MeshInstance3D.new()
+	var roof := BoxMesh.new()
+	roof.size = Vector3(17.0, 0.45, 5.2)
+	canopy.mesh = roof
+	canopy.position = Vector3(0, 4.2, -3.4)
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = Color(0.08, 0.25, 0.31)
+	paint.metallic = 0.25
+	canopy.material_override = paint
+	add_child(canopy)
+	var sign := Label3D.new()
+	sign.text = "VICE AUTO\nGARAGE & CUSTOM"
+	sign.font_size = 42
+	sign.pixel_size = 0.006
+	sign.position = Vector3(0, 4.9, -3.0)
+	sign.modulate = Color(0.95, 0.82, 0.55)
+	add_child(sign)
+	for x in [-7.5, 7.5]:
+		var post := MeshInstance3D.new()
+		var pillar := BoxMesh.new()
+		pillar.size = Vector3(0.35, 4.1, 0.35)
+		post.mesh = pillar
+		post.position = Vector3(x, 2.05, -3.4)
+		post.material_override = paint
+		add_child(post)
