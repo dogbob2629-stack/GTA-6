@@ -152,7 +152,7 @@ func interact_nearby() -> void:
 		return
 	var nearest: Node3D = null
 	var nearest_distance := 4.5
-	for group_name in ["vehicles", "pedestrians", "shops", "garages", "activities", "buildings", "city_events"]:
+	for group_name in ["mission_points", "vehicles", "pedestrians", "shops", "garages", "activities", "buildings", "city_events"]:
 		for item in get_tree().get_nodes_in_group(group_name):
 			if not is_instance_valid(item):
 				continue
@@ -165,7 +165,7 @@ func interact_nearby() -> void:
 		if has_node("/root/AudioSystem"):
 			AudioSystem.play_ui()
 	else:
-		status_message = "Подойди ближе к жителю, машине, магазину, зданию, доске работ или городскому событию."
+		status_message = "Подойди ближе к сюжетной цели, жителю, машине, магазину, зданию, доске работ или городскому событию."
 	message_time = 4.0
 
 
