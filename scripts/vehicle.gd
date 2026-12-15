@@ -45,7 +45,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	_collision_cooldown = maxf(0.0, _collision_cooldown - delta)
 	if is_instance_valid(passenger):
-		passenger.global_position = global_position + Vector3(0, 1.4, 0)
+		passenger.global_position = global_position + Vector3(0, 0.85 if traffic_vehicle_type == "bus" else 1.4, 0)
 	if not entered or not is_instance_valid(driver):
 		if traffic_mode and patrol_points.size() > 1:
 			_drive_traffic(delta)
