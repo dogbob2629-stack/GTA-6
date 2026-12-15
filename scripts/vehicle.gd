@@ -172,7 +172,10 @@ func _drive_traffic(delta: float) -> void:
 
 func _get_weather_grip() -> float:
 	if is_instance_valid(_weather_controller) and _weather_controller.has_method("get_weather_mode"):
-		if str(_weather_controller.call("get_weather_mode")) == "rain":
+		var weather_mode := str(_weather_controller.call("get_weather_mode"))
+		if weather_mode == "storm":
+			return 0.58 * (1.0 + float(_handling_upgrade_level) * 0.04)
+		if weather_mode == "rain":
 			return 0.72 * (1.0 + float(_handling_upgrade_level) * 0.04)
 	return 1.0 + float(_handling_upgrade_level) * 0.04
 
