@@ -81,7 +81,8 @@ func create_new_game(slot_id: String = "") -> bool:
 		return false
 	if not slot_id in ["slot_1", "slot_2", "slot_3"]:
 		return false
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SAVE_DIR))
+	if DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SAVE_DIR)) != OK:
+		return false
 	var file := ConfigFile.new()
 	file.set_value("meta", "version", SAVE_VERSION)
 	file.set_value("meta", "created_unix", int(Time.get_unix_time_from_system()))
