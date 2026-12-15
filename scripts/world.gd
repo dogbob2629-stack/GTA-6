@@ -1317,12 +1317,12 @@ func _update_world_statistics(delta: float) -> void:
 	_stats_last_position_valid = true
 
 
-func _save_current_state() -> void:
+func _save_current_state() -> bool:
 	if not has_node("/root/GameSave") or player == null or not GameSave.has_continue_game():
-		return
+		return false
 	var state: Dictionary = GameSave.load_game_state()
 	if state.is_empty():
-		return
+		return false
 	state["player_position"] = player.global_position
 	state["player_health"] = player.health
 	state["player_stamina"] = player.stamina
@@ -1348,7 +1348,7 @@ func _save_current_state() -> void:
 		state["watercraft_state"] = boat.call("get_save_data")
 	if has_node("/root/WantedSystem"):
 		state["wanted_state"] = WantedSystem.get_save_data()
-	GameSave.save_game_state(state)
+	return GameSave.save_game_state(state)
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
