@@ -135,6 +135,12 @@ func _verify_world() -> void:
 		_fail("Traffic did not measure the nearest emergency vehicle distance correctly.")
 		test_police.queue_free()
 		return
+	var near_yield_speed := float(traffic_car.call("_get_emergency_yield_speed", 3.0))
+	var far_yield_speed := float(traffic_car.call("_get_emergency_yield_speed", 17.0))
+	if near_yield_speed >= far_yield_speed or near_yield_speed > 1.2 or far_yield_speed > 3.3:
+		_fail("Traffic did not progressively slow more for a closer emergency vehicle.")
+		test_police.queue_free()
+		return
 	test_police.call("_set_response_state", "SEARCH")
 	if bool(test_police.call("are_emergency_lights_active")):
 		_fail("Police emergency lightbar stayed active after leaving pursuit.")
