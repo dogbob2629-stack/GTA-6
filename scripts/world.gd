@@ -768,11 +768,11 @@ func _build_city_events() -> void:
 		300
 	)
 
-func _add_city_event(id: String, title: String, description: String, reward: int, start_position: Vector3, target_position: Vector3, color: Color) -> void:
+func _add_city_event(id: String, title: String, description: String, reward: int, start_position: Vector3, target_position: Vector3, color: Color, cooldown: int = 300) -> void:
 	var event_node := Node3D.new()
 	event_node.name = "CityEvent_" + id
 	event_node.set_script(CITY_EVENT_SCRIPT)
-	event_node.configure(id, title, description, reward, start_position, target_position, color)
+	event_node.configure(id, title, description, reward, start_position, target_position, color, cooldown)
 	add_child(event_node)
 
 func _build_missions() -> void:
