@@ -31,6 +31,8 @@ var _stats_last_position_valid := false
 var _last_money_balance := -1
 var world_environment_node: WorldEnvironment
 var sun_light: DirectionalLight3D
+var _window_lighting_initialized := false
+var _windows_are_lit := false
 
 func _process(delta: float) -> void:
 	_update_world_statistics(delta)
@@ -44,6 +46,8 @@ func _process(delta: float) -> void:
 		return
 	_street_light_clock = 0.0
 	var night := is_instance_valid(weather_controller) and weather_controller.has_method("is_night") and bool(weather_controller.call("is_night"))
+	if not _window_lighting_initialized or night != _windows_are_lit:
+		_set_window_lighting(night)
 	for light_node in get_tree().get_nodes_in_group("street_lights"):
 		if is_instance_valid(light_node) and light_node is OmniLight3D:
 			light_node.visible = night
@@ -388,6 +392,19 @@ func _add_building_windows(pos: Vector3, width: float, height: float, depth: flo
 		facade.position = pos + facade_spec["offset"]
 		facade.rotation.y = float(facade_spec["yaw"])
 		add_child(facade)
+
+
+func _set_window_lighting(night: bool) -> void:
+	_windows_are_lit = night
+	_window_lighting_initialized = true
+	var glow_color := Color(0.92, 0.62, 0.32) if night else Color(0.018, 0.055, 0.075)
+	for facade in get_tree().get_nodes_in_group("building_facades"):
+		if not is_instance_valid(facade):
+			continue
+		var glass := facade.get("material_override") as StandardMaterial3D
+		if glass:
+			glass.emission_enabled = true
+			glass.emission = glow_color
 
 func _build_expansion_districts() -> void:
 	# Airport district: runway, taxi lines and a compact terminal.
