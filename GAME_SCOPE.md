@@ -122,3 +122,7 @@ These are first-pass systems using procedural blockout geometry and synthesized 
 - Complete audio set, original music/radio, water and surface rendering, reflections and environmental effects.
 - Device profiling, touch usability checks, thermal/memory optimization, iPhone 11 testing, and signed iOS export.
 - Regression tests for gameplay behavior; current CI confirms project import and headless scene startup, not full interactive play or device performance.
+
+- Vehicle fuel now drains during driving; empty tanks prevent forward acceleration. Fuel level is stored with each owned car and restored from the save.
+- The garage offers paid full-tank refueling and repairs; service costs are calculated from the missing fuel or vehicle condition and saved with the vehicle.
+- The island map has been expanded with Coastline Airport, a pine-tree preserve and a container harbor, with three additional linked story missions and three new discoveries.
