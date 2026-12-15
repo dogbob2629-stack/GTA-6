@@ -53,6 +53,7 @@ func _ready() -> void:
 	_build_landmarks()
 	_build_vehicle()
 	_build_traffic()
+	_build_public_transport()
 	_build_traffic_lights()
 	_build_player()
 	if weather_controller:
@@ -907,6 +908,49 @@ func _build_traffic() -> void:
 		car.position = points[0]
 		car.rotation.y = atan2(-(points[1] - points[0]).x, -(points[1] - points[0]).z)
 		add_child(car)
+
+
+func _build_public_transport() -> void:
+	var bus := CharacterBody3D.new()
+	bus.name = "ViceCoastCityBus"
+	bus.set_script(CAR_SCRIPT)
+	bus.set("traffic_mode", true)
+	bus.set("traffic_vehicle_type", "bus")
+	bus.set("vehicle_name", "Vice Coast City Bus")
+	bus.set("vehicle_color", Color(0.08, 0.39, 0.48))
+	bus.set("traffic_speed", 6.2)
+	bus.set("max_speed", 18.0)
+	var route: Array[Vector3] = [
+		Vector3(-82, 0.1, 51), Vector3(-91, 0.1, 43),
+		Vector3(-91, 0.1, 20), Vector3(-66, 0.1, 20),
+		Vector3(-66, 0.1, -24), Vector3(0, 0.1, -24),
+		Vector3(55, 0.1, -24), Vector3(55, 0.1, -48),
+		Vector3(55, 0.1, -68), Vector3(71, 0.1, -72),
+		Vector3(88, 0.1, -72), Vector3(106, 0.1, -65),
+		Vector3(106, 0.1, 8), Vector3(108, 0.1, 45),
+		Vector3(129, 0.1, 45), Vector3(129, 0.1, 20),
+		Vector3(108, 0.1, 8), Vector3(55, 0.1, 8),
+		Vector3(12, 0.1, 8), Vector3(-66, 0.1, 8),
+		Vector3(-82, 0.1, 30), Vector3(-82, 0.1, 51)
+	]
+	bus.set("patrol_points", route)
+	bus.set("traffic_stop_indices", [0, 4, 8, 12, 14, 20])
+	bus.position = route[0]
+	bus.rotation.y = atan2(-(route[1] - route[0]).x, -(route[1] - route[0]).z)
+	add_child(bus)
+
+	_add_box("Downtown Bus Stop Sign", Vector3(-4, 1.65, -17), Vector3(0.22, 3.3, 0.22), Color(0.10, 0.46, 0.58), false)
+	_add_box("Airport Bus Stop Sign", Vector3(49, 1.65, -72), Vector3(0.22, 3.3, 0.22), Color(0.10, 0.46, 0.58), false)
+	_add_box("Promenade Bus Stop Sign", Vector3(102, 1.65, 45), Vector3(0.22, 3.3, 0.22), Color(0.10, 0.46, 0.58), false)
+	for stop_position in [Vector3(-4, 2.45, -17), Vector3(49, 2.45, -72), Vector3(102, 2.45, 45)]:
+		var stop_label := Label3D.new()
+		stop_label.text = "CITY BUS"
+		stop_label.font_size = 24
+		stop_label.pixel_size = 0.006
+		stop_label.position = stop_position
+		stop_label.modulate = Color(0.80, 0.96, 1.0)
+		stop_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		add_child(stop_label)
 
 func _build_traffic_lights() -> void:
 	var intersections: Array[Dictionary] = [
