@@ -195,7 +195,7 @@ func _verify_world() -> void:
 	GameSave.save_game_state(service_state, migration_slot)
 	player.current_vehicle = boat
 	boat.set_durability(42.0)
-	var repair_result := str(player.call("use_inventory_item", 0))
+	player.call("use_inventory_item", 0)
 	service_state = GameSave.load_game_state(migration_slot)
 	if float(boat.durability) < 99.0 or not service_state.get("inventory", []).is_empty() or float(service_state.get("watercraft_state", {}).get("durability", 0.0)) < 99.0:
 		_fail("Repair kit did not atomically repair and save the speedboat.")
@@ -230,5 +230,13 @@ func _verify_world() -> void:
 	if float(boat.fuel) < 99.0 or int(service_state.get("money", 0)) != 1796 or float(service_state.get("watercraft_state", {}).get("fuel", 0.0)) < 99.0:
 		_fail("Marina refuelling service did not charge and save the full tank.")
 		return
-	print("WORLD SMOKE TEST: passed world systems, boat persistence, repair, refuelling, marina services, interiors and story migration.")
+	boat.fuel = 40.0
+	service_state["money"] = 1
+	GameSave.save_game_state(service_state, migration_slot)
+	marina_refuel.call("interact", player)
+	service_state = GameSave.load_game_state(migration_slot)
+	if not is_equal_approx(float(boat.fuel), 40.0) or int(service_state.get("money", 0)) != 1:
+		_fail("Unaffordable marina service changed the boat or charged the player.")
+		return
+	print("WORLD SMOKE TEST: passed world systems, boat persistence, repair, refuelling, marina affordability, interiors and story migration.")
 	get_tree().quit(0)
