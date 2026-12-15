@@ -93,6 +93,9 @@ func _physics_process(delta: float) -> void:
 			_drive_traffic(delta)
 			_update_engine_audio()
 		else:
+			_update_turn_signals(false, false, delta)
+			_update_reverse_lights(false)
+			_update_brake_lights(false)
 			_stop_engine_audio()
 		return
 	var drive := Vector2.ZERO
