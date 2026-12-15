@@ -80,5 +80,29 @@ func _verify_world() -> void:
 	if get_tree().get_nodes_in_group("buildings").size() < 8:
 		_fail("Enterable buildings and exit points were not created.")
 		return
-	print("WORLD SMOKE TEST: passed ocean, weather, beaches, pedestrians, vehicle lights and interiors.")
+	if get_tree().get_nodes_in_group("mission_points").size() < 14:
+		_fail("The expanded main story mission chain is incomplete.")
+		return
+	var migration_slot := ""
+	for slot in GameSave.list_slots():
+		if not bool(slot.get("exists", false)):
+			migration_slot = str(slot.get("id", ""))
+			break
+	if migration_slot.is_empty() or not GameSave.create_new_game(migration_slot):
+		_fail("Could not create an isolated save for story migration testing.")
+		return
+	var legacy_state: Dictionary = GameSave.load_game_state(migration_slot)
+	legacy_state["mission_states"] = {"harbor_shift": "completed"}
+	legacy_state["active_mission"] = ""
+	if not GameSave.save_game_state(legacy_state, migration_slot):
+		_fail("Could not prepare completed first-chapter save.")
+		return
+	GameSave.profile["last_slot"] = migration_slot
+	GameSave.save_profile()
+	world.call("_restore_saved_state")
+	var migrated_state: Dictionary = GameSave.load_game_state(migration_slot)
+	if str(migrated_state.get("active_mission", "")) != "promenade_night" or str(migrated_state.get("mission_states", {}).get("promenade_night", "")) != "active":
+		_fail("Completed legacy story saves did not unlock the new chapter.")
+		return
+	print("WORLD SMOKE TEST: passed ocean, weather, beaches, pedestrians, vehicle lights, interiors and story migration.")
 	get_tree().quit(0)
