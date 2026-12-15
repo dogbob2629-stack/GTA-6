@@ -16,6 +16,9 @@ const LANDMARKS := [
 	{"name": "ЛЕС", "position": Vector2(-111, 14), "color": Color(0.42, 0.88, 0.48)},
 	{"name": "ПОРТ", "position": Vector2(111, 103), "color": Color(1.0, 0.62, 0.25)},
 	{"name": "МАЯК", "position": Vector2(88, -82), "color": Color(1.0, 0.82, 0.42)}
+	{"name": "ОТЕЛЬ", "position": Vector2(88, -43), "color": Color(0.94, 0.76, 0.52)},
+	{"name": "ПРОМЕНАД", "position": Vector2(129, 20), "color": Color(0.35, 0.88, 0.92)},
+	{"name": "ПИРС", "position": Vector2(137, 8), "color": Color(0.80, 0.68, 0.46)}
 ]
 
 func _process(delta: float) -> void:
@@ -79,6 +82,8 @@ func _draw() -> void:
 	_draw_road([Vector2(55, -27), Vector2(55, -48), Vector2(55, -68), Vector2(71, -72)], center, scale_value)
 	_draw_road([Vector2(-111, 14), Vector2(-84, 14), Vector2(-58, 14)], center, scale_value)
 	_draw_road([Vector2(3, 103), Vector2(55, 103), Vector2(105, 103)], center, scale_value)
+	_draw_road([Vector2(108, -68), Vector2(108, -24), Vector2(108, 20), Vector2(108, 64), Vector2(108, 84)], center, scale_value)
+	_draw_road([Vector2(129, -34), Vector2(129, 8), Vector2(129, 50), Vector2(129, 72)], center, scale_value)
 	# Landmark markers.
 	for landmark in LANDMARKS:
 		var point := _map_point(landmark.position, center, scale_value)
