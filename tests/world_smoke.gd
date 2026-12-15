@@ -131,6 +131,13 @@ func _verify_world() -> void:
 		test_police.queue_free()
 		return
 	var emergency_distance := float(traffic_car.call("_get_emergency_vehicle_behind_distance", test_direction))
+	var distant_siren_mix: Vector2 = test_police.call("_get_siren_mix", 80.0, -8.0)
+	var nearby_siren_mix: Vector2 = test_police.call("_get_siren_mix", 12.0, 8.0)
+	var receding_siren_mix: Vector2 = test_police.call("_get_siren_mix", 12.0, -8.0)
+	if nearby_siren_mix.x <= distant_siren_mix.x or nearby_siren_mix.y <= receding_siren_mix.y:
+		_fail("Police siren did not adapt volume and pitch to patrol distance.")
+		test_police.queue_free()
+		return
 	if not is_equal_approx(emergency_distance, 8.0):
 		_fail("Traffic did not measure the nearest emergency vehicle distance correctly.")
 		test_police.queue_free()
