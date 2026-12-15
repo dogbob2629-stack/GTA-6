@@ -155,7 +155,7 @@ func _verify_world() -> void:
 	pedestrian_test.global_position = Vector3(4001.5, 0.0, 4000.0)
 	test_car.global_position = Vector3(4000.0, 0.0, 4000.0)
 	test_car.set("speed", 8.0)
-	var vehicle_avoidance: Vector3 = pedestrian_test.call("_get_crowd_avoidance")
+	var vehicle_avoidance: Vector3 = pedestrian_test.call("_calculate_crowd_avoidance")
 	if vehicle_avoidance.x <= 0.2:
 		_fail("Pedestrian did not move away from a nearby moving vehicle.")
 		return
