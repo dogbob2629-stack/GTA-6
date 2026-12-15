@@ -1249,6 +1249,9 @@ func _restore_saved_state() -> void:
 	var boat := get_node_or_null("ViceCoastSpeedboat")
 	if boat and saved_boat is Dictionary and not saved_boat.is_empty() and boat.has_method("apply_save_data"):
 		boat.call("apply_save_data", saved_boat)
+	for mission_point in get_tree().get_nodes_in_group("mission_points"):
+		if is_instance_valid(mission_point) and mission_point.has_method("refresh_state"):
+			mission_point.refresh_state()
 
 func _save_current_state() -> void:
 	if not has_node("/root/GameSave") or player == null or not GameSave.has_continue_game():
