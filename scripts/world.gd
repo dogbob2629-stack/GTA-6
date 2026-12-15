@@ -213,6 +213,7 @@ func _build_beach_amenities() -> void:
 func _add_beach_setup(pos: Vector3, canopy_color: Color, facing: float) -> void:
 	var setup := Node3D.new()
 	setup.name = "BeachAmenities"
+	setup.add_to_group("beach_amenities")
 	setup.position = pos
 	setup.rotation.y = facing
 	add_child(setup)
