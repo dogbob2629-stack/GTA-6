@@ -18,7 +18,10 @@ const LANDMARKS := [
 	{"name": "МАЯК", "position": Vector2(88, -82), "color": Color(1.0, 0.82, 0.42)},
 	{"name": "ОТЕЛЬ", "position": Vector2(88, -43), "color": Color(0.94, 0.76, 0.52)},
 	{"name": "ПРОМЕНАД", "position": Vector2(129, 20), "color": Color(0.35, 0.88, 0.92)},
-	{"name": "ПИРС", "position": Vector2(137, 8), "color": Color(0.80, 0.68, 0.46)}
+	{"name": "ПИРС", "position": Vector2(137, 8), "color": Color(0.80, 0.68, 0.46)},
+	{"name": "PALM GROVE", "position": Vector2(-103, 70), "color": Color(0.42, 0.82, 0.42)},
+	{"name": "ПАРК", "position": Vector2(-119, 77), "color": Color(0.35, 0.72, 0.38)},
+	{"name": "ОСТАНОВКА", "position": Vector2(-82, 51), "color": Color(0.80, 0.82, 0.48)}
 ]
 
 func _process(delta: float) -> void:
@@ -84,6 +87,8 @@ func _draw() -> void:
 	_draw_road([Vector2(3, 103), Vector2(55, 103), Vector2(105, 103)], center, scale_value)
 	_draw_road([Vector2(108, -68), Vector2(108, -24), Vector2(108, 20), Vector2(108, 64), Vector2(108, 84)], center, scale_value)
 	_draw_road([Vector2(129, -34), Vector2(129, 8), Vector2(129, 50), Vector2(129, 72)], center, scale_value)
+	_draw_road([Vector2(-91, 24), Vector2(-91, 61), Vector2(-91, 98)], center, scale_value)
+	_draw_road([Vector2(-58, 43), Vector2(-101, 43)], center, scale_value)
 	# Landmark markers.
 	for landmark in LANDMARKS:
 		var point := _map_point(landmark.position, center, scale_value)
@@ -107,11 +112,14 @@ func _draw() -> void:
 		for board in tree.get_nodes_in_group("side_activities"):
 			if is_instance_valid(board) and board.is_inside_tree() and board.visible:
 				_draw_poi(Vector2(board.global_position.x, board.global_position.z), center, scale_value, Color(0.98, 0.82, 0.30), "РАБОТА" if expanded else "")
+		for event_node in tree.get_nodes_in_group("city_events"):
+			if is_instance_valid(event_node) and event_node.is_inside_tree():
+				_draw_poi(Vector2(event_node.global_position.x, event_node.global_position.z), center, scale_value, Color(0.25, 0.92, 0.68), "СОБЫТИЕ" if expanded else "")
 		for secret in tree.get_nodes_in_group("discoveries"):
 			if is_instance_valid(secret) and secret.is_inside_tree() and bool(secret.get("found")):
 				_draw_poi(Vector2(secret.global_position.x, secret.global_position.z), center, scale_value, Color(0.72, 0.58, 1.0), "СЕКРЕТ" if expanded else "")
 	if expanded:
-		draw_string(ThemeDB.fallback_font, Vector2(12, size.y - 12), "● игрок   ● цель   ● магазин   ● работа", HORIZONTAL_ALIGNMENT_LEFT, size.x - 24, 10, Color(0.88, 0.94, 0.96))
+		draw_string(ThemeDB.fallback_font, Vector2(12, size.y - 12), "● игрок   ● цель   ● магазин   ● работа   ● событие", HORIZONTAL_ALIGNMENT_LEFT, size.x - 24, 10, Color(0.88, 0.94, 0.96))
 	# Player marker and facing direction.
 	if is_instance_valid(player_ref):
 		var player_pos := player_ref.global_position
