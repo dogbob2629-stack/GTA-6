@@ -377,6 +377,63 @@ func _check_player_proximity() -> void:
 	elif nearest_distance >= 3.8:
 		_player_close = false
 
+func _update_resident_relationship(state: Dictionary, now: int) -> Dictionary:
+	var known: Array = state.get("known_residents", [])
+	var contacts: Array = state.get("resident_contacts", [])
+	var contact_index := -1
+	for index in range(contacts.size()):
+		if contacts[index] is Dictionary and str(contacts[index].get("id", "")) == resident_id:
+			contact_index = index
+			break
+	var is_new := not known.has(resident_id) or contact_index < 0
+	var reputation_gain := 0
+	var rapport_gained := false
+	var contact: Dictionary
+	if is_new:
+		if not known.has(resident_id):
+			known.append(resident_id)
+		state["known_residents"] = known
+		contact = {
+			"id": resident_id,
+			"name": resident_name,
+			"occupation": occupation,
+			"district": district_name,
+			"rapport": 1,
+			"conversations": 1,
+			"first_met_unix": now,
+			"last_rapport_unix": now
+		}
+		reputation_gain = 1
+	else:
+		contact = contacts[contact_index].duplicate(true)
+		contact["conversations"] = maxi(1, int(contact.get("conversations", 1))) + 1
+		var last_rapport_unix := int(contact.get("last_rapport_unix", now))
+		if now >= last_rapport_unix + 120 and int(contact.get("rapport", 1)) < 5:
+			contact["rapport"] = clampi(int(contact.get("rapport", 1)) + 1, 1, 5)
+			contact["last_rapport_unix"] = now
+			rapport_gained = true
+			reputation_gain = 1
+	contact["name"] = resident_name
+	contact["occupation"] = occupation
+	contact["district"] = district_name
+	if contact_index >= 0:
+		contacts[contact_index] = contact
+	else:
+		contacts.append(contact)
+	while contacts.size() > 120:
+		contacts.pop_front()
+	state["resident_contacts"] = contacts
+	if reputation_gain > 0:
+		state["reputation"] = mini(100, int(state.get("reputation", 0)) + reputation_gain)
+	return {
+		"is_new": is_new,
+		"rapport_gained": rapport_gained,
+		"rapport": int(contact.get("rapport", 1)),
+		"reputation_gain": reputation_gain,
+		"conversations": int(contact.get("conversations", 1))
+	}
+
+
 func interact(actor: Node3D) -> String:
 	_pause = maxf(_pause, 4.0)
 	_player_close = actor != null
@@ -385,32 +442,30 @@ func interact(actor: Node3D) -> String:
 		look.y = 0.0
 		if look.length_squared() > 0.05 and _visual:
 			_visual.rotation.y = atan2(-look.x, -look.z)
-	var lines: Array[String] = get_dialogue_lines()
-	var line: String = lines[_conversation_index % lines.size()]
-	_conversation_index += 1
 	var contact_note := ""
+	var relationship: Dictionary = {}
+	var unlocked_achievements: Array[Dictionary] = []
 	if has_node("/root/GameSave"):
 		var state: Dictionary = GameSave.load_game_state()
 		if not state.is_empty():
-			var known: Array = state.get("known_residents", [])
-			if not resident_id in known:
-				known.append(resident_id)
-				state["known_residents"] = known
-				state["reputation"] = mini(100, int(state.get("reputation", 0)) + 1)
-				var contacts: Array = state.get("resident_contacts", [])
-				contacts.append({
-					"id": resident_id,
-					"name": resident_name,
-					"occupation": occupation,
-					"district": district_name
-				})
-				state["resident_contacts"] = contacts
-				var unlocked_achievements: Array[Dictionary] = AchievementManager.evaluate(state)
-				if GameSave.save_game_state(state):
+			relationship = _update_resident_relationship(state, int(Time.get_unix_time_from_system()))
+			if bool(relationship.get("is_new", false)):
+				unlocked_achievements = AchievementManager.evaluate(state)
+			if GameSave.save_game_state(state):
+				if bool(relationship.get("is_new", false)):
 					contact_note = " Новый контакт: +1 репутация."
-					for achievement in unlocked_achievements:
-						if actor and actor.has_method("notify_discovery"):
-							actor.notify_discovery("ДОСТИЖЕНИЕ: " + str(achievement.get("title", "")), str(achievement.get("description", "")) + " Награда: $" + str(achievement.get("reward", 0)))
+				elif bool(relationship.get("rapport_gained", false)):
+					contact_note = " Доверие жителя выросло: %d/5. +1 репутация." % int(relationship.get("rapport", 1))
+				else:
+					contact_note = " Доверие жителя: %d/5." % int(relationship.get("rapport", 1))
+			else:
+				contact_note = " Не удалось сохранить запись контакта."
+	for achievement in unlocked_achievements:
+		if actor and actor.has_method("notify_discovery"):
+			actor.notify_discovery("ДОСТИЖЕНИЕ: " + str(achievement.get("title", "")), str(achievement.get("description", "")) + " Награда: $" + str(achievement.get("reward", 0)))
+	var lines: Array[String] = get_dialogue_lines()
+	var line: String = lines[_conversation_index % lines.size()]
+	_conversation_index += 1
 	if actor:
 		actor.set("status_message", "РАЗГОВОР: " + resident_name + contact_note)
 		actor.set("message_time", 5.0)
@@ -444,6 +499,20 @@ func get_dialogue_lines() -> Array[String]:
 		lines.append("Я приехал посмотреть остров. Больше всего мне понравилось побережье.")
 	elif job.contains("студент"):
 		lines.append("После занятий люблю исследовать новые уголки острова.")
+	if has_node("/root/GameSave"):
+		var relationship_state: Dictionary = GameSave.load_game_state()
+		for contact in relationship_state.get("resident_contacts", []):
+			if contact is Dictionary and str(contact.get("id", "")) == resident_id:
+				var rapport := clampi(int(contact.get("rapport", 1)), 1, 5)
+				if rapport >= 2:
+					lines.append("Мы уже знакомы. Если нужна помощь, спрашивай — я подскажу, что интересного есть в районе.")
+				if rapport >= 3:
+					lines.append("Слышал, что у побережья есть забытые места. Ищи старые ориентиры, а не только большие дороги.")
+				if rapport >= 4:
+					lines.append("Я здесь давно. В разное время суток город открывается по-новому — попробуй вернуться сюда вечером.")
+				if rapport >= 5:
+					lines.append("Рад снова тебя видеть. Ты уже стал своим в этом районе.")
+				break
 	if is_instance_valid(_weather_controller):
 		if _weather_controller.has_method("is_night") and bool(_weather_controller.call("is_night")):
 			lines.append("Ночью город совсем другой: набережная светится, а улицы становятся тише.")
