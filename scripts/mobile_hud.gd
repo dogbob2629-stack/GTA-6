@@ -19,6 +19,7 @@ var vehicle_status_label: Label
 var navigation_label: Label
 var map_view: Control
 var map_toggle_button: Button
+var map_clear_button: Button
 var map_expanded := false
 const MAP_SCRIPT = preload("res://scripts/minimap.gd")
 
@@ -64,11 +65,24 @@ func _process(_delta: float) -> void:
 	if map_view and target_player:
 		map_view.set("player_ref", target_player)
 		map_view.call("set_waypoint", _get_navigation_target())
+	if map_clear_button:
+		map_clear_button.visible = map_expanded and _has_custom_waypoint()
+	var custom_waypoint: Variant = GameSave.active_state.get("map_waypoint", null) if has_node("/root/GameSave") else null
+	if target_player and custom_waypoint is Vector3 and target_player.global_position.distance_to(custom_waypoint) <= 7.0:
+		_clear_map_waypoint(true)
+
+func _has_custom_waypoint() -> bool:
+	if not has_node("/root/GameSave"):
+		return false
+	return GameSave.active_state.get("map_waypoint", null) is Vector3
 
 func _get_navigation_target() -> Variant:
 	if not has_node("/root/GameSave"):
 		return null
 	var state: Dictionary = GameSave.active_state
+	var custom_waypoint: Variant = state.get("map_waypoint", null)
+	if custom_waypoint is Vector3:
+		return custom_waypoint
 	var activity: Dictionary = state.get("active_activity", {})
 	var activity_destination: Variant = activity.get("destination", null)
 	if not activity.is_empty() and activity_destination is Vector3:
@@ -102,7 +116,8 @@ func _update_navigation_display() -> void:
 		var heading_names: Array[String] = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
 		var heading_sector := posmod(int(round(-yaw / (PI / 4.0))), 8)
 		heading = heading_names[heading_sector]
-	navigation_label.text = "%s   •   ЦЕЛЬ %s %d м" % [heading, direction_text, distance]
+	var target_caption := "МЕТКА" if _has_custom_waypoint() else "ЦЕЛЬ"
+	navigation_label.text = "%s   •   %s %s %d м" % [heading, target_caption, direction_text, distance]
 
 func _on_wanted_level_changed(level: int) -> void:
 	if wanted_label and has_node("/root/WantedSystem"):
@@ -221,6 +236,42 @@ func _build_ui() -> void:
 	map_view.z_index = 30
 	map_view.call("set_expanded", false)
 	root.add_child(map_view)
+	map_view.connect("waypoint_selected", _on_map_waypoint_selected)
+	map_clear_button = Button.new()
+	map_clear_button.text = "УБРАТЬ МЕТКУ"
+	map_clear_button.custom_minimum_size = Vector2(108, 34)
+	map_clear_button.z_index = 34
+	map_clear_button.visible = false
+	map_clear_button.pressed.connect(_clear_map_waypoint)
+	root.add_child(map_clear_button)
+
+func _on_map_waypoint_selected(world_position: Vector3) -> void:
+	if not has_node("/root/GameSave"):
+		return
+	var state: Dictionary = GameSave.active_state.duplicate(true)
+	state["map_waypoint"] = world_position
+	if GameSave.save_game_state(state):
+		if target_player:
+			target_player.status_message = "МЕТКА НА КАРТЕ УСТАНОВЛЕНА"
+			target_player.message_time = 3.0
+	else:
+		if target_player:
+			target_player.status_message = "НЕ УДАЛОСЬ СОХРАНИТЬ МЕТКУ"
+			target_player.message_time = 3.0
+
+func _clear_map_waypoint(show_message: bool = false) -> void:
+	if not has_node("/root/GameSave"):
+		return
+	var state: Dictionary = GameSave.active_state.duplicate(true)
+	if not state.has("map_waypoint"):
+		return
+	state.erase("map_waypoint")
+	GameSave.save_game_state(state)
+	if show_message and target_player:
+		target_player.status_message = "МЕТКА ДОСТИГНУТА"
+		target_player.message_time = 3.0
+	if map_clear_button:
+		map_clear_button.visible = false
 
 func _toggle_map() -> void:
 	map_expanded = not map_expanded
@@ -242,6 +293,8 @@ func _layout_ui() -> void:
 		map_toggle_button.position = Vector2(size.x - 112, 16)
 	if map_view:
 		map_view.position = (size - map_view.size) * 0.5 if map_expanded else Vector2(size.x - map_view.size.x - 16, 60)
+	if map_clear_button and map_view:
+		map_clear_button.position = map_view.position + Vector2(map_view.size.x - 116, 8)
 	camera_pad.position = Vector2(size.x * 0.48, 0)
 	camera_pad.size = Vector2(size.x * 0.52, size.y)
 	joystick.position = Vector2(28, size.y - 178)
