@@ -118,6 +118,9 @@ func _verify_world() -> void:
 	if crossing_signal == null or not cached_crowd_agent.has_method("_is_crossing_signal_blocked"):
 		_fail("Pedestrian traffic-signal crossing logic is missing.")
 		return
+	if crossing_signal.find_child("PedestrianSignalHousing", true, false) == null or crossing_signal.find_child("PedestrianWalk_X", true, false) == null or crossing_signal.find_child("PedestrianWalk_Z", true, false) == null or not crossing_signal.has_method("is_pedestrian_crossing_allowed"):
+		_fail("Dedicated pedestrian crossing signal indicators are missing.")
+		return
 	var saved_green_axis := str(crossing_signal.get("_green_axis"))
 	var saved_pedestrian_position := (cached_crowd_agent as Node3D).global_position
 	(cached_crowd_agent as Node3D).global_position = crossing_signal.global_position + Vector3(0, 0, 2)
