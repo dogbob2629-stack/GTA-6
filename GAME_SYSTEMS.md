@@ -509,3 +509,7 @@ The second investigation chapter now contains persistent two-step objectives for
 ## Current platform focus
 
 Development and validation are currently focused on the iPhone build. Android export configuration and the Android APK workflow have been removed from the active project while the iPhone path is prepared. The app display name remains GTA VI and the existing app icon is unchanged. The project is an unofficial fan project and is not affiliated with Rockstar Games.
+
+## Third story chapter: After the signal
+
+Five new story missions continue the investigation after the harbor signal: Source of Interference, Coast Guard Station, Dispatch Tower Records, Quiet Relay and The Last Signal. Each mission has two persistent objective stages. Completing the second chapter's final harbor objective unlocks the new chapter; legacy saves that already completed that objective are migrated forward automatically. The new city contracts and public events add four repeatable delivery routes each, while pedestrian avoidance scans are cached briefly to reduce repeated crowd/vehicle lookups on mobile hardware.
