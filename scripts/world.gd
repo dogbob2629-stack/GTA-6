@@ -15,6 +15,7 @@ const ACTIVITY_SCRIPT = preload("res://scripts/side_activity.gd")
 const TRAFFIC_LIGHT_SCRIPT = preload("res://scripts/traffic_light.gd")
 const BUILDING_INTERIOR_SCRIPT = preload("res://scripts/building_interior.gd")
 const CITY_EVENT_SCRIPT = preload("res://scripts/city_event.gd")
+const BUILDING_SERVICE_SCRIPT = preload("res://scripts/building_service.gd")
 
 var player: CharacterBody3D
 var hud: CanvasLayer
@@ -61,6 +62,7 @@ func _ready() -> void:
 	_build_landmarks()
 	_build_vehicle()
 	_build_watercraft()
+	_build_marina_services()
 	_build_traffic()
 	_build_public_transport()
 	_build_traffic_lights()
@@ -1040,6 +1042,22 @@ func _build_watercraft() -> void:
 	boat.position = Vector3(149, 0.16, 28)
 	boat.rotation.y = -PI * 0.5
 	add_child(boat)
+
+func _build_marina_services() -> void:
+	var service_specs: Array[Dictionary] = [
+		{"type": "boat_repair", "title": "Ремонт катера", "price": 0, "position": Vector3(139.0, 0.12, 24.5), "color": Color(0.20, 0.72, 0.84)},
+		{"type": "boat_refuel", "title": "Заправка катера", "price": 0, "position": Vector3(139.0, 0.12, 31.5), "color": Color(0.95, 0.62, 0.18)}
+	]
+	for spec in service_specs:
+		var service := Node3D.new()
+		service.name = "Marina_" + str(spec["type"])
+		service.set_script(BUILDING_SERVICE_SCRIPT)
+		service.set("service_type", str(spec["type"]))
+		service.set("service_title", str(spec["title"]))
+		service.set("service_price", int(spec["price"]))
+		service.set("service_color", spec["color"])
+		service.position = spec["position"]
+		add_child(service)
 
 func _build_traffic() -> void:
 	var routes: Array[Array] = [
