@@ -123,7 +123,11 @@ func _process(_delta: float) -> void:
 			var current_speed := int(round(absf(float(current_vehicle.get("speed"))) * 3.6))
 			var current_fuel := int(round(float(current_vehicle.get("fuel"))))
 			var current_condition := int(round(float(current_vehicle.get("durability"))))
-			vehicle_status_label.text = "СКОРОСТЬ %d км/ч   •   ТОПЛИВО %d%%   •   СОСТОЯНИЕ %d%%" % [current_speed, current_fuel, current_condition]
+			if current_vehicle.has_method("get_status_data"):
+				var boat_status: Dictionary = current_vehicle.call("get_status_data")
+				vehicle_status_label.text = "КАТЕР  •  %d км/ч   •   ТОПЛИВО %d%%   •   КОРПУС %d%%" % [int(boat_status.get("speed_kmh", current_speed)), int(boat_status.get("fuel_percent", current_fuel)), int(boat_status.get("condition_percent", current_condition))]
+			else:
+				vehicle_status_label.text = "СКОРОСТЬ %d км/ч   •   ТОПЛИВО %d%%   •   СОСТОЯНИЕ %d%%" % [current_speed, current_fuel, current_condition]
 	if navigation_label and target_player:
 		_update_navigation_display()
 	if map_view and target_player:
