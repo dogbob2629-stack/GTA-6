@@ -145,11 +145,54 @@ func _build_weather_controller() -> void:
 
 func _build_island() -> void:
 	_add_box("Island", Vector3(0, -1.2, 0), Vector3(290, 2.4, 290), Color(0.28, 0.39, 0.28))
-	_add_box("Ocean", Vector3(0, -2.65, 0), Vector3(800, 1, 800), Color(0.035, 0.20, 0.31))
+	_build_ocean_surface()
 	_add_box("North beach", Vector3(0, -0.02, -136), Vector3(278, 0.22, 18), Color(0.82, 0.72, 0.54))
 	_add_box("East beach", Vector3(136, -0.02, 0), Vector3(18, 0.22, 278), Color(0.82, 0.72, 0.54))
 	_add_box("South beach", Vector3(0, -0.02, 136), Vector3(278, 0.22, 18), Color(0.82, 0.72, 0.54))
 	_add_box("West beach", Vector3(-136, -0.02, 0), Vector3(18, 0.22, 278), Color(0.82, 0.72, 0.54))
+
+
+func _build_ocean_surface() -> void:
+	var ocean := MeshInstance3D.new()
+	ocean.name = "AnimatedOcean"
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(800, 800)
+	plane.subdivide_width = 80
+	plane.subdivide_depth = 80
+	ocean.mesh = plane
+	ocean.position.y = -0.12
+	var water_shader := Shader.new()
+	water_shader.code = """
+shader_type spatial;
+render_mode cull_back, depth_draw_opaque;
+uniform vec3 deep_color : source_color = vec3(0.012, 0.105, 0.19);
+uniform vec3 shallow_color : source_color = vec3(0.025, 0.34, 0.39);
+uniform float wave_height = 0.075;
+uniform float wave_speed = 0.72;
+varying vec3 world_position;
+void vertex() {
+	float wave_a = sin(VERTEX.x * 0.055 + TIME * wave_speed);
+	float wave_b = cos(VERTEX.z * 0.047 - TIME * wave_speed * 0.73);
+	float wave_c = sin((VERTEX.x + VERTEX.z) * 0.026 + TIME * 0.42);
+	VERTEX.y += (wave_a * 0.48 + wave_b * 0.34 + wave_c * 0.18) * wave_height;
+	world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+void fragment() {
+	float distance_from_center = length(world_position.xz) / 210.0;
+	float shallows = 1.0 - smoothstep(0.25, 0.95, distance_from_center);
+	float ripple = sin(world_position.x * 0.12 + TIME * 0.8) * cos(world_position.z * 0.09 - TIME * 0.63);
+	float glint = smoothstep(0.72, 0.98, ripple) * 0.10;
+	vec3 water = mix(deep_color, shallow_color, shallows * 0.52);
+	ALBEDO = water + vec3(glint * 0.42, glint * 0.72, glint);
+	ROUGHNESS = 0.24;
+	METALLIC = 0.18;
+	SPECULAR = 0.72;
+}
+"""
+	var water_material := ShaderMaterial.new()
+	water_material.shader = water_shader
+	ocean.material_override = water_material
+	add_child(ocean)
 
 func _build_roads() -> void:
 	_add_box("Ocean Drive", Vector3(0, 0.02, 12), Vector3(15, 0.16, 190), Color(0.075, 0.085, 0.095))
