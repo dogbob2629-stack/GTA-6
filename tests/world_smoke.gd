@@ -94,6 +94,12 @@ func _verify_world() -> void:
 	if pedestrian_shoes.size() != 2:
 		_fail("Pedestrian footwear gait animation nodes are missing.")
 		return
+	if cached_crowd_agent.find_child("PedestrianEye_L", true, false) == null or cached_crowd_agent.find_child("PedestrianEye_R", true, false) == null or cached_crowd_agent.find_child("PedestrianNose", true, false) == null:
+		_fail("Pedestrian face details are incomplete.")
+		return
+	if not cached_crowd_agent.has_method("get_animation_state") or str(cached_crowd_agent.call("get_animation_state")) not in ["idle", "walk", "talk"]:
+		_fail("Pedestrian idle, walking and conversation animation state is missing.")
+		return
 	if not cached_crowd_agent.has_method("_calculate_crowd_avoidance") or not cached_crowd_agent.has_method("_get_crowd_avoidance"):
 		_fail("Pedestrian crowd avoidance optimization is missing.")
 		return
