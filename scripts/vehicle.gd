@@ -15,12 +15,17 @@ var driver: Node3D
 var speed := 0.0
 var entered := false
 @export var durability := 100.0
+@export_range(0.0, 100.0, 1.0) var fuel := 100.0
+@export var fuel_consumption := 0.035
+var _base_max_speed := 25.0
 var _collision_cooldown := 0.0
 var _paint_material: StandardMaterial3D
 var _wheel_nodes: Array[MeshInstance3D] = []
 var _engine_audio: AudioStreamPlayer3D
 
 func _ready() -> void:
+	_base_max_speed = max_speed
+	_apply_condition_effects()
 	add_to_group("vehicles")
 	_build_car()
 	if has_node("/root/AudioSystem"):
@@ -47,6 +52,10 @@ func _physics_process(delta: float) -> void:
 		drive = driver.get_drive_input()
 	var throttle := -drive.y
 	var steering := drive.x
+	if fuel <= 0.0 and throttle > 0.0:
+		throttle = 0.0
+	if throttle > 0.05:
+		fuel = maxf(0.0, fuel - fuel_consumption * throttle * delta)
 	var target_speed := throttle * max_speed
 	var rate := braking if abs(throttle) < 0.05 else acceleration
 	speed = move_toward(speed, target_speed, rate * delta)
@@ -109,10 +118,7 @@ func _process_impact_damage() -> void:
 	if has_node("/root/AudioSystem"):
 		AudioSystem.play_impact(global_position, clampf(impact_speed / 18.0, 0.35, 1.8))
 	_collision_cooldown = 0.65
-	if durability < 65.0 and _paint_material:
-		_paint_material.albedo_color = Color(0.34, 0.19, 0.13)
-	if durability < 30.0:
-		max_speed = minf(max_speed, 12.0)
+	_apply_condition_effects()
 	if entered and is_instance_valid(driver):
 		var other := collision.get_collider()
 		if other is Node and other.is_in_group("vehicles") and has_node("/root/WantedSystem"):
@@ -120,9 +126,18 @@ func _process_impact_damage() -> void:
 	if is_instance_valid(driver) and driver.has_method("show_vehicle_damage"):
 		driver.show_vehicle_damage(int(round(damage)), int(round(durability)))
 
+func set_durability(value: float) -> void:
+	durability = clampf(value, 0.0, 100.0)
+	_apply_condition_effects()
+
+func _apply_condition_effects() -> void:
+	max_speed = minf(_base_max_speed, 12.0) if durability < 30.0 else _base_max_speed
+	if _paint_material:
+		_paint_material.albedo_color = vehicle_color if durability >= 65.0 else vehicle_color.darkened(0.48)
+
 func repair() -> void:
 	durability = 100.0
-	max_speed = 25.0
+	max_speed = _base_max_speed
 	if _paint_material:
 		_paint_material.albedo_color = vehicle_color
 
@@ -153,7 +168,7 @@ func _build_car() -> void:
 	mesh.size = Vector3(2.0, 0.72, 4.2)
 	body.mesh = mesh
 	_paint_material = StandardMaterial3D.new()
-	_paint_material.albedo_color = Color(0.72, 0.12, 0.09)
+	_paint_material.albedo_color = vehicle_color
 	_paint_material.metallic = 0.55
 	_paint_material.roughness = 0.28
 	body.material_override = _paint_material
