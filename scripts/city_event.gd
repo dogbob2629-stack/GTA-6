@@ -57,7 +57,6 @@ func interact(actor: Node3D) -> String:
 		"reward": reward,
 		"destination": destination
 	}
-	var unlocked_achievements: Array[Dictionary] = AchievementManager.evaluate(state)
 	if not GameSave.save_game_state(state):
 		return "Не удалось сохранить событие. Попробуй ещё раз."
 	refresh_all()
@@ -97,6 +96,7 @@ func _on_checkpoint_entered(body: Node3D) -> void:
 	stats["completed"] = int(stats.get("completed", 0)) + 1
 	stats["earned"] = int(stats.get("earned", 0)) + reward
 	state["city_event_stats"] = stats
+	var unlocked_achievements: Array[Dictionary] = AchievementManager.evaluate(state)
 	if not GameSave.save_game_state(state):
 		body.set("status_message", "ОШИБКА СОХРАНЕНИЯ СОБЫТИЯ")
 		body.set("message_time", 5.0)
