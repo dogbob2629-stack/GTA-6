@@ -149,10 +149,18 @@ func _try_safe_stop(distance: float, delta: float) -> void:
 			WantedSystem.clear_wanted()
 
 func _update_lights(delta: float) -> void:
+	if _response_state != "PURSUIT":
+		_set_lamp(_red_lamp, false)
+		_set_lamp(_blue_lamp, false)
+		return
 	_lamp_clock += delta
 	var red_on := fposmod(_lamp_clock, 0.8) < 0.4
 	_set_lamp(_red_lamp, red_on)
 	_set_lamp(_blue_lamp, not red_on)
+
+
+func are_emergency_lights_active() -> bool:
+	return _response_state == "PURSUIT"
 
 func _set_lamp(lamp: MeshInstance3D, enabled: bool) -> void:
 	if lamp == null:
