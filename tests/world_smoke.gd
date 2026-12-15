@@ -158,6 +158,24 @@ func _verify_world() -> void:
 		_fail("Police emergency lightbar did not reactivate during pursuit.")
 		test_police.queue_free()
 		return
+	var red_beacon := test_police.get_node_or_null("RedBeaconGlow") as OmniLight3D
+	var blue_beacon := test_police.get_node_or_null("BlueBeaconGlow") as OmniLight3D
+	if red_beacon == null or blue_beacon == null or red_beacon.shadow_enabled or blue_beacon.shadow_enabled:
+		_fail("Police emergency light spill nodes are missing or use costly dynamic shadows.")
+		test_police.queue_free()
+		return
+	test_police.call("_update_lights", 0.1)
+	if red_beacon.light_energy <= 0.0 and blue_beacon.light_energy <= 0.0:
+		_fail("Police emergency lightbar does not illuminate the nearby environment.")
+		test_police.queue_free()
+		return
+	test_police.call("_set_response_state", "SEARCH")
+	test_police.call("_update_lights", 0.1)
+	if red_beacon.light_energy > 0.0 or blue_beacon.light_energy > 0.0:
+		_fail("Police beacon light spill remained active outside pursuit.")
+		test_police.queue_free()
+		return
+	test_police.call("_set_response_state", "PURSUIT")
 	test_police.call("_set_response_state", "SEARCH")
 	if bool(traffic_car.call("_is_emergency_vehicle_behind", test_direction)):
 		_fail("Traffic yielded to a police unit that was no longer pursuing.")
