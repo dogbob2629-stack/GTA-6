@@ -54,6 +54,14 @@ func _verify_world() -> void:
 	if visible_headlight_count < 2:
 		_fail("Headlights did not switch on during the night.")
 		return
+	weather_controller.set("_weather_mode", "rain")
+	if float(test_car.call("_get_weather_grip")) >= 1.0:
+		_fail("Rain did not reduce vehicle grip.")
+		return
+	weather_controller.set("_weather_mode", "clear")
+	if not is_equal_approx(float(test_car.call("_get_weather_grip")), 1.0):
+		_fail("Dry weather did not restore normal vehicle grip.")
+		return
 	test_car.set("entered", false)
 	test_car.call("_process", 0.5)
 	for headlight in headlight_nodes:
