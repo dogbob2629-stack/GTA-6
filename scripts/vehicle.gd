@@ -463,6 +463,64 @@ func _build_car() -> void:
 		dark.albedo_color = Color(0.025, 0.035, 0.04)
 		grille.material_override = dark
 		add_child(grille)
+		_build_coupe_details()
+
+func _build_coupe_details() -> void:
+	var trim := StandardMaterial3D.new()
+	trim.albedo_color = Color(0.035, 0.045, 0.052)
+	trim.metallic = 0.62
+	trim.roughness = 0.34
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = Color(0.035, 0.105, 0.14, 0.88)
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.metallic = 0.22
+	glass.roughness = 0.16
+	var chrome := StandardMaterial3D.new()
+	chrome.albedo_color = Color(0.62, 0.68, 0.70)
+	chrome.metallic = 0.82
+	chrome.roughness = 0.22
+	_add_detail_box("FrontWindshield", Vector3(1.48, 0.48, 0.055), Vector3(0, 1.72, -0.91), glass, Vector3(-13, 0, 0))
+	_add_detail_box("RearWindow", Vector3(1.40, 0.38, 0.055), Vector3(0, 1.68, 0.64), glass, Vector3(12, 0, 0))
+	for side in [-1.0, 1.0]:
+		_add_detail_box("SideWindow_%s" % str(side), Vector3(0.055, 0.40, 0.88), Vector3(side * 0.835, 1.64, -0.18), glass)
+		_add_detail_box("WindowPillar_%s" % str(side), Vector3(0.075, 0.57, 0.08), Vector3(side * 0.82, 1.55, -0.70), trim, Vector3(0, 0, -8.0 * side))
+		_add_detail_box("SideMirrorArm_%s" % str(side), Vector3(0.22, 0.055, 0.055), Vector3(side * 0.98, 1.48, -0.78), trim)
+		_add_detail_box("SideMirror_%s" % str(side), Vector3(0.16, 0.13, 0.22), Vector3(side * 1.08, 1.53, -0.78), chrome)
+		_add_detail_box("DoorHandle_%s" % str(side), Vector3(0.045, 0.055, 0.22), Vector3(side * 1.01, 1.08, 0.18), chrome)
+		_add_detail_box("SideSkirt_%s" % str(side), Vector3(0.10, 0.16, 2.45), Vector3(side * 0.94, 0.49, 0.0), trim)
+	_add_detail_box("FrontBumper", Vector3(1.92, 0.18, 0.16), Vector3(0, 0.48, -2.13), trim)
+	_add_detail_box("RearBumper", Vector3(1.92, 0.18, 0.16), Vector3(0, 0.48, 2.13), trim)
+	_add_detail_box("HoodAccent", Vector3(1.30, 0.035, 0.78), Vector3(0, 1.17, -1.45), _paint_material)
+	_add_detail_box("RoofPanel", Vector3(1.22, 0.045, 0.88), Vector3(0, 1.81, -0.04), trim)
+	for wheel_index in range(_wheel_nodes.size()):
+		var wheel := _wheel_nodes[wheel_index]
+		var hub := MeshInstance3D.new()
+		hub.name = "WheelHub_%02d" % wheel_index
+		var hub_mesh := CylinderMesh.new()
+		hub_mesh.top_radius = 0.19
+		hub_mesh.bottom_radius = 0.19
+		hub_mesh.height = 0.245
+		hub.mesh = hub_mesh
+		hub.rotation_degrees.z = 90.0
+		hub.position = wheel.position
+		var hub_material := StandardMaterial3D.new()
+		hub_material.albedo_color = Color(0.48, 0.53, 0.56)
+		hub_material.metallic = 0.88
+		hub_material.roughness = 0.25
+		hub.material_override = hub_material
+		add_child(hub)
+
+func _add_detail_box(node_name: String, box_size: Vector3, local_position: Vector3, material: Material, rotation_degrees: Vector3 = Vector3.ZERO) -> MeshInstance3D:
+	var detail := MeshInstance3D.new()
+	detail.name = node_name
+	var mesh := BoxMesh.new()
+	mesh.size = box_size
+	detail.mesh = mesh
+	detail.position = local_position
+	detail.rotation_degrees = rotation_degrees
+	detail.material_override = material
+	add_child(detail)
+	return detail
 
 func _update_turn_signals(left_active: bool, right_active: bool, delta: float) -> void:
 	_left_indicator_active = left_active
