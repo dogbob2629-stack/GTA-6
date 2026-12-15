@@ -13,6 +13,7 @@ var _pause := 0.0
 var _visual: Node3D
 var _arm_nodes: Array[MeshInstance3D] = []
 var _leg_nodes: Array[MeshInstance3D] = []
+var _shoe_nodes: Array[MeshInstance3D] = []
 var _conversation_index := 0
 var _reaction_scan := 0.0
 var _player_close := false
@@ -81,7 +82,10 @@ func _physics_process(delta: float) -> void:
 		_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(-direction.x, -direction.z), delta * 5.0)
 		_visual.position.y = absf(sin(_walk_clock)) * 0.035
 		for limb_index in range(_leg_nodes.size()):
-			_leg_nodes[limb_index].rotation.x = sin(_walk_clock + float(limb_index) * PI) * 0.34
+			var gait_phase := _walk_clock + float(limb_index) * PI
+		_leg_nodes[limb_index].rotation.x = sin(gait_phase) * 0.34
+		if limb_index < _shoe_nodes.size():
+			_shoe_nodes[limb_index].rotation.x = sin(gait_phase) * 0.20
 		for limb_index in range(_arm_nodes.size()):
 			_arm_nodes[limb_index].rotation.x = sin(_walk_clock + float(limb_index + 1) * PI) * 0.22
 	move_and_slide()
@@ -270,6 +274,7 @@ func _build_visual() -> void:
 		shoe.position = Vector3(side * 0.13, 0.16, -0.055)
 		shoe.material_override = footwear
 		_visual.add_child(shoe)
+		_shoe_nodes.append(shoe)
 		var arm := MeshInstance3D.new()
 		arm.name = "PedestrianArm_L" if side < 0.0 else "PedestrianArm_R"
 		var arm_mesh := CapsuleMesh.new()
@@ -292,6 +297,53 @@ func _build_visual() -> void:
 	skin.albedo_color = skin_palette[_rng.randi_range(0, skin_palette.size() - 1)]
 	head.material_override = skin
 	_visual.add_child(head)
+	var hair := MeshInstance3D.new()
+	hair.name = "PedestrianHair"
+	var hair_mesh := SphereMesh.new()
+	hair_mesh.radius = 0.195
+	hair_mesh.height = 0.22
+	hair.mesh = hair_mesh
+	hair.position = Vector3(0, 1.77, 0.015)
+	var hair_material := StandardMaterial3D.new()
+	var hair_palette := [Color(0.10, 0.075, 0.055), Color(0.24, 0.15, 0.09), Color(0.42, 0.32, 0.20), Color(0.68, 0.58, 0.38)]
+	hair_material.albedo_color = hair_palette[_rng.randi_range(0, hair_palette.size() - 1)]
+	hair.material_override = hair_material
+	_visual.add_child(hair)
+	var collar := MeshInstance3D.new()
+	collar.name = "PedestrianCollar"
+	var collar_mesh := BoxMesh.new()
+	collar_mesh.size = Vector3(0.30, 0.12, 0.27)
+	collar.mesh = collar_mesh
+	collar.position = Vector3(0, 1.40, -0.015)
+	var collar_material := StandardMaterial3D.new()
+	collar_material.albedo_color = coat.albedo_color.darkened(0.22)
+	collar.material_override = collar_material
+	_visual.add_child(collar)
+	if _rng.randf() < 0.42:
+		var backpack := MeshInstance3D.new()
+		backpack.name = "PedestrianBackpack"
+		var backpack_mesh := BoxMesh.new()
+		backpack_mesh.size = Vector3(0.42, 0.52, 0.20)
+		backpack.mesh = backpack_mesh
+		backpack.position = Vector3(0, 1.02, 0.27)
+		var backpack_material := StandardMaterial3D.new()
+		backpack_material.albedo_color = palette[_rng.randi_range(0, palette.size() - 1)].darkened(0.12)
+		backpack_material.roughness = 0.88
+		backpack.material_override = backpack_material
+		_visual.add_child(backpack)
+	if _rng.randf() < 0.28:
+		var cap := MeshInstance3D.new()
+		cap.name = "PedestrianCap"
+		var cap_mesh := CylinderMesh.new()
+		cap_mesh.top_radius = 0.17
+		cap_mesh.bottom_radius = 0.21
+		cap_mesh.height = 0.10
+		cap.mesh = cap_mesh
+		cap.position = Vector3(0, 1.78, -0.015)
+		var cap_material := StandardMaterial3D.new()
+		cap_material.albedo_color = palette[_rng.randi_range(0, palette.size() - 1)].darkened(0.28)
+		cap.material_override = cap_material
+		_visual.add_child(cap)
 	var collision := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
 	shape.radius = 0.27
