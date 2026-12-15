@@ -139,17 +139,7 @@ func interact(actor: Node3D) -> String:
 		look.y = 0.0
 		if look.length_squared() > 0.05 and _visual:
 			_visual.rotation.y = atan2(-look.x, -look.z)
-	var lines := [
-		"Привет! Хороший сегодня день для прогулки.",
-		"Говорят, у старого маяка есть интересная история.",
-		"На набережной вечером особенно красиво.",
-		"Я живу неподалёку. Этот район становится всё оживлённее.",
-		"Если ищешь марину, иди на восток вдоль побережья.",
-		"Сегодня в городе много посетителей. Хорошо для местных кафе.",
-		"На доске объявлений иногда появляются интересные подработки.",
-		"После дождя на дорогах лучше не спешить.",
-		"Я работаю здесь уже давно и знаю почти каждую улицу."
-	]
+	var lines: Array[String] = get_dialogue_lines()
 	var line: String = lines[_conversation_index % lines.size()]
 	_conversation_index += 1
 	var contact_note := ""
@@ -179,6 +169,42 @@ func interact(actor: Node3D) -> String:
 		actor.set("status_message", "РАЗГОВОР: " + resident_name + contact_note)
 		actor.set("message_time", 5.0)
 	return "%s • %s, %s: %s%s" % [resident_name, occupation, district_name, line, contact_note]
+
+func get_dialogue_lines() -> Array[String]:
+	var lines: Array[String] = [
+		"Привет! Хороший сегодня день для прогулки.",
+		"Я живу в районе %s. Здесь всегда есть что посмотреть." % district_name,
+		"Если ищешь новые впечатления, загляни на доску городских работ.",
+		"Я работаю как %s. Город меняется каждый день." % occupation
+	]
+	var district := district_name.to_lower()
+	if district.contains("palm"):
+		lines.append("В Palm Grove лучше гулять по тенистым дорожкам, особенно днём.")
+		lines.append("В пальмовой роще есть тихие места, о которых туристы часто не знают.")
+	elif district.contains("east coast"):
+		lines.append("На East Coast Promenade вечером красиво отражаются огни набережной.")
+		lines.append("Вдоль променада можно дойти до марины и посмотреть на катера.")
+	else:
+		lines.append("Старый маяк хранит немало историй о первых днях Vice Coast.")
+		lines.append("Центр оживляется ближе к вечеру, когда открываются кафе.")
+	var job := occupation.to_lower()
+	if job.contains("курьер"):
+		lines.append("Для курьеров часто появляются новые заказы у доски работ.")
+	elif job.contains("продавец"):
+		lines.append("В магазине сегодня пополнили запасы. Загляни, если что-то нужно.")
+	elif job.contains("кафе"):
+		lines.append("После прогулки загляни в кафе — там можно немного передохнуть.")
+	elif job.contains("турист"):
+		lines.append("Я приехал посмотреть остров. Больше всего мне понравилось побережье.")
+	elif job.contains("студент"):
+		lines.append("После занятий люблю исследовать новые уголки острова.")
+	if is_instance_valid(_weather_controller):
+		if _weather_controller.has_method("is_night") and bool(_weather_controller.call("is_night")):
+			lines.append("Ночью город совсем другой: набережная светится, а улицы становятся тише.")
+		if _weather_controller.has_method("get_weather_text") and str(_weather_controller.call("get_weather_text")).begins_with("Дождь"):
+			lines.append("Сегодня дождь. На мокрых дорогах водителям лучше быть внимательнее.")
+	return lines
+
 
 func _build_visual() -> void:
 	_visual = Node3D.new()
