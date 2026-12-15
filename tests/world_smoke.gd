@@ -209,6 +209,9 @@ func _verify_world() -> void:
 		_fail("Premium fuel did not atomically refuel and save the speedboat.")
 		return
 	player.current_vehicle = null
+	service_state = GameSave.load_game_state(migration_slot)
+	service_state["money"] = 2000
+	GameSave.save_game_state(service_state, migration_slot)
 	boat.fuel = 38.0
 	boat.set_durability(55.0)
 	player.global_position = Vector3(140.0, 1.2, 24.5)
@@ -219,12 +222,12 @@ func _verify_world() -> void:
 		return
 	marina_repair.call("interact", player)
 	service_state = GameSave.load_game_state(migration_slot)
-	if float(boat.durability) < 99.0 or int(service_state.get("money", 0)) != 114 or float(service_state.get("watercraft_state", {}).get("durability", 0.0)) < 99.0:
+	if float(boat.durability) < 99.0 or int(service_state.get("money", 0)) != 1865 or float(service_state.get("watercraft_state", {}).get("durability", 0.0)) < 99.0:
 		_fail("Marina boat repair service did not charge and save the repaired hull.")
 		return
 	marina_refuel.call("interact", player)
 	service_state = GameSave.load_game_state(migration_slot)
-	if float(boat.fuel) < 99.0 or int(service_state.get("money", 0)) >= 114 or float(service_state.get("watercraft_state", {}).get("fuel", 0.0)) < 99.0:
+	if float(boat.fuel) < 99.0 or int(service_state.get("money", 0)) != 1796 or float(service_state.get("watercraft_state", {}).get("fuel", 0.0)) < 99.0:
 		_fail("Marina refuelling service did not charge and save the full tank.")
 		return
 	print("WORLD SMOKE TEST: passed world systems, boat persistence, repair, refuelling, marina services, interiors and story migration.")
