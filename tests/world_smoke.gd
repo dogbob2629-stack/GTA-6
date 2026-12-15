@@ -371,6 +371,21 @@ func _verify_world() -> void:
 	if str(chapter_two_state.get("active_mission", "")) != "hotel_guest" or hotel_guest_point == null or not hotel_guest_point.visible:
 		_fail("Completed legacy first-chapter saves did not unlock and display chapter two.")
 		return
+	if hotel_guest_point.get("mission_steps").size() != 2:
+		_fail("Investigation mission did not expose its two story stages.")
+		return
+	var chapter_two_money := int(chapter_two_state.get("money", 0))
+	player.global_position = hotel_guest_point.global_position + Vector3(0.0, 1.2, 0.0)
+	hotel_guest_point.call("interact", player)
+	var first_stage_state: Dictionary = GameSave.load_game_state(migration_slot)
+	if str(first_stage_state.get("active_mission", "")) != "hotel_guest" or int(first_stage_state.get("mission_objective_steps", {}).get("hotel_guest", 0)) != 1 or int(first_stage_state.get("money", 0)) != chapter_two_money:
+		_fail("First investigation stage did not persist independently without paying the mission reward.")
+		return
+	hotel_guest_point.call("interact", player)
+	var second_stage_state: Dictionary = GameSave.load_game_state(migration_slot)
+	if str(second_stage_state.get("active_mission", "")) != "market_receipt" or str(second_stage_state.get("mission_states", {}).get("hotel_guest", "")) != "completed" or int(second_stage_state.get("money", 0)) != chapter_two_money + 2200:
+		_fail("Final investigation stage did not complete the mission and grant its reward exactly once.")
+		return
 	var money_after_story := int(progressed_state.get("money", 0))
 	var achievement_count_after_story := achievements_after_story.size()
 	story_point.call("interact", player)
