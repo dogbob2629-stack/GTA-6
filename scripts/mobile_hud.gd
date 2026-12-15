@@ -20,6 +20,9 @@ var navigation_label: Label
 var map_view: Control
 var map_toggle_button: Button
 var map_clear_button: Button
+var inventory_button: Button
+var sprint_button: Button
+var stats_label: Label
 var map_expanded := false
 const MAP_SCRIPT = preload("res://scripts/minimap.gd")
 
@@ -33,6 +36,8 @@ func _process(_delta: float) -> void:
 		wanted_label.text = WantedSystem.get_display_text()
 	if target_player and info_label:
 		info_label.text = target_player.status_message
+	if stats_label and target_player:
+		stats_label.text = "ЗДОРОВЬЕ %d%%   •   ВЫНОСЛИВОСТЬ %d%%" % [int(round(target_player.health)), int(round(target_player.stamina))]
 	if money_label and has_node("/root/GameSave"):
 		money_label.text = "$%d" % int(GameSave.active_state.get("money", 0))
 	if weather_label and target_player:
@@ -198,6 +203,22 @@ func _build_ui() -> void:
 	wanted_label.position = Vector2(24, 76)
 	money_label.position = Vector2(24, 132)
 	root.add_child(wanted_label)
+	stats_label = Label.new()
+	stats_label.position = Vector2(24, 210)
+	stats_label.add_theme_font_size_override("font_size", 12)
+	stats_label.add_theme_color_override("font_color", Color(0.78, 0.91, 0.98))
+	root.add_child(stats_label)
+	inventory_button = Button.new()
+	inventory_button.text = "СУМКА"
+	inventory_button.custom_minimum_size = Vector2(96, 38)
+	inventory_button.pressed.connect(open_inventory)
+	root.add_child(inventory_button)
+	sprint_button = Button.new()
+	sprint_button.text = "БЕГ"
+	sprint_button.toggle_mode = true
+	sprint_button.custom_minimum_size = Vector2(126, 42)
+	sprint_button.toggled.connect(_on_sprint_toggled)
+	root.add_child(sprint_button)
 	if has_node("/root/WantedSystem"):
 		WantedSystem.wanted_level_changed.connect(_on_wanted_level_changed)
 		WantedSystem.wanted_message_changed.connect(_on_wanted_message_changed)
@@ -307,6 +328,10 @@ func _layout_ui() -> void:
 		navigation_label.position.x = (size.x - navigation_label.size.x) * 0.5
 	if map_toggle_button:
 		map_toggle_button.position = Vector2(size.x - 112, 16)
+	if inventory_button:
+		inventory_button.position = Vector2(size.x - 112, 62)
+	if sprint_button:
+		sprint_button.position = Vector2(size.x - 158, size.y - 164)
 	if map_view:
 		map_view.position = (size - map_view.size) * 0.5 if map_expanded else Vector2(size.x - map_view.size.x - 16, 60)
 	if map_clear_button and map_view:
@@ -447,6 +472,62 @@ func _purchase_shop_item(shop: Node, item_index: int) -> void:
 		target_player.message_time = 4.0
 	if info_label:
 		info_label.text = result
+
+
+func open_inventory() -> void:
+	if shop_panel and is_instance_valid(shop_panel):
+		shop_panel.queue_free()
+	shop_panel = PanelContainer.new()
+	shop_panel.name = "InventoryPanel"
+	shop_panel.custom_minimum_size = Vector2(320, 340)
+	shop_panel.size = Vector2(320, 340)
+	shop_panel.position = (get_viewport().get_visible_rect().size - shop_panel.size) * 0.5
+	shop_panel.z_index = 24
+	_ui_root.add_child(shop_panel)
+	var layout := VBoxContainer.new()
+	layout.add_theme_constant_override("separation", 7)
+	shop_panel.add_child(layout)
+	var heading := Label.new()
+	heading.text = "ИНВЕНТАРЬ • СУМКА"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_size_override("font_size", 17)
+	layout.add_child(heading)
+	var state: Dictionary = GameSave.load_game_state() if has_node("/root/GameSave") else {}
+	var inventory: Array = state.get("inventory", [])
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	layout.add_child(scroll)
+	var item_list := VBoxContainer.new()
+	item_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(item_list)
+	if inventory.is_empty():
+		var empty_label := Label.new()
+		empty_label.text = "Сумка пуста. Предметы можно купить в магазинах."
+		empty_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		item_list.add_child(empty_label)
+	else:
+		for index in range(inventory.size()):
+			var item: Dictionary = inventory[index]
+			var item_button := Button.new()
+			item_button.text = "%s  •  ИСПОЛЬЗОВАТЬ" % str(item.get("name", "Предмет"))
+			item_button.custom_minimum_size = Vector2(0, 42)
+			item_button.pressed.connect(func(): _use_inventory_item(index))
+			item_list.add_child(item_button)
+	var close_button := Button.new()
+	close_button.text = "ЗАКРЫТЬ"
+	close_button.custom_minimum_size = Vector2(0, 40)
+	close_button.pressed.connect(_close_shop)
+	layout.add_child(close_button)
+
+func _use_inventory_item(index: int) -> void:
+	if target_player and target_player.has_method("use_inventory_item"):
+		target_player.use_inventory_item(index)
+	_close_shop()
+	open_inventory()
+
+func _on_sprint_toggled(enabled: bool) -> void:
+	if target_player and target_player.has_method("set_mobile_sprint"):
+		target_player.set_mobile_sprint(enabled)
 
 func _close_shop() -> void:
 	if shop_panel and is_instance_valid(shop_panel):
