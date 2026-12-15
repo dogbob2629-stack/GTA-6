@@ -33,6 +33,10 @@ func _process(delta: float) -> void:
 func _get_safe_cycle_duration() -> float:
 	return maxf(cycle_duration, 1.0)
 
+func _get_safe_cycle_duration() -> float:
+	return maxf(cycle_duration, 1.0)
+
+
 func is_red_for_direction(direction: Vector3) -> bool:
 	var axis := "x" if absf(direction.x) > absf(direction.z) else "z"
 	return not _is_vehicle_phase_active() or axis != _green_axis
