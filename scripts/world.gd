@@ -960,6 +960,7 @@ func _add_mission(id: String, title: String, description: String, pos: Vector3, 
 	point.set("description", description)
 	point.set("reward", reward)
 	point.set("next_mission_id", next_id)
+	point.set("action_label", _mission_action_label(id))
 	point.position = pos
 	add_child(point)
 
@@ -1283,3 +1284,25 @@ func _save_current_state() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
 		_save_current_state()
+
+
+func _mission_action_label(id: String) -> String:
+	match id:
+		"intro_city", "lighthouse_trip", "palm_trail", "shipwreck_story", "south_overlook":
+			return "ОСМОТРЕТЬ МЕСТО"
+		"marina_visit", "marina_finale":
+			return "ПОГОВОРИТЬ С СОТРУДНИКОМ"
+		"airport_transfer", "airport_record":
+			return "ПРОВЕРИТЬ ЖУРНАЛ"
+		"forest_watch":
+			return "ОСМОТРЕТЬ ПОСТ"
+		"harbor_shift":
+			return "ПЕРЕДАТЬ ДОКУМЕНТЫ"
+		"promenade_night":
+			return "ИЗУЧИТЬ ЗАПИСЬ"
+		"palm_grove_witness":
+			return "ПОГОВОРИТЬ СО СВИДЕТЕЛЕМ"
+		"police_briefing":
+			return "ПЕРЕДАТЬ МАТЕРИАЛЫ"
+		_:
+			return "ВЫПОЛНИТЬ ЗАДАНИЕ"
