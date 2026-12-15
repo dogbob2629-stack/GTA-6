@@ -299,7 +299,13 @@ func _build_car() -> void:
 		destination_sign.billboard = BaseMaterial3D.BILLBOARD_DISABLED
 		add_child(destination_sign)
 
-	var wheel_z_positions: Array[float] = [-2.45, 2.45] if is_bus else [-1.35, 1.35]
+	var wheel_z_positions: Array[float] = []
+	if is_bus:
+		wheel_z_positions.append(-2.45)
+		wheel_z_positions.append(2.45)
+	else:
+		wheel_z_positions.append(-1.35)
+		wheel_z_positions.append(1.35)
 	for x in ([-1.08, 1.08] if is_bus else [-0.92, 0.92]):
 		for z in wheel_z_positions:
 			var wheel := MeshInstance3D.new()
