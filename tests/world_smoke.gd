@@ -167,7 +167,7 @@ func _verify_world() -> void:
 	lighthouse_secret.call("_on_body_entered", player)
 	var secret_state: Dictionary = GameSave.load_game_state(migration_slot)
 	if int(secret_state.get("money", 0)) != secret_reward + 200 or not bool(secret_state.get("discoveries", {}).get("Секрет маяка", false)) or secret_state.get("discovery_history", []).size() != 1 or not bool(secret_state.get("achievements", {}).get("first_secret", false)):
-		_fail("Finding a secret did not grant and save its reward and journal entry.")
+		_fail("Secret reward mismatch: money=%d expected=%d discoveries=%d history=%d achievements=%s achievement_history=%d" % [int(secret_state.get("money", 0)), secret_reward + 200, secret_state.get("discoveries", {}).size(), secret_state.get("discovery_history", []).size(), str(secret_state.get("achievements", {})), secret_state.get("achievement_history", []).size()])
 		return
 	lighthouse_secret.call("_on_body_entered", player)
 	secret_state = GameSave.load_game_state(migration_slot)
