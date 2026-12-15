@@ -148,7 +148,7 @@ func _verify_world() -> void:
 	var services: Dictionary = {}
 	for service in get_tree().get_nodes_in_group("building_services"):
 		services[str(service.get("service_type"))] = service
-	if services.size() < 4:
+	if services.size() < 6:
 		_fail("Hotel, diner, cafe and police services were not created.")
 		return
 	var service_state: Dictionary = GameSave.load_game_state(migration_slot)
@@ -209,5 +209,23 @@ func _verify_world() -> void:
 		_fail("Premium fuel did not atomically refuel and save the speedboat.")
 		return
 	player.current_vehicle = null
-	print("WORLD SMOKE TEST: passed world systems, boat persistence, repair, refuelling, interiors and story migration.")
+	boat.fuel = 38.0
+	boat.set_durability(55.0)
+	player.global_position = Vector3(140.0, 1.2, 24.5)
+	var marina_repair := services.get("boat_repair")
+	var marina_refuel := services.get("boat_refuel")
+	if marina_repair == null or marina_refuel == null:
+		_fail("Marina repair and refuelling services were not created.")
+		return
+	marina_repair.call("interact", player)
+	service_state = GameSave.load_game_state(migration_slot)
+	if float(boat.durability) < 99.0 or int(service_state.get("money", 0)) != 114 or float(service_state.get("watercraft_state", {}).get("durability", 0.0)) < 99.0:
+		_fail("Marina boat repair service did not charge and save the repaired hull.")
+		return
+	marina_refuel.call("interact", player)
+	service_state = GameSave.load_game_state(migration_slot)
+	if float(boat.fuel) < 99.0 or int(service_state.get("money", 0)) >= 114 or float(service_state.get("watercraft_state", {}).get("fuel", 0.0)) < 99.0:
+		_fail("Marina refuelling service did not charge and save the full tank.")
+		return
+	print("WORLD SMOKE TEST: passed world systems, boat persistence, repair, refuelling, marina services, interiors and story migration.")
 	get_tree().quit(0)
