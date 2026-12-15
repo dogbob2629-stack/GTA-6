@@ -343,13 +343,16 @@ func _verify_world() -> void:
 	if int(world.hud.process_mode) != Node.PROCESS_MODE_ALWAYS:
 		_fail("Pause HUD cannot receive input while the game tree is paused.")
 		return
-	world.hud.call("_toggle_pause_menu")
+	var android_back_event := InputEventKey.new()
+	android_back_event.keycode = KEY_ESCAPE
+	android_back_event.pressed = true
+	world.hud.call("_unhandled_input", android_back_event)
 	if not get_tree().paused or not bool(world.hud.get("pause_overlay").visible):
-		_fail("Mobile pause menu did not pause the game.")
+		_fail("Android back/Escape key did not open the pause menu.")
 		return
-	world.hud.call("_toggle_pause_menu")
+	world.hud.call("_unhandled_input", android_back_event)
 	if get_tree().paused or bool(world.hud.get("pause_overlay").visible):
-		_fail("Mobile pause menu did not resume the game.")
+		_fail("Android back/Escape key did not resume the game.")
 		return
 	if AchievementManager.get_definitions().size() < 10:
 		_fail("Achievement catalogue is incomplete.")
