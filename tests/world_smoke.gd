@@ -187,6 +187,10 @@ func _verify_world() -> void:
 	if player == null:
 		_fail("Player character is missing from the world.")
 		return
+	var expected_camera_sensitivity := 0.0035 * clampf(float(GameSave.settings.get("camera_sensitivity", 1.0)), 0.3, 2.0)
+	if not is_equal_approx(float(player.get("look_sensitivity")), expected_camera_sensitivity):
+		_fail("Saved camera sensitivity was not applied to the player controls.")
+		return
 	player.global_position = Vector3(0, -13, 30)
 	player.call("_physics_process", 0.016)
 	if player.global_position.y < -12.0:
