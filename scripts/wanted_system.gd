@@ -58,4 +58,6 @@ func load_save_data(data: Dictionary) -> void:
 	wanted_level_changed.emit(wanted_level)
 
 func get_display_text() -> String:
-	return "РОЗЫСК  " + "★".repeat(wanted_level) + "☆".repeat(5 - wanted_level)
+	var heat_percent := int(round(heat))
+	var response_name := "СПОКОЙНО" if wanted_level == 0 else ("НАБЛЮДЕНИЕ" if wanted_level <= 2 else ("ПОИСК" if wanted_level <= 4 else "УСИЛЕННЫЙ ПОИСК"))
+	return "РОЗЫСК  " + "★".repeat(wanted_level) + "☆".repeat(5 - wanted_level) + "  •  " + response_name + "  •  " + str(heat_percent) + "%"
