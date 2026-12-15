@@ -508,16 +508,17 @@ func open_vehicle_tuning(garage: Node) -> void:
 			"brakes": "ТОРМОЗА"
 		}
 		for upgrade_type in ["engine", "handling", "brakes"]:
-			var level := clampi(int(levels.get(upgrade_type, 0)), 0, 3)
+			var selected_type: String = upgrade_type
+			var level := clampi(int(levels.get(selected_type, 0)), 0, 3)
 			var button := Button.new()
 			button.custom_minimum_size = Vector2(0, 46)
 			if level >= 3:
-				button.text = "%s  •  МАКСИМУМ 3/3" % str(upgrade_names[upgrade_type])
+				button.text = "%s  •  МАКСИМУМ 3/3" % str(upgrade_names[selected_type])
 				button.disabled = true
 			else:
-				var price := int(upgrade_costs[upgrade_type][level])
-				button.text = "%s  •  УРОВЕНЬ %d/3  •  $%d" % [str(upgrade_names[upgrade_type]), level, price]
-				button.pressed.connect(func(): _upgrade_garage_vehicle(garage, upgrade_type))
+				var price := int(upgrade_costs[selected_type][level])
+				button.text = "%s  •  УРОВЕНЬ %d/3  •  $%d" % [str(upgrade_names[selected_type]), level, price]
+				button.pressed.connect(func(): _upgrade_garage_vehicle(garage, selected_type))
 			layout.add_child(button)
 	var close_button := Button.new()
 	close_button.text = "НАЗАД В ГАРАЖ"
