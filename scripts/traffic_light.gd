@@ -89,11 +89,13 @@ func _update_phase() -> void:
 		if countdown_x != _last_countdown_x:
 			_last_countdown_x = countdown_x
 			_pedestrian_countdown_x.text = countdown_x
+			_pedestrian_countdown_x.modulate = Color(0.48, 1.0, 0.58) if walk_x else Color(1.0, 0.48, 0.42)
 	if is_instance_valid(_pedestrian_countdown_z):
 		var countdown_z := get_pedestrian_signal_text(Vector3.FORWARD)
 		if countdown_z != _last_countdown_z:
 			_last_countdown_z = countdown_z
 			_pedestrian_countdown_z.text = countdown_z
+			_pedestrian_countdown_z.modulate = Color(0.48, 1.0, 0.58) if walk_z else Color(1.0, 0.48, 0.42)
 
 func _build_signal() -> void:
 	var pole := MeshInstance3D.new()
