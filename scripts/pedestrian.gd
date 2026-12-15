@@ -25,6 +25,9 @@ var _walk_clock := 0.0
 var _weather_controller: Node
 var _avoidance_refresh := 0.0
 var _cached_avoidance := Vector3.ZERO
+var _head_node: MeshInstance3D
+var _animation_state := "idle"
+var _idle_clock := 0.0
 
 func _ready() -> void:
 	add_to_group("pedestrians")
@@ -44,6 +47,8 @@ func _physics_process(delta: float) -> void:
 		_reaction_scan = 0.48
 		_check_player_proximity()
 	if _pause > 0.0:
+		_animation_state = "talk" if _player_close else "idle"
+		_update_idle_animation(delta)
 		_pause = maxf(0.0, _pause - delta)
 		velocity.x = move_toward(velocity.x, 0.0, walk_speed * 3.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, walk_speed * 3.0 * delta)
@@ -64,6 +69,7 @@ func _physics_process(delta: float) -> void:
 		_target_index = (_target_index + 1) % patrol_points.size()
 		_pause = _rng.randf_range(0.7, 2.2) / maxf(0.65, _schedule_speed)
 		return
+	_animation_state = "walk"
 	var direction := offset.normalized()
 	_avoidance_refresh -= delta
 	if _avoidance_refresh <= 0.0:
@@ -89,6 +95,63 @@ func _physics_process(delta: float) -> void:
 		for limb_index in range(_arm_nodes.size()):
 			_arm_nodes[limb_index].rotation.x = sin(_walk_clock + float(limb_index + 1) * PI) * 0.22
 	move_and_slide()
+
+func get_animation_state() -> String:
+	return _animation_state
+
+func _update_idle_animation(delta: float) -> void:
+	_idle_clock += delta
+	if not is_instance_valid(_visual):
+		return
+	_visual.position.y = move_toward(_visual.position.y, 0.0, delta * 0.12)
+	if is_instance_valid(_head_node):
+		var look_sway := sin(_idle_clock * 1.15 + float(get_instance_id() % 17)) * 0.025
+		_head_node.rotation.y = lerp_angle(_head_node.rotation.y, look_sway, delta * 2.0)
+	for index in range(_arm_nodes.size()):
+		var arm := _arm_nodes[index]
+		var side := -1.0 if index == 0 else 1.0
+		var target_rotation := side * 0.12
+		if _animation_state == "talk":
+			target_rotation += sin(_idle_clock * 4.2 + float(index) * PI) * 0.10
+		arm.rotation.x = lerpf(arm.rotation.x, target_rotation, delta * 3.0)
+		arm.rotation.z = lerpf(arm.rotation.z, side * -0.10, delta * 3.0)
+
+func _add_face_details(skin_material: StandardMaterial3D) -> void:
+	var eye_material := StandardMaterial3D.new()
+	eye_material.albedo_color = Color(0.055, 0.045, 0.04)
+	eye_material.roughness = 0.42
+	var eye_glint_material := StandardMaterial3D.new()
+	eye_glint_material.albedo_color = Color(0.92, 0.94, 0.88)
+	var nose_material := skin_material.duplicate() as StandardMaterial3D
+	for side in [-1.0, 1.0]:
+		var eye := MeshInstance3D.new()
+		eye.name = "PedestrianEye_L" if side < 0.0 else "PedestrianEye_R"
+		var eye_mesh := SphereMesh.new()
+		eye_mesh.radius = 0.027
+		eye_mesh.height = 0.045
+		eye.mesh = eye_mesh
+		eye.position = Vector3(side * 0.072, 1.645, -0.166)
+		eye.material_override = eye_material
+		_visual.add_child(eye)
+		var glint := MeshInstance3D.new()
+		glint.name = "PedestrianEyeGlint_L" if side < 0.0 else "PedestrianEyeGlint_R"
+		var glint_mesh := SphereMesh.new()
+		glint_mesh.radius = 0.008
+		glint_mesh.height = 0.014
+		glint.mesh = glint_mesh
+		glint.position = eye.position + Vector3(-0.006, 0.009, -0.021)
+		glint.material_override = eye_glint_material
+		_visual.add_child(glint)
+	var nose := MeshInstance3D.new()
+	nose.name = "PedestrianNose"
+	var nose_mesh := SphereMesh.new()
+	nose_mesh.radius = 0.035
+	nose_mesh.height = 0.055
+	nose.mesh = nose_mesh
+	nose.position = Vector3(0, 1.59, -0.185)
+	nose.scale = Vector3(0.78, 0.78, 0.92)
+	nose.material_override = nose_material
+	_visual.add_child(nose)
 
 func _update_daily_schedule() -> void:
 	if _weather_controller == null and get_parent():
@@ -297,6 +360,8 @@ func _build_visual() -> void:
 	skin.albedo_color = skin_palette[_rng.randi_range(0, skin_palette.size() - 1)]
 	head.material_override = skin
 	_visual.add_child(head)
+	_head_node = head
+	_add_face_details(skin)
 	var hair := MeshInstance3D.new()
 	hair.name = "PedestrianHair"
 	var hair_mesh := SphereMesh.new()
