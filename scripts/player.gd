@@ -214,6 +214,14 @@ func use_inventory_item(item_index: int) -> String:
 			return "Этот предмет нельзя использовать."
 	if health_gain <= 0.0 and stamina_gain <= 0.0 and not repair_vehicle and not refuel_vehicle:
 		return "Предмет нельзя использовать сейчас."
+	if health_gain > 0.0 and health >= max_health and stamina_gain <= 0.0:
+		return "Здоровье уже полностью восстановлено."
+	if stamina_gain > 0.0 and stamina >= max_stamina and health_gain <= 0.0:
+		return "Выносливость уже полностью восстановлена."
+	if repair_vehicle and float(current_vehicle.get("durability")) >= 99.5:
+		return "Машина не нуждается в ремонте."
+	if refuel_vehicle and float(current_vehicle.get("fuel")) >= 99.5:
+		return "Бак уже почти полный."
 	inventory.remove_at(item_index)
 	state["inventory"] = inventory
 	if not GameSave.save_game_state(state):
