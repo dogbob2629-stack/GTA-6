@@ -11,6 +11,7 @@ const WEATHER_SCRIPT = preload("res://scripts/weather_system.gd")
 const SHOP_SCRIPT = preload("res://scripts/shop.gd")
 const GARAGE_SCRIPT = preload("res://scripts/garage.gd")
 const ACTIVITY_SCRIPT = preload("res://scripts/side_activity.gd")
+const TRAFFIC_LIGHT_SCRIPT = preload("res://scripts/traffic_light.gd")
 
 var player: CharacterBody3D
 var hud: CanvasLayer
@@ -35,6 +36,7 @@ func _ready() -> void:
 	_build_landmarks()
 	_build_vehicle()
 	_build_traffic()
+	_build_traffic_lights()
 	_build_player()
 	if weather_controller:
 		weather_controller.set("follow_target", player)
@@ -641,6 +643,34 @@ func _build_traffic() -> void:
 		car.position = points[0]
 		car.rotation.y = atan2(-(points[1] - points[0]).x, -(points[1] - points[0]).z)
 		add_child(car)
+
+func _build_traffic_lights() -> void:
+	var intersections: Array[Dictionary] = [
+		{"name": "Downtown Junction", "position": Vector3(0, 0, -18), "phase": 0.0, "crosswalk_axis": "x"},
+		{"name": "Airport Junction", "position": Vector3(55, 0, -42), "phase": 6.0, "crosswalk_axis": "z"},
+		{"name": "Forest Junction", "position": Vector3(-84, 0, 20), "phase": 12.0, "crosswalk_axis": "x"},
+		{"name": "Harbor Junction", "position": Vector3(55, 0, 97), "phase": 18.0, "crosswalk_axis": "x"}
+	]
+	for intersection in intersections:
+		var signal_node := Node3D.new()
+		signal_node.name = str(intersection["name"]).replace(" ", "")
+		signal_node.set_script(TRAFFIC_LIGHT_SCRIPT)
+		signal_node.position = intersection["position"]
+		signal_node.set("phase_offset", float(intersection["phase"]))
+		add_child(signal_node)
+		_add_crosswalk(intersection["position"], str(intersection["crosswalk_axis"]))
+
+func _add_crosswalk(center: Vector3, axis: String) -> void:
+	for index in range(6):
+		var stripe_position := center
+		var stripe_size := Vector3.ZERO
+		if axis == "x":
+			stripe_position += Vector3((float(index) - 2.5) * 1.05, 0.16, 0)
+			stripe_size = Vector3(0.58, 0.035, 8.2)
+		else:
+			stripe_position += Vector3(0, 0.16, (float(index) - 2.5) * 1.05)
+			stripe_size = Vector3(8.2, 0.035, 0.58)
+		_add_box("Pedestrian Crosswalk Stripe", stripe_position, stripe_size, Color(0.88, 0.89, 0.82), false)
 
 func _build_player() -> void:
 	player = CharacterBody3D.new()
