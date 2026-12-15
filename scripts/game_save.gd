@@ -116,13 +116,14 @@ func _default_state() -> Dictionary:
 		"player_stamina": 100.0,
 		"map_waypoint": null,
 		"wanted_state": {},
-		"watercraft_state": {}
+		"watercraft_state": {},
+		"world_stats": {"play_seconds": 0.0, "walking_distance_m": 0.0, "driving_distance_m": 0.0, "total_distance_m": 0.0}
 	}
 
 func _normalize_state(raw_state: Dictionary) -> Dictionary:
 	var state := raw_state.duplicate(true)
 	state.merge(_default_state(), false)
-	for key in ["mission_states", "discoveries", "achievements", "city_event_cooldowns", "city_event_stats", "world_flags", "wanted_state", "watercraft_state"]:
+	for key in ["mission_states", "discoveries", "achievements", "city_event_cooldowns", "city_event_stats", "world_flags", "wanted_state", "watercraft_state", "world_stats"]:
 		if not state.get(key) is Dictionary:
 			state[key] = _default_state()[key]
 	for key in ["owned_vehicles", "owned_vehicle_states", "completed_activities", "inventory", "mission_history", "achievement_history", "discovery_history", "known_residents", "resident_contacts"]:
