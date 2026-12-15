@@ -60,21 +60,18 @@ func _process(_delta: float) -> void:
 
 func _update_navigation_display() -> void:
 	var target_position: Variant = null
-	var target_name := ""
-	if has_node("/root/GameSave"):
+		if has_node("/root/GameSave"):
 		var state: Dictionary = GameSave.active_state
 		var activity: Dictionary = state.get("active_activity", {})
 		var activity_destination: Variant = activity.get("destination", null)
 		if not activity.is_empty() and activity_destination is Vector3:
 			target_position = activity_destination
-			target_name = str(activity.get("title", "Работа"))
 		else:
 			var active_mission := str(state.get("active_mission", ""))
 			if not active_mission.is_empty():
 				for point in get_tree().get_nodes_in_group("mission_points"):
 					if is_instance_valid(point) and str(point.get("mission_id")) == active_mission:
 						target_position = point.global_position
-						target_name = str(point.get("title", "Задание"))
 						break
 	if not target_position is Vector3:
 		navigation_label.text = "КОМПАС   •   СВОБОДНОЕ ИССЛЕДОВАНИЕ"
@@ -84,8 +81,8 @@ func _update_navigation_display() -> void:
 	var distance := int(round(offset.length()))
 	var direction_text := "•"
 	if offset.length() > 0.5 and target_player.camera_pivot:
-		var target_angle := atan2(-offset.x, -offset.z)
-		var relative_angle := wrapf(target_angle - target_player.camera_pivot.global_rotation.y, -PI, PI)
+		var target_angle := atan2(offset.x, -offset.z)
+		var relative_angle := wrapf(target_angle + target_player.camera_pivot.global_rotation.y, -PI, PI)
 		var directions: Array[String] = ["↑", "↗", "→", "↘", "↓", "↙", "←", "↖"]
 		var sector := posmod(int(round(relative_angle / (PI / 4.0))), 8)
 		direction_text = directions[sector]
@@ -93,7 +90,7 @@ func _update_navigation_display() -> void:
 	if target_player.camera_pivot:
 		var yaw := wrapf(target_player.camera_pivot.global_rotation.y, -PI, PI)
 		var heading_names: Array[String] = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
-		var heading_sector := posmod(int(round(yaw / (PI / 4.0))), 8)
+		var heading_sector := posmod(int(round(-yaw / (PI / 4.0))), 8)
 		heading = heading_names[heading_sector]
 	navigation_label.text = "%s   •   ЦЕЛЬ %s %d м" % [heading, direction_text, distance]
 
