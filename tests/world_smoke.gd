@@ -1181,5 +1181,13 @@ func _verify_world() -> void:
 		_fail("Tuning costs or master tuner reward were not recorded correctly.")
 		return
 	player.current_vehicle = null
+	var city_event_probe := CITY_EVENT_SCRIPT.new() as Node3D
+	city_event_probe.configure("smoke_route", "Проверка маршрута", "Тест", 100, Vector3(0, 0, 0), Vector3(20, 0, 10), Color.CYAN)
+	var first_event_stage: Vector3 = city_event_probe.call("_checkpoint_position_for_stage", 0)
+	var final_event_stage: Vector3 = city_event_probe.call("_checkpoint_position_for_stage", 1)
+	if first_event_stage.distance_to(Vector3(10, 0, 5)) > 0.01 or final_event_stage.distance_to(Vector3(20, 0, 10)) > 0.01:
+		_fail("City event stages do not route through the saved intermediate and final checkpoints.")
+		return
+	city_event_probe.free()
 	print("WORLD SMOKE TEST: passed world systems, boat persistence, repair, refuelling, marina affordability, interiors and story migration.")
 	get_tree().quit(0)
