@@ -17,7 +17,12 @@ const DEFINITIONS := [
 	{"id":"resident_five","title":"Знают в лицо","description":"Познакомься с пятью жителями острова.","kind":"contacts","target":5,"reward":200},
 	{"id":"local_legend","title":"Местная легенда","description":"Набери 25 пунктов репутации среди жителей.","kind":"reputation","target":25,"reward":500},
 	{"id":"first_tuning","title":"Новая мощность","description":"Установи первое улучшение на личный автомобиль.","kind":"tuned_vehicles","target":1,"reward":150},
-	{"id":"master_tuner","title":"Точная настройка","description":"Полностью прокачай двигатель, управляемость и тормоза одной машины.","kind":"maxed_vehicles","target":1,"reward":400}
+	{"id":"master_tuner","title":"Точная настройка","description":"Полностью прокачай двигатель, управляемость и тормоза одной машины.","kind":"maxed_vehicles","target":1,"reward":400},
+	{"id":"third_chapter","title":"Последний сигнал","description":"Заверши третью главу расследования Vice Coast.","kind":"chapter_three","target":1,"reward":1000},
+	{"id":"ten_jobs","title":"Своя служба доставки","description":"Выполни десять городских работ.","kind":"jobs","target":10,"reward":600},
+	{"id":"ten_events","title":"Опора города","description":"Заверши десять городских событий.","kind":"events","target":10,"reward":650},
+	{"id":"twenty_contacts","title":"Знакомое лицо","description":"Познакомься с двадцатью жителями острова.","kind":"contacts","target":20,"reward":700},
+	{"id":"full_garage","title":"Автопарк побережья","description":"Собери весь доступный каталог личных автомобилей.","kind":"vehicles","target":4,"reward":800}
 ]
 
 
@@ -82,6 +87,7 @@ func get_progress_summary(state: Dictionary) -> Dictionary:
 	var contacts: Array = state.get("known_residents", [])
 	var jobs: Array = state.get("completed_activities", [])
 	var event_stats: Dictionary = state.get("city_event_stats", {})
+	var chapter_three_complete := 1 if str(missions.get("port_shutdown", "")) == "completed" else 0
 	return {
 		"missions": mission_count,
 		"secrets": secret_count,
@@ -91,7 +97,8 @@ func get_progress_summary(state: Dictionary) -> Dictionary:
 		"contacts": contacts.size(),
 		"reputation": int(state.get("reputation", 0)),
 		"jobs": jobs.size(),
-		"events": int(event_stats.get("completed", 0))
+		"events": int(event_stats.get("completed", 0)),
+		"chapter_three": chapter_three_complete
 	}
 
 
