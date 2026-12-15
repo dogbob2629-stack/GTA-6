@@ -19,7 +19,7 @@ const DEFINITIONS := [
 func evaluate(state: Dictionary) -> Array[Dictionary]:
 	var unlocked: Dictionary = state.get("achievements", {})
 	var history: Array = state.get("achievement_history", [])
-	var progress := _get_progress(state)
+	var progress := get_progress_summary(state)
 	var newly_unlocked: Array[Dictionary] = []
 	for definition in DEFINITIONS:
 		var achievement_id := str(definition["id"])
@@ -50,7 +50,7 @@ func evaluate(state: Dictionary) -> Array[Dictionary]:
 	return newly_unlocked
 
 
-func _get_progress(state: Dictionary) -> Dictionary:
+func get_progress_summary(state: Dictionary) -> Dictionary:
 	var missions: Dictionary = state.get("mission_states", {})
 	var mission_count := 0
 	for status in missions.values():
