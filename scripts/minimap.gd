@@ -1,6 +1,8 @@
 extends Control
 ## Lightweight north-up island map for the mobile HUD.
 
+signal waypoint_selected(world_position: Vector3)
+
 var player_ref: Node3D
 var waypoint: Variant = null
 var expanded := false
@@ -28,9 +30,29 @@ func set_waypoint(position: Variant) -> void:
 
 func set_expanded(value: bool) -> void:
 	expanded = value
+	mouse_filter = Control.MOUSE_FILTER_STOP if expanded else Control.MOUSE_FILTER_IGNORE
 	custom_minimum_size = Vector2(300, 300) if expanded else Vector2(178, 178)
 	size = custom_minimum_size
 	queue_redraw()
+
+func _gui_input(event: InputEvent) -> void:
+	if not expanded or not is_instance_valid(player_ref):
+		return
+	var local_position := Vector2.ZERO
+	if event is InputEventScreenTouch and event.pressed:
+		local_position = event.position - global_position
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		local_position = get_local_mouse_position()
+	else:
+		return
+	var side := minf(size.x, size.y)
+	var scale_value := (side - 24.0) / (MAP_LIMIT * 2.0)
+	var world_offset := (local_position - size * 0.5) / scale_value
+	if absf(world_offset.x) > 136.0 or absf(world_offset.y) > 136.0:
+		return
+	var selected := Vector3(world_offset.x, player_ref.global_position.y, world_offset.y)
+	waypoint_selected.emit(selected)
+	accept_event()
 
 func _map_point(world_xz: Vector2, center: Vector2, scale_value: float) -> Vector2:
 	return center + world_xz * scale_value
