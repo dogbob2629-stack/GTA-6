@@ -3,6 +3,7 @@ extends Node
 const CITY_EVENT_SCRIPT = preload("res://scripts/city_event.gd")
 const SIDE_ACTIVITY_SCRIPT = preload("res://scripts/side_activity.gd")
 const MOBILE_HUD_SCRIPT = preload("res://scripts/mobile_hud.gd")
+const PEDESTRIAN_SCRIPT = preload("res://scripts/pedestrian.gd")
 
 var world: Node3D
 
@@ -114,6 +115,20 @@ func _verify_world() -> void:
 	if get_tree().get_nodes_in_group("pedestrians").size() < 20:
 		_fail("Expected pedestrian routes were not populated.")
 		return
+	var stagger_probe := CharacterBody3D.new()
+	stagger_probe.set_script(PEDESTRIAN_SCRIPT)
+	stagger_probe.set("patrol_points", [Vector3.ZERO, Vector3(8, 0, 0)])
+	world.add_child(stagger_probe)
+	await get_tree().process_frame
+	var stagger_reaction := float(stagger_probe.get("_reaction_scan"))
+	var stagger_weather := float(stagger_probe.get("_weather_check"))
+	var stagger_avoidance := float(stagger_probe.get("_avoidance_refresh"))
+	var stagger_emergency := float(stagger_probe.get("_emergency_scan_timer"))
+	if stagger_reaction <= 0.0 or stagger_reaction > 0.49 or stagger_weather <= 0.0 or stagger_weather > 8.0 or stagger_avoidance <= 0.0 or stagger_avoidance > 0.19 or stagger_emergency <= 0.0 or stagger_emergency > 0.17:
+		_fail("Pedestrian periodic AI timers were not initialized with safe staggered offsets.")
+		stagger_probe.queue_free()
+		return
+	stagger_probe.queue_free()
 	if get_tree().get_nodes_in_group("side_activities").size() < 23:
 		_fail("Expanded city contract board is missing new delivery activities.")
 		return
