@@ -552,16 +552,19 @@ func open_mission_journal() -> void:
 				]
 				break
 	active_box.add_child(active_description)
-	var history_heading := Label.new()
-	history_heading.text = "ИСТОРИЯ ВЫПОЛНЕННЫХ ЗАДАНИЙ"
-	history_heading.add_theme_font_size_override("font_size", 13)
-	layout.add_child(history_heading)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	layout.add_child(scroll)
+	var journal_content := VBoxContainer.new()
+	journal_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(journal_content)
+	var history_heading := Label.new()
+	history_heading.text = "ИСТОРИЯ ВЫПОЛНЕННЫХ ЗАДАНИЙ"
+	history_heading.add_theme_font_size_override("font_size", 13)
+	journal_content.add_child(history_heading)
 	var history_list := VBoxContainer.new()
 	history_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(history_list)
+	journal_content.add_child(history_list)
 	var history: Array = state.get("mission_history", [])
 	if history.is_empty():
 		var empty := Label.new()
@@ -582,11 +585,11 @@ func open_mission_journal() -> void:
 	var secret_heading := Label.new()
 	secret_heading.text = "НАЙДЕННЫЕ СЕКРЕТЫ"
 	secret_heading.add_theme_font_size_override("font_size", 13)
-	layout.add_child(secret_heading)
+	journal_content.add_child(secret_heading)
 	var discovery_history: Array = state.get("discovery_history", [])
 	var discovery_list := VBoxContainer.new()
 	discovery_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	layout.add_child(discovery_list)
+	journal_content.add_child(discovery_list)
 	if discovery_history.is_empty():
 		var no_secrets := Label.new()
 		no_secrets.text = "Секреты ещё не найдены."
@@ -601,11 +604,11 @@ func open_mission_journal() -> void:
 	var contacts_heading := Label.new()
 	contacts_heading.text = "ЗНАКОМЫЕ ЖИТЕЛИ"
 	contacts_heading.add_theme_font_size_override("font_size", 13)
-	layout.add_child(contacts_heading)
+	journal_content.add_child(contacts_heading)
 	var contacts: Array = state.get("resident_contacts", [])
 	var contacts_list := VBoxContainer.new()
 	contacts_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	layout.add_child(contacts_list)
+	journal_content.add_child(contacts_list)
 	if contacts.is_empty():
 		var no_contacts := Label.new()
 		no_contacts.text = "Пока ты ни с кем не познакомился."
