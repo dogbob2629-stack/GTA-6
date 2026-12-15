@@ -109,10 +109,13 @@ func _process(_delta: float) -> void:
 			if destination is Vector3:
 				var distance := int(round(target_player.global_position.distance_to(destination)))
 				distance_text = "  •  %d м" % distance
-			var prefix := "СОБЫТИЕ" if not city_event.is_empty() and active.is_empty() else "ЗАДАНИЕ"
-			objective_label.text = "%s  •  %s%s  •  $%d" % [
+			var prefix := "СОБЫТИЕ" if not city_event.is_empty() and active.is_empty() else "РАБОТА"
+			var stage := clampi(int(current_objective.get("stage", 0)), 0, 1)
+			var stage_text := "  •  ЭТАП %d/2" % (stage + 1)
+			objective_label.text = "%s  •  %s%s%s  •  $%d" % [
 				prefix,
 				str(current_objective.get("title", "Доставка")),
+				stage_text,
 				distance_text,
 				int(current_objective.get("reward", 0))
 			]
@@ -152,13 +155,19 @@ func _get_navigation_target() -> Variant:
 	if custom_waypoint is Vector3:
 		return custom_waypoint
 	var activity: Dictionary = state.get("active_activity", {})
-	var activity_destination: Variant = activity.get("destination", null)
-	if not activity.is_empty() and activity_destination is Vector3:
-		return activity_destination
+	if not activity.is_empty():
+		var activity_target: Variant = activity.get("destination", null)
+		if int(activity.get("stage", 0)) <= 0:
+			activity_target = activity.get("checkpoint", activity_target)
+		if activity_target is Vector3:
+			return activity_target
 	var city_event: Dictionary = state.get("active_city_event", {})
-	var event_destination: Variant = city_event.get("destination", null)
-	if not city_event.is_empty() and event_destination is Vector3:
-		return event_destination
+	if not city_event.is_empty():
+		var event_target: Variant = city_event.get("destination", null)
+		if int(city_event.get("stage", 0)) <= 0:
+			event_target = city_event.get("checkpoint", event_target)
+		if event_target is Vector3:
+			return event_target
 	var active_mission := str(state.get("active_mission", ""))
 	if active_mission.is_empty():
 		return null
