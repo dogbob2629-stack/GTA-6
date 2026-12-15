@@ -24,8 +24,12 @@ var weather_controller: Node3D
 var _street_light_clock := 0.0
 var _autosave_clock := 0.0
 var _street_light_count := 0
+var _runtime_stats: Dictionary = {}
+var _stats_last_position := Vector3.ZERO
+var _stats_last_position_valid := false
 
 func _process(delta: float) -> void:
+	_update_world_statistics(delta)
 	_autosave_clock += delta
 	if _autosave_clock >= 60.0:
 		_autosave_clock = 0.0
@@ -71,6 +75,7 @@ func _ready() -> void:
 		weather_controller.set("follow_target", player)
 	_build_missions()
 	_restore_saved_state()
+	_load_world_statistics()
 	_build_hud()
 	_spawn_owned_garage_cars()
 	if has_node("/root/WantedSystem"):
@@ -1267,6 +1272,37 @@ func _restore_saved_state() -> void:
 		if is_instance_valid(mission_point) and mission_point.has_method("refresh_state"):
 			mission_point.refresh_state()
 
+func _load_world_statistics() -> void:
+	var state: Dictionary = GameSave.load_game_state() if has_node("/root/GameSave") else {}
+	var saved: Variant = state.get("world_stats", {})
+	_runtime_stats = saved.duplicate(true) if saved is Dictionary else {}
+	_runtime_stats.merge({
+		"play_seconds": 0.0,
+		"walking_distance_m": 0.0,
+		"driving_distance_m": 0.0,
+		"total_distance_m": 0.0
+	}, false)
+	_stats_last_position = player.global_position if is_instance_valid(player) else Vector3.ZERO
+	_stats_last_position_valid = is_instance_valid(player)
+
+
+func _update_world_statistics(delta: float) -> void:
+	if not is_instance_valid(player) or not GameSave.has_continue_game():
+		return
+	if _runtime_stats.is_empty():
+		_load_world_statistics()
+	_runtime_stats["play_seconds"] = float(_runtime_stats.get("play_seconds", 0.0)) + maxf(delta, 0.0)
+	var current_position := player.global_position
+	if _stats_last_position_valid:
+		var moved := current_position.distance_to(_stats_last_position)
+		if moved > 0.001 and moved < 25.0:
+			var distance_key := "driving_distance_m" if player.current_vehicle != null else "walking_distance_m"
+			_runtime_stats[distance_key] = float(_runtime_stats.get(distance_key, 0.0)) + moved
+			_runtime_stats["total_distance_m"] = float(_runtime_stats.get("total_distance_m", 0.0)) + moved
+	_stats_last_position = current_position
+	_stats_last_position_valid = true
+
+
 func _save_current_state() -> void:
 	if not has_node("/root/GameSave") or player == null or not GameSave.has_continue_game():
 		return
@@ -1276,6 +1312,7 @@ func _save_current_state() -> void:
 	state["player_position"] = player.global_position
 	state["player_health"] = player.health
 	state["player_stamina"] = player.stamina
+	state["world_stats"] = _runtime_stats.duplicate(true)
 	var owned_vehicle_states: Array[Dictionary] = []
 	for vehicle in get_tree().get_nodes_in_group("vehicles"):
 		if not is_instance_valid(vehicle):
