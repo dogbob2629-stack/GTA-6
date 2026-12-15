@@ -234,6 +234,52 @@ func _build_side_activities() -> void:
 		Color(0.35, 0.30, 0.68)
 	)
 
+	_add_side_activity(
+		"harbor_documents",
+		"Документы для порта",
+		"Передай документы сотруднику на дальнем причале.",
+		260,
+		Vector3(-56, 0, 68),
+		Vector3(82, 0, 58),
+		Color(0.18, 0.48, 0.68)
+	)
+	_add_side_activity(
+		"beach_supplies",
+		"Пляжное снабжение",
+		"Доставь коробку с оборудованием на южный пляж.",
+		210,
+		Vector3(82, 0, 42),
+		Vector3(0, 0, 96),
+		Color(0.12, 0.62, 0.48)
+	)
+	_add_side_activity(
+		"hill_photos",
+		"Виды Вайс-Коста",
+		"Отвези фотоаппарат на западную смотровую точку.",
+		290,
+		Vector3(-82, 0, 48),
+		Vector3(-88, 0, -78),
+		Color(0.56, 0.38, 0.72)
+	)
+	_add_side_activity(
+		"marina_courier",
+		"Курьер марины",
+		"Передай срочную посылку на восточной стороне острова.",
+		230,
+		Vector3(58, 0, 32),
+		Vector3(92, 0, -18),
+		Color(0.72, 0.42, 0.16)
+	)
+	_add_side_activity(
+		"coastal_rescue_kit",
+		"Набор спасателя",
+		"Доставь комплект первой помощи на южную спасательную станцию.",
+		350,
+		Vector3(-72, 0, -10),
+		Vector3(72, 0, 92),
+		Color(0.78, 0.24, 0.20)
+	)
+
 func _add_side_activity(id: String, title: String, description: String, reward: int, board_position: Vector3, target_position: Vector3, color: Color) -> void:
 	var activity := Node3D.new()
 	activity.name = "Activity_" + id
