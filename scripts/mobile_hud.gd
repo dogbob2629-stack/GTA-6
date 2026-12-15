@@ -29,6 +29,8 @@ func _ready() -> void:
 	_layout_ui()
 
 func _process(_delta: float) -> void:
+	if wanted_label and has_node("/root/WantedSystem"):
+		wanted_label.text = WantedSystem.get_display_text()
 	if target_player and info_label:
 		info_label.text = target_player.status_message
 	if money_label and has_node("/root/GameSave"):
