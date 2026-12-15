@@ -15,8 +15,12 @@ var _search_clock := 0.0
 var _search_angle := 0.0
 var _response_state := "PURSUIT"
 var _state_message_clock := 0.0
+var _spawn_position := Vector3.ZERO
+var _last_seen_timer := 0.0
+var _returning := false
 
 func _ready() -> void:
+	_spawn_position = global_position
 	add_to_group("police_units")
 	_build_vehicle()
 	if has_node("/root/AudioSystem"):
@@ -32,47 +36,59 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(target_player):
 		velocity = Vector3.ZERO
+		_set_response_state("RETURN")
 		return
 
+	var wanted := int(WantedSystem.wanted_level) if has_node("/root/WantedSystem") else 0
 	var player_position := target_player.global_position
 	var offset := player_position - global_position
 	offset.y = 0.0
 	var distance := offset.length()
-	if distance <= 72.0:
+
+	if wanted <= 0:
+		_set_response_state("RETURN")
+	elif distance <= 64.0:
 		_last_known_player_position = player_position
-		_search_clock = 0.0
-		_response_state = "PURSUIT"
+		_last_seen_timer = 0.0
+		_set_response_state("PURSUIT")
 	else:
-		_search_clock += delta
-		_response_state = "SEARCH"
-		if _search_clock >= 24.0:
-			_search_clock = 0.0
-			_last_known_player_position = player_position
+		_last_seen_timer += delta
+		if _last_seen_timer < 16.0:
+			_set_response_state("SEARCH")
+		else:
+			_set_response_state("RETURN")
 
 	var destination := _last_known_player_position
 	var desired_speed := cruise_speed
-	if _response_state == "SEARCH":
-		_search_angle += delta * 0.42
-		destination += Vector3(cos(_search_angle) * 11.0, 0.0, sin(_search_angle) * 11.0)
-		desired_speed *= 0.62
-	else:
-		var wanted := int(WantedSystem.wanted_level) if has_node("/root/WantedSystem") else 1
-		desired_speed += float(maxi(0, wanted - 1)) * 1.45
+	match _response_state:
+		"PURSUIT":
+			desired_speed += float(maxi(0, wanted - 1)) * 1.45
+			destination = player_position
+		"SEARCH":
+			_search_clock += delta
+			_search_angle += delta * 0.58
+			destination += Vector3(cos(_search_angle) * 9.0, 0.0, sin(_search_angle) * 9.0)
+			desired_speed *= 0.58
+		"RETURN":
+			destination = _spawn_position
+			desired_speed *= 0.72
 
 	var destination_offset := destination - global_position
 	destination_offset.y = 0.0
 	var destination_distance := destination_offset.length()
-	if destination_distance > 4.8:
+	if destination_distance > 3.2:
 		var direction := destination_offset.normalized()
 		var desired_yaw := atan2(-direction.x, -direction.z)
 		rotation.y = rotate_toward(rotation.y, desired_yaw, steering_rate * delta)
 		var forward := -global_basis.z
-		var target_speed := desired_speed if destination_distance > 12.0 else desired_speed * 0.48
+		var target_speed := desired_speed if destination_distance > 12.0 else desired_speed * 0.42
 		velocity.x = move_toward(velocity.x, forward.x * target_speed, 8.5 * delta)
 		velocity.z = move_toward(velocity.z, forward.z * target_speed, 8.5 * delta)
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, 12.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, 12.0 * delta)
+		if _response_state == "RETURN":
+			_set_response_state("PATROL")
 
 	if not is_on_floor():
 		velocity.y -= 18.0 * delta
@@ -83,20 +99,51 @@ func _physics_process(delta: float) -> void:
 	_try_safe_stop(distance, delta)
 
 
+func _set_response_state(next_state: String) -> void:
+	if _response_state == next_state:
+		return
+	_response_state = next_state
+	if _siren and is_instance_valid(_siren):
+		if next_state == "PURSUIT":
+			if not _siren.playing:
+				_siren.play()
+		else:
+			_siren.stop()
+	if is_instance_valid(target_player):
+		var messages := {
+			"PURSUIT": "ПОЛИЦИЯ: патруль приблизился. Остановись для проверки.",
+			"SEARCH": "ПОЛИЦИЯ: патруль проверяет последний известный район.",
+			"RETURN": "ПОЛИЦИЯ: активная погоня завершена, патруль возвращается.",
+			"PATROL": "ПОЛИЦИЯ: патруль вернулся на маршрут."
+		}
+		if messages.has(next_state):
+			target_player.set("status_message", str(messages[next_state]))
+			target_player.set("message_time", 4.0)
+
+
+func get_response_state() -> String:
+	return _response_state
+
 func _try_safe_stop(distance: float, delta: float) -> void:
-	if _capture_done or distance > 4.0:
+	if _capture_done or distance > 4.0 or _response_state != "PURSUIT":
 		_capture_timer = 0.0
 		return
 	var current_vehicle: Variant = target_player.get("current_vehicle")
 	if current_vehicle != null:
-		_capture_timer = 0.0
-		return
+		if not is_instance_valid(current_vehicle):
+			_capture_timer = 0.0
+			return
+		var vehicle_speed := absf(float(current_vehicle.get("speed"))) if current_vehicle.get("speed") != null else 99.0
+		if vehicle_speed > 1.0:
+			_capture_timer = 0.0
+			return
 	_capture_timer += delta
-	if _capture_timer >= 2.5:
+	var required_stop_time := 3.2 if current_vehicle != null else 2.5
+	if _capture_timer >= required_stop_time:
 		_capture_done = true
 		if target_player.has_method("set_mobile_direction"):
 			target_player.set_mobile_direction(Vector2.ZERO)
-		target_player.set("status_message", "Полиция остановила тебя. Розыск прекращён.")
+		target_player.set("status_message", "Полиция завершила проверку после безопасной остановки. Розыск прекращён.")
 		target_player.set("message_time", 5.0)
 		if has_node("/root/WantedSystem"):
 			WantedSystem.clear_wanted()
