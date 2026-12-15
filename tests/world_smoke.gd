@@ -121,6 +121,16 @@ func _verify_world() -> void:
 		test_police.queue_free()
 		return
 	test_police.call("_set_response_state", "SEARCH")
+	if bool(test_police.call("are_emergency_lights_active")):
+		_fail("Police emergency lightbar stayed active after leaving pursuit.")
+		test_police.queue_free()
+		return
+	test_police.call("_set_response_state", "PURSUIT")
+	if not bool(test_police.call("are_emergency_lights_active")):
+		_fail("Police emergency lightbar did not reactivate during pursuit.")
+		test_police.queue_free()
+		return
+	test_police.call("_set_response_state", "SEARCH")
 	if bool(traffic_car.call("_is_emergency_vehicle_behind", test_direction)):
 		_fail("Traffic yielded to a police unit that was no longer pursuing.")
 		test_police.queue_free()
