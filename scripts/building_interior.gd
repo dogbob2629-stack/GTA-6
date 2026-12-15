@@ -11,7 +11,32 @@ var _room: Node3D
 
 func _ready() -> void:
 	add_to_group("buildings")
+	_build_door_marker()
 	_build_interior()
+
+func _build_door_marker() -> void:
+	var ring := MeshInstance3D.new()
+	var ring_mesh := CylinderMesh.new()
+	ring_mesh.top_radius = 1.0
+	ring_mesh.bottom_radius = 1.0
+	ring_mesh.height = 0.10
+	ring.mesh = ring_mesh
+	ring.position.y = 0.08
+	var ring_material := StandardMaterial3D.new()
+	ring_material.albedo_color = Color(0.08, 0.72, 0.88, 0.72)
+	ring_material.emission_enabled = true
+	ring_material.emission = Color(0.03, 0.38, 0.55)
+	ring_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ring.material_override = ring_material
+	add_child(ring)
+	var label := Label3D.new()
+	label.text = "ВХОД • ДЕЙСТВИЕ"
+	label.font_size = 30
+	label.pixel_size = 0.009
+	label.position = Vector3(0, 2.7, 0)
+	label.modulate = Color(0.82, 0.95, 1.0)
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	add_child(label)
 
 func interact(actor: Node3D) -> String:
 	if not is_instance_valid(actor):
