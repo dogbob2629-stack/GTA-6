@@ -97,6 +97,18 @@ func _get_crowd_avoidance() -> Vector3:
 		if distance > 1.35 or distance < 0.05:
 			continue
 		avoidance += offset.normalized() * (1.35 - distance) * 0.85
+	for vehicle in get_tree().get_nodes_in_group("vehicles"):
+		if not is_instance_valid(vehicle) or not vehicle is Node3D:
+			continue
+		var vehicle_offset: Vector3 = global_position - vehicle.global_position
+		vehicle_offset.y = 0.0
+		var vehicle_distance := vehicle_offset.length()
+		var vehicle_speed := absf(float(vehicle.get("speed"))) if vehicle.get("speed") != null else 0.0
+		var safety_radius := 3.6 if vehicle_speed > 1.0 else 2.1
+		if vehicle_distance > safety_radius or vehicle_distance < 0.05:
+			continue
+		var urgency := (safety_radius - vehicle_distance) / safety_radius
+		avoidance += vehicle_offset.normalized() * urgency * (1.25 if vehicle_speed > 1.0 else 0.65)
 	return avoidance
 
 func _check_player_proximity() -> void:
