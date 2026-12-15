@@ -50,6 +50,9 @@ func _verify_world() -> void:
 	if wildlife_controller.get_child_count() < 6:
 		_fail("The coastal bird flock is missing procedural birds.")
 		return
+	if get_tree().get_nodes_in_group("building_facades").size() < 40:
+		_fail("Four-sided building facade window system is missing.")
+		return
 	if get_tree().get_nodes_in_group("beach_amenities").size() < 12:
 		_fail("Beach amenity clusters were not built.")
 		return
