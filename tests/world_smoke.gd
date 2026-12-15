@@ -134,8 +134,22 @@ func _verify_world() -> void:
 	world.set("_stats_last_position_valid", true)
 	player.global_position = stats_start_position + Vector3(3.0, 0.0, 4.0)
 	world.call("_update_world_statistics", 2.5)
+	var balance_before_stats := int(GameSave.load_game_state(migration_slot).get("money", 0))
+	world.set("_last_money_balance", balance_before_stats)
+	var credited_state: Dictionary = GameSave.load_game_state(migration_slot)
+	credited_state["money"] = balance_before_stats + 300
+	GameSave.save_game_state(credited_state, migration_slot)
+	world.call("_update_world_statistics", 0.5)
+	var debited_state: Dictionary = GameSave.load_game_state(migration_slot)
+	debited_state["money"] = balance_before_stats + 250
+	GameSave.save_game_state(debited_state, migration_slot)
+	world.call("_update_world_statistics", 0.5)
+	var reset_balance_state: Dictionary = GameSave.load_game_state(migration_slot)
+	reset_balance_state["money"] = balance_before_stats
+	GameSave.save_game_state(reset_balance_state, migration_slot)
+	world.set("_last_money_balance", balance_before_stats)
 	var tracked_stats: Dictionary = world.get("_runtime_stats")
-	if not is_equal_approx(float(tracked_stats.get("walking_distance_m", 0.0)), 5.0) or not is_equal_approx(float(tracked_stats.get("total_distance_m", 0.0)), 5.0) or not is_equal_approx(float(tracked_stats.get("play_seconds", 0.0)), 2.5):
+	if not is_equal_approx(float(tracked_stats.get("walking_distance_m", 0.0)), 5.0) or not is_equal_approx(float(tracked_stats.get("total_distance_m", 0.0)), 5.0) or not is_equal_approx(float(tracked_stats.get("play_seconds", 0.0)), 3.5) or int(tracked_stats.get("money_earned", 0)) != 300 or int(tracked_stats.get("money_spent", 0)) != 50 or int(tracked_stats.get("transactions_count", 0)) != 2:
 		_fail("World statistics did not track walking distance and play time.")
 		return
 	player.global_position = stats_start_position
