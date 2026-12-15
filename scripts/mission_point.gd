@@ -9,6 +9,7 @@ extends Area3D
 @export var action_label := "ОСМОТРЕТЬ"
 
 var completed := false
+var mission_steps: Array[Dictionary] = []
 var player_in_range := false
 var marker: MeshInstance3D
 var prompt_label: Label3D
@@ -84,6 +85,14 @@ func refresh_state() -> void:
 		marker.visible = is_active
 	if is_instance_valid(prompt_label):
 		prompt_label.visible = is_active
+		if is_active and not mission_steps.is_empty():
+			var state_for_label: Dictionary = GameSave.load_game_state()
+			var progress: Dictionary = state_for_label.get("mission_objective_steps", {})
+			var current_step := clampi(int(progress.get(mission_id, 0)), 0, mission_steps.size() - 1)
+			var step_title := str(mission_steps[current_step].get("title", "Этап %d" % (current_step + 1)))
+			prompt_label.text = title.to_upper() + "\n" + step_title.to_upper() + "\n" + action_label
+		else:
+			prompt_label.text = title.to_upper() + "\n" + action_label
 	set_deferred("monitoring", is_active)
 
 
@@ -112,10 +121,29 @@ func interact(actor: Node3D) -> String:
 	var missions: Dictionary = state.get("mission_states", {})
 	if str(missions.get(mission_id, "")) != "active":
 		return "Это задание сейчас не активно."
+	var objective_progress: Dictionary = state.get("mission_objective_steps", {})
+	var step_index := clampi(int(objective_progress.get(mission_id, 0)), 0, mission_steps.size())
+	if step_index < mission_steps.size():
+		var step: Dictionary = mission_steps[step_index]
+		step_index += 1
+		objective_progress[mission_id] = step_index
+		state["mission_objective_steps"] = objective_progress
+		if not GameSave.save_game_state(state):
+			return "Не удалось сохранить этап задания. Попробуй ещё раз."
+		var step_title := str(step.get("title", "Этап %d" % step_index))
+		var step_message := str(step.get("description", "Продолжай расследование."))
+		if actor.has_method("notify_discovery"):
+			actor.notify_discovery("ЭТАП ВЫПОЛНЕН: " + step_title, step_message)
+		actor.set("status_message", "ЭТАП ВЫПОЛНЕН: " + step_title)
+		actor.set("message_time", 5.0)
+		return "Этап выполнен: " + step_title
 	missions[mission_id] = "completed"
 	if not next_mission_id.is_empty() and str(missions.get(next_mission_id, "")) != "completed":
 		missions[next_mission_id] = "active"
 	state["mission_states"] = missions
+	var objective_progress_after: Dictionary = state.get("mission_objective_steps", {})
+	objective_progress_after.erase(mission_id)
+	state["mission_objective_steps"] = objective_progress_after
 	state["money"] = int(state.get("money", 0)) + reward
 	state["active_mission"] = next_mission_id
 	var history: Array = state.get("mission_history", [])
