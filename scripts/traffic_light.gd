@@ -8,6 +8,8 @@ var _clock := 0.0
 var _green_axis := "x"
 var _lamp_x: MeshInstance3D
 var _lamp_z: MeshInstance3D
+var _pedestrian_lamp_x: MeshInstance3D
+var _pedestrian_lamp_z: MeshInstance3D
 var _red_material: StandardMaterial3D
 var _green_material: StandardMaterial3D
 var _off_material: StandardMaterial3D
@@ -24,16 +26,28 @@ func _process(delta: float) -> void:
 
 func is_red_for_direction(direction: Vector3) -> bool:
 	var axis := "x" if absf(direction.x) > absf(direction.z) else "z"
-	return axis != _green_axis
+	return not _is_vehicle_phase_active() or axis != _green_axis
+
+
+func is_pedestrian_crossing_allowed(direction: Vector3) -> bool:
+	return is_red_for_direction(direction)
+
+
+func _is_vehicle_phase_active() -> bool:
+	return _clock < cycle_duration * 0.42 or (_clock >= cycle_duration * 0.5 and _clock < cycle_duration * 0.92)
 
 func _update_phase() -> void:
 	var phase := _clock / cycle_duration
 	_green_axis = "x" if phase < 0.5 else "z"
-	var active := _clock < cycle_duration * 0.42 or (_clock >= cycle_duration * 0.5 and _clock < cycle_duration * 0.92)
+	var active := _is_vehicle_phase_active()
 	if _lamp_x:
 		_lamp_x.material_override = _green_material if active and _green_axis == "x" else _red_material
 	if _lamp_z:
 		_lamp_z.material_override = _green_material if active and _green_axis == "z" else _red_material
+	if _pedestrian_lamp_x:
+		_pedestrian_lamp_x.material_override = _green_material if is_pedestrian_crossing_allowed(Vector3.RIGHT) else _red_material
+	if _pedestrian_lamp_z:
+		_pedestrian_lamp_z.material_override = _green_material if is_pedestrian_crossing_allowed(Vector3.FORWARD) else _red_material
 
 func _build_signal() -> void:
 	var pole := MeshInstance3D.new()
@@ -62,6 +76,29 @@ func _build_signal() -> void:
 	_off_material = _make_lamp_material(Color(0.12, 0.14, 0.14))
 	_lamp_x = _make_lamp(Vector3(-0.34, 4.65, -0.24))
 	_lamp_z = _make_lamp(Vector3(0.34, 4.65, -0.24))
+	var pedestrian_housing := MeshInstance3D.new()
+	pedestrian_housing.name = "PedestrianSignalHousing"
+	var pedestrian_housing_mesh := BoxMesh.new()
+	pedestrian_housing_mesh.size = Vector3(0.82, 0.30, 0.24)
+	pedestrian_housing.mesh = pedestrian_housing_mesh
+	pedestrian_housing.position = Vector3(0, 1.55, -0.22)
+	pedestrian_housing.material_override = metal
+	add_child(pedestrian_housing)
+	_pedestrian_lamp_x = _make_pedestrian_lamp("PedestrianWalk_X", Vector3(-0.19, 1.55, -0.365))
+	_pedestrian_lamp_z = _make_pedestrian_lamp("PedestrianWalk_Z", Vector3(0.19, 1.55, -0.365))
+
+func _make_pedestrian_lamp(node_name: String, pos: Vector3) -> MeshInstance3D:
+	var lamp := MeshInstance3D.new()
+	lamp.name = node_name
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.105
+	mesh.height = 0.21
+	lamp.mesh = mesh
+	lamp.position = pos
+	lamp.material_override = _red_material
+	add_child(lamp)
+	return lamp
+
 
 func _make_lamp(pos: Vector3) -> MeshInstance3D:
 	var lamp := MeshInstance3D.new()
