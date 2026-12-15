@@ -126,6 +126,14 @@ func play_impact(position: Vector3, strength: float = 1.0) -> void:
 	player.finished.connect(player.queue_free)
 	player.play()
 
+func create_horn_stream() -> AudioStreamWAV:
+	return _make_tone(245.0, 0.42, 0.58, "square", 0.12, false)
+
+
+func create_boat_horn_stream() -> AudioStreamWAV:
+	return _make_tone(155.0, 0.72, 0.62, "saw", 0.08, false)
+
+
 func create_thunder_stream() -> AudioStreamWAV:
 	return _make_tone(34.0, 2.8, 0.72, "noise", 0.92, false)
 
