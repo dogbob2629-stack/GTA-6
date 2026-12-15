@@ -823,6 +823,10 @@ func open_mission_journal() -> void:
 	contacts_heading.add_theme_font_size_override("font_size", 13)
 	journal_content.add_child(contacts_heading)
 	var contacts: Array = state.get("resident_contacts", [])
+	var contact_summary := Label.new()
+	contact_summary.text = "ЗНАКОМСТВА: %d  •  РЕПУТАЦИЯ: %d/100" % [contacts.size(), clampi(int(state.get("reputation", 0)), 0, 100)]
+	contact_summary.add_theme_color_override("font_color", Color(0.65, 0.88, 1.0))
+	journal_content.add_child(contact_summary)
 	var contacts_list := VBoxContainer.new()
 	contacts_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	journal_content.add_child(contacts_list)
@@ -834,10 +838,16 @@ func open_mission_journal() -> void:
 		for index in range(contacts.size() - 1, -1, -1):
 			var contact: Dictionary = contacts[index]
 			var contact_label := Label.new()
-			contact_label.text = "%s  •  %s, %s" % [
+			var rapport := clampi(int(contact.get("rapport", 1)), 1, 5)
+			var rapport_titles := ["ЗНАКОМЫЙ", "СОСЕД", "ПРИЯТЕЛЬ", "ДРУГ", "ДОВЕРЕННЫЙ"]
+			var rapport_title: String = rapport_titles[rapport - 1]
+			contact_label.text = "%s  •  %s, %s\nДОВЕРИЕ: %s  %d/5  •  РАЗГОВОРОВ: %d" % [
 				str(contact.get("name", "Житель")),
 				str(contact.get("occupation", "горожанин")),
-				str(contact.get("district", "Вайс-Коста"))
+				str(contact.get("district", "Вайс-Коста")),
+				rapport_title,
+				rapport,
+				maxi(1, int(contact.get("conversations", 1)))
 			]
 			contact_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			contacts_list.add_child(contact_label)
