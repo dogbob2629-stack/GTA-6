@@ -155,13 +155,15 @@ func _verify_world() -> void:
 		return
 	resident.call("interact", player)
 	var contact_state: Dictionary = GameSave.load_game_state(migration_slot)
-	if int(contact_state.get("reputation", 0)) != 1 or contact_state.get("known_residents", []).size() != 1 or contact_state.get("resident_contacts", []).size() != 1:
-		_fail("First resident conversation did not save reputation and contact details.")
+	if int(contact_state.get("reputation", 0)) != 1 or contact_state.get("known_residents", []).size() != 1 or contact_state.get("resident_contacts", []).size() != 1 or not bool(contact_state.get("achievements", {}).get("first_contact", false)):
+		_fail("First resident conversation did not save reputation, contact details and its achievement.")
 		return
+	var contact_money := int(contact_state.get("money", 0))
+	var contact_achievement_count := contact_state.get("achievement_history", []).size()
 	resident.call("interact", player)
 	contact_state = GameSave.load_game_state(migration_slot)
-	if int(contact_state.get("reputation", 0)) != 1 or contact_state.get("known_residents", []).size() != 1:
-		_fail("Repeated resident conversation incorrectly increased reputation.")
+	if int(contact_state.get("reputation", 0)) != 1 or contact_state.get("known_residents", []).size() != 1 or int(contact_state.get("money", 0)) != contact_money or contact_state.get("achievement_history", []).size() != contact_achievement_count:
+		_fail("Repeated resident conversation incorrectly increased reputation or paid an achievement twice.")
 		return
 	var secret_reward := int(lighthouse_secret.get("reward"))
 	lighthouse_secret.call("_on_body_entered", player)
