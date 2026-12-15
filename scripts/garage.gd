@@ -93,6 +93,8 @@ func repair_nearby(actor: Node3D) -> String:
 				target = vehicle
 	if target == null:
 		return "Подгони свой автомобиль к сервисной зоне."
+	if not _is_owned_vehicle(target):
+		return "Сервис доступен только для личных автомобилей."
 	var state: Dictionary = GameSave.load_game_state()
 	if state.is_empty():
 		return "Не удалось загрузить сохранение."
@@ -128,6 +130,8 @@ func refuel_nearby(actor: Node3D) -> String:
 				target = vehicle
 	if target == null:
 		return "Подгони свой автомобиль к сервисной зоне."
+	if not _is_owned_vehicle(target):
+		return "Заправлять через этот сервис можно только личный автомобиль."
 	var fuel_level := clampf(float(target.get("fuel")), 0.0, 100.0)
 	var missing := 100.0 - fuel_level
 	if missing < 0.5:
@@ -145,6 +149,18 @@ func refuel_nearby(actor: Node3D) -> String:
 		target.set("fuel", fuel_level)
 		return "Не удалось сохранить заправку."
 	return "Полный бак за $%d." % cost
+
+func _is_owned_vehicle(vehicle: Node3D) -> bool:
+	if not is_instance_valid(vehicle):
+		return false
+	var vehicle_id := str(vehicle.get("owner_vehicle_id"))
+	if vehicle_id.is_empty():
+		return false
+	var state: Dictionary = GameSave.load_game_state()
+	if state.is_empty():
+		return false
+	var owned: Array = state.get("owned_vehicles", [])
+	return vehicle_id in owned
 
 func _store_vehicle_state(state: Dictionary, vehicle: Node3D) -> void:
 	var saved_states: Array = state.get("owned_vehicle_states", [])
