@@ -526,6 +526,24 @@ func open_mission_journal() -> void:
 	progress.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	progress.add_theme_color_override("font_color", Color(0.55, 0.88, 1.0))
 	layout.add_child(progress)
+	var world_stats: Dictionary = state.get("world_stats", {})
+	var play_seconds := int(world_stats.get("play_seconds", 0.0))
+	var play_hours := int(play_seconds / 3600)
+	var play_minutes := int((play_seconds % 3600) / 60)
+	var stats_heading := Label.new()
+	stats_heading.text = "СТАТИСТИКА ПРОХОЖДЕНИЯ"
+	stats_heading.add_theme_font_size_override("font_size", 13)
+	layout.add_child(stats_heading)
+	var stats_label := Label.new()
+	stats_label.text = "Время в игре: %d ч %d мин\nПешком: %.2f км  •  За рулём: %.2f км\nВсего пройдено: %.2f км" % [
+		play_hours,
+		play_minutes,
+		float(world_stats.get("walking_distance_m", 0.0)) / 1000.0,
+		float(world_stats.get("driving_distance_m", 0.0)) / 1000.0,
+		float(world_stats.get("total_distance_m", 0.0)) / 1000.0
+	]
+	stats_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	journal_content.add_child(stats_label)
 	var active_id := str(state.get("active_mission", ""))
 	var active_panel := PanelContainer.new()
 	layout.add_child(active_panel)
