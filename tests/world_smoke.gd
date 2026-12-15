@@ -372,5 +372,53 @@ func _verify_world() -> void:
 	if not is_equal_approx(float(boat.fuel), 40.0) or int(service_state.get("money", 0)) != 1:
 		_fail("Unaffordable marina service changed the boat or charged the player.")
 		return
+	var garage_node: Node3D
+	for candidate in get_tree().get_nodes_in_group("garages"):
+		if is_instance_valid(candidate):
+			garage_node = candidate as Node3D
+			break
+	if garage_node == null:
+		_fail("Vehicle tuning garage was not created.")
+		return
+	service_state["money"] = 10000
+	GameSave.save_game_state(service_state, migration_slot)
+	garage_node.call("buy_vehicle", 1)
+	var owned_car: Node3D
+	for candidate in get_tree().get_nodes_in_group("vehicles"):
+		if is_instance_valid(candidate) and str(candidate.get("owner_vehicle_id")) == "sunset_gt":
+			owned_car = candidate as Node3D
+			break
+	if owned_car == null:
+		_fail("Purchased personal car was not delivered to the garage.")
+		return
+	player.current_vehicle = owned_car
+	garage_node.call("upgrade_nearby", player, "engine")
+	garage_node.call("upgrade_nearby", player, "handling")
+	garage_node.call("upgrade_nearby", player, "brakes")
+	var upgrade_levels: Dictionary = owned_car.call("get_upgrade_data")
+	service_state = GameSave.load_game_state(migration_slot)
+	var saved_owned_states: Array = service_state.get("owned_vehicle_states", [])
+	var found_saved_upgrades := false
+	for saved_vehicle in saved_owned_states:
+		if str(saved_vehicle.get("id", "")) == "sunset_gt":
+			var saved_upgrades: Dictionary = saved_vehicle.get("upgrades", {})
+			found_saved_upgrades = int(saved_upgrades.get("engine", 0)) == 1 and int(saved_upgrades.get("handling", 0)) == 1 and int(saved_upgrades.get("brakes", 0)) == 1
+			break
+	if int(upgrade_levels.get("engine", 0)) != 1 or int(upgrade_levels.get("handling", 0)) != 1 or int(upgrade_levels.get("brakes", 0)) != 1 or not found_saved_upgrades:
+		_fail("Engine, handling and brake upgrades were not applied and persisted.")
+		return
+	var upgraded_speed := float(owned_car.get("max_speed"))
+	owned_car.call("repair")
+	if not is_equal_approx(float(owned_car.get("max_speed")), upgraded_speed):
+		_fail("Repair reset the installed engine upgrade.")
+		return
+	service_state["money"] = 0
+	GameSave.save_game_state(service_state, migration_slot)
+	garage_node.call("upgrade_nearby", player, "engine")
+	var unchanged_levels: Dictionary = owned_car.call("get_upgrade_data")
+	if int(unchanged_levels.get("engine", 0)) != 1:
+		_fail("Unaffordable tuning changed the installed vehicle upgrades.")
+		return
+	player.current_vehicle = null
 	print("WORLD SMOKE TEST: passed world systems, boat persistence, repair, refuelling, marina affordability, interiors and story migration.")
 	get_tree().quit(0)
