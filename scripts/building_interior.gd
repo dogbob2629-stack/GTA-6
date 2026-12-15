@@ -5,6 +5,7 @@ extends Node3D
 @export var interior_origin := Vector3(0, 250, 0)
 
 const EXIT_SCRIPT = preload("res://scripts/building_exit.gd")
+const SERVICE_SCRIPT = preload("res://scripts/building_service.gd")
 var _inside_player: Node3D
 var _return_position := Vector3.ZERO
 var _room: Node3D
@@ -100,6 +101,45 @@ func _build_interior() -> void:
 	exit_label.modulate = Color(0.88, 0.96, 1.0)
 	exit_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	exit_point.add_child(exit_label)
+	_add_building_service()
+
+func _add_building_service() -> void:
+	var service_type := ""
+	var service_title := ""
+	var service_price := 0
+	var service_color := Color(0.18, 0.72, 0.82)
+	match building_title:
+		"Отель Seabreeze":
+			service_type = "rest"
+			service_title = "Отдых в отеле"
+			service_price = 75
+			service_color = Color(0.20, 0.66, 0.82)
+		"Coastline Diner":
+			service_type = "meal"
+			service_title = "Заказать обед"
+			service_price = 28
+			service_color = Color(0.92, 0.48, 0.20)
+		"Palm Grove Cafe":
+			service_type = "coffee"
+			service_title = "Кофе и отдых"
+			service_price = 18
+			service_color = Color(0.55, 0.42, 0.78)
+		"Участок полиции Vice Coast":
+			service_type = "police_fine"
+			service_title = "Оплатить штраф"
+			service_price = 250
+			service_color = Color(0.20, 0.48, 0.82)
+	if service_type.is_empty():
+		return
+	var service := Node3D.new()
+	service.name = "BuildingService_" + service_type
+	service.set_script(SERVICE_SCRIPT)
+	service.set("service_type", service_type)
+	service.set("service_title", service_title)
+	service.set("service_price", service_price)
+	service.set("service_color", service_color)
+	service.position = Vector3(0, 0, 1.35)
+	_room.add_child(service)
 
 func _room_box(label: String, pos: Vector3, dimensions: Vector3, color: Color, solid: bool = true) -> void:
 	var parent: Node3D = StaticBody3D.new() if solid else Node3D.new()
