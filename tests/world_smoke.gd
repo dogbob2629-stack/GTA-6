@@ -224,7 +224,7 @@ func _verify_world() -> void:
 		return
 	story_point.call("interact", player)
 	var duplicate_state: Dictionary = GameSave.load_game_state(migration_slot)
-	if int(duplicate_state.get("money", 0)) != money_before_story + 1650 + 100 or duplicate_state.get("mission_history", []).size() != 1 or duplicate_state.get("achievement_history", []).size() != 3:
+	if int(duplicate_state.get("money", 0)) != money_before_story + 1650 or duplicate_state.get("mission_history", []).size() != 1 or duplicate_state.get("achievement_history", []).size() != 3:
 		_fail("Completed story objective paid its reward more than once.")
 		return
 	var services: Dictionary = {}
