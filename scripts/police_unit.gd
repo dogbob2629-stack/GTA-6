@@ -10,6 +10,11 @@ var _siren: AudioStreamPlayer3D
 var _red_lamp: MeshInstance3D
 var _blue_lamp: MeshInstance3D
 var _lamp_clock := 0.0
+var _last_known_player_position := Vector3.ZERO
+var _search_clock := 0.0
+var _search_angle := 0.0
+var _response_state := "PURSUIT"
+var _state_message_clock := 0.0
 
 func _ready() -> void:
 	add_to_group("police_units")
@@ -28,20 +33,47 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(target_player):
 		velocity = Vector3.ZERO
 		return
-	var offset := target_player.global_position - global_position
+
+	var player_position := target_player.global_position
+	var offset := player_position - global_position
 	offset.y = 0.0
 	var distance := offset.length()
-	if distance > 5.5:
-		var direction := offset.normalized()
+	if distance <= 72.0:
+		_last_known_player_position = player_position
+		_search_clock = 0.0
+		_response_state = "PURSUIT"
+	else:
+		_search_clock += delta
+		_response_state = "SEARCH"
+		if _search_clock >= 24.0:
+			_search_clock = 0.0
+			_last_known_player_position = player_position
+
+	var destination := _last_known_player_position
+	var desired_speed := cruise_speed
+	if _response_state == "SEARCH":
+		_search_angle += delta * 0.42
+		destination += Vector3(cos(_search_angle) * 11.0, 0.0, sin(_search_angle) * 11.0)
+		desired_speed *= 0.62
+	else:
+		var wanted := int(WantedSystem.wanted_level) if has_node("/root/WantedSystem") else 1
+		desired_speed += float(maxi(0, wanted - 1)) * 1.45
+
+	var destination_offset := destination - global_position
+	destination_offset.y = 0.0
+	var destination_distance := destination_offset.length()
+	if destination_distance > 4.8:
+		var direction := destination_offset.normalized()
 		var desired_yaw := atan2(-direction.x, -direction.z)
 		rotation.y = rotate_toward(rotation.y, desired_yaw, steering_rate * delta)
-		var desired_speed := cruise_speed if distance > 12.0 else cruise_speed * 0.55
 		var forward := -global_basis.z
-		velocity.x = move_toward(velocity.x, forward.x * desired_speed, 8.0 * delta)
-		velocity.z = move_toward(velocity.z, forward.z * desired_speed, 8.0 * delta)
+		var target_speed := desired_speed if destination_distance > 12.0 else desired_speed * 0.48
+		velocity.x = move_toward(velocity.x, forward.x * target_speed, 8.5 * delta)
+		velocity.z = move_toward(velocity.z, forward.z * target_speed, 8.5 * delta)
 	else:
-		velocity.x = move_toward(velocity.x, 0.0, 15.0 * delta)
-		velocity.z = move_toward(velocity.z, 0.0, 15.0 * delta)
+		velocity.x = move_toward(velocity.x, 0.0, 12.0 * delta)
+		velocity.z = move_toward(velocity.z, 0.0, 12.0 * delta)
+
 	if not is_on_floor():
 		velocity.y -= 18.0 * delta
 	else:
@@ -49,6 +81,7 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	_update_lights(delta)
 	_try_safe_stop(distance, delta)
+
 
 func _try_safe_stop(distance: float, delta: float) -> void:
 	if _capture_done or distance > 4.0:
