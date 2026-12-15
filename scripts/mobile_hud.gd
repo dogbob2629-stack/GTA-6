@@ -10,6 +10,8 @@ var info_label: Label
 var wanted_label: Label
 var hint_label: Label
 var camera_pad: Control
+var _ui_root: Control
+var shop_panel: PanelContainer
 
 func _ready() -> void:
 	_build_ui()
@@ -34,6 +36,7 @@ func _on_wanted_message_changed(message: String) -> void:
 func _build_ui() -> void:
 	var root := Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_ui_root = root
 	add_child(root)
 	info_label = Label.new()
 	info_label.text = "VICE COAST • OPEN WORLD"
@@ -92,6 +95,8 @@ func _build_ui() -> void:
 func _layout_ui() -> void:
 	if not is_node_ready():
 		return
+	if shop_panel and is_instance_valid(shop_panel):
+		shop_panel.position = (get_viewport().get_visible_rect().size - shop_panel.size) * 0.5
 	var size := get_viewport().get_visible_rect().size
 	camera_pad.position = Vector2(size.x * 0.48, 0)
 	camera_pad.size = Vector2(size.x * 0.52, size.y)
@@ -122,6 +127,53 @@ func _on_camera_input(event: InputEvent) -> void:
 	elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
 		if target_player and target_player.has_method("add_camera_drag"):
 			target_player.add_camera_drag(event.relative)
+
+func open_shop(shop: Node) -> void:
+	if shop_panel and is_instance_valid(shop_panel):
+		shop_panel.queue_free()
+	shop_panel = PanelContainer.new()
+	shop_panel.name = "ShopPanel"
+	shop_panel.custom_minimum_size = Vector2(300, 260)
+	shop_panel.size = Vector2(300, 260)
+	shop_panel.position = (get_viewport().get_visible_rect().size - shop_panel.size) * 0.5
+	shop_panel.z_index = 20
+	_ui_root.add_child(shop_panel)
+	var layout := VBoxContainer.new()
+	layout.add_theme_constant_override("separation", 8)
+	shop_panel.add_child(layout)
+	var heading := Label.new()
+	heading.text = str(shop.get("shop_name")) + "  •  МАГАЗИН"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_size_override("font_size", 17)
+	layout.add_child(heading)
+	var stock: Array = shop.get_items()
+	for index in range(stock.size()):
+		var item: Dictionary = stock[index]
+		var item_button := Button.new()
+		item_button.text = "%s   •   $%d" % [str(item.get("name", "Товар")), int(item.get("price", 0))]
+		item_button.custom_minimum_size = Vector2(0, 42)
+		item_button.pressed.connect(func(): _purchase_shop_item(shop, index))
+		layout.add_child(item_button)
+	var close_button := Button.new()
+	close_button.text = "ЗАКРЫТЬ"
+	close_button.custom_minimum_size = Vector2(0, 42)
+	close_button.pressed.connect(_close_shop)
+	layout.add_child(close_button)
+
+func _purchase_shop_item(shop: Node, item_index: int) -> void:
+	if not is_instance_valid(shop):
+		return
+	var result := str(shop.purchase(item_index))
+	if target_player:
+		target_player.status_message = result
+		target_player.message_time = 4.0
+	if info_label:
+		info_label.text = result
+
+func _close_shop() -> void:
+	if shop_panel and is_instance_valid(shop_panel):
+		shop_panel.queue_free()
+	shop_panel = null
 
 func _on_action_pressed() -> void:
 	if target_player and target_player.has_method("interact_nearby"):
