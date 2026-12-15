@@ -1,11 +1,13 @@
 extends Node
 
+var world: Node3D
+
 func _ready() -> void:
 	var packed := load("res://scenes/main.tscn") as PackedScene
 	if packed == null:
 		_fail("Could not load the open-world scene.")
 		return
-	var world := packed.instantiate()
+	world = packed.instantiate() as Node3D
 	add_child(world)
 	call_deferred("_verify_world")
 
