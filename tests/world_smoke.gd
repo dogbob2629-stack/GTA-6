@@ -122,6 +122,16 @@ func _verify_world() -> void:
 	if not cached_crowd_agent.has_method("get_animation_state") or str(cached_crowd_agent.call("get_animation_state")) not in ["idle", "walk", "talk"]:
 		_fail("Pedestrian idle, walking and conversation animation state is missing.")
 		return
+	if not cached_crowd_agent.has_method("_update_mouth_animation") or not cached_crowd_agent.get("_mouth_node") is MeshInstance3D:
+		_fail("Pedestrian conversation mouth animation is missing.")
+		return
+	var old_animation_state := str(cached_crowd_agent.get("_animation_state"))
+	cached_crowd_agent.set("_animation_state", "talk")
+	cached_crowd_agent.call("_update_mouth_animation", 0.1)
+	if float((cached_crowd_agent.get("_mouth_node") as MeshInstance3D).scale.y) <= 1.0:
+		_fail("Pedestrian mouth did not animate during conversation.")
+		return
+	cached_crowd_agent.set("_animation_state", old_animation_state)
 	if not cached_crowd_agent.has_method("_calculate_crowd_avoidance") or not cached_crowd_agent.has_method("_get_crowd_avoidance"):
 		_fail("Pedestrian crowd avoidance optimization is missing.")
 		return
