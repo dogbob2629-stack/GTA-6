@@ -47,13 +47,7 @@ func _physics_process(delta: float) -> void:
 		throttle = 0.0
 	if throttle > 0.05:
 		fuel = maxf(0.0, fuel - fuel_consumption * throttle * delta)
-	var grip := 1.0
-	if is_instance_valid(_weather_controller) and _weather_controller.has_method("get_weather_mode"):
-		var weather_mode := str(_weather_controller.call("get_weather_mode"))
-		if weather_mode == "storm":
-			grip = 0.78
-		elif weather_mode == "rain":
-			grip = 0.9
+	var grip := _get_weather_grip()
 	var condition_factor := lerpf(0.45, 1.0, clampf(durability / 100.0, 0.0, 1.0))
 	var target_speed: float = throttle * max_speed * condition_factor
 	var response := braking if absf(throttle) < 0.05 else acceleration
@@ -69,6 +63,16 @@ func _physics_process(delta: float) -> void:
 		if not _engine_audio.playing:
 			_engine_audio.play()
 		_engine_audio.pitch_scale = clampf(0.82 + absf(speed) * 0.02, 0.82, 1.35)
+
+func _get_weather_grip() -> float:
+	if is_instance_valid(_weather_controller) and _weather_controller.has_method("get_weather_mode"):
+		var weather_mode := str(_weather_controller.call("get_weather_mode"))
+		if weather_mode == "storm":
+			return 0.78
+		if weather_mode == "rain":
+			return 0.9
+	return 1.0
+
 
 func _process_impact_damage() -> void:
 	if _impact_cooldown > 0.0 or get_slide_collision_count() == 0:
