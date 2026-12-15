@@ -934,7 +934,7 @@ func _build_public_transport() -> void:
 		Vector3(-82, 0.1, 30), Vector3(-82, 0.1, 51)
 	]
 	bus.set("patrol_points", route)
-	bus.set("traffic_stop_indices", [0, 4, 8, 12, 14, 20])
+	bus.set("traffic_stop_indices", [0, 5, 8, 13, 20])
 	bus.position = route[0]
 	bus.rotation.y = atan2(-(route[1] - route[0]).x, -(route[1] - route[0]).z)
 	add_child(bus)
