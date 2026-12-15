@@ -145,6 +145,31 @@ func _verify_world() -> void:
 	if str(migrated_state.get("active_mission", "")) != "promenade_night" or str(migrated_state.get("mission_states", {}).get("promenade_night", "")) != "active":
 		_fail("Completed legacy story saves did not unlock the new chapter.")
 		return
+	var story_point := world.get_node_or_null("Mission_promenade_night")
+	if story_point == null or not story_point.has_method("interact"):
+		_fail("Active story objective is missing its interaction handler.")
+		return
+	var money_before_story := int(migrated_state.get("money", 0))
+	player.global_position = Vector3(0.0, 1.2, 0.0)
+	story_point.call("interact", player)
+	var distant_state: Dictionary = GameSave.load_game_state(migration_slot)
+	if str(distant_state.get("active_mission", "")) != "promenade_night" or int(distant_state.get("money", 0)) != money_before_story:
+		_fail("Story objective completed without the player reaching its location.")
+		return
+	player.global_position = story_point.global_position + Vector3(0.0, 1.2, 0.0)
+	story_point.call("interact", player)
+	var progressed_state: Dictionary = GameSave.load_game_state(migration_slot)
+	if str(progressed_state.get("active_mission", "")) != "palm_grove_witness" or str(progressed_state.get("mission_states", {}).get("promenade_night", "")) != "completed":
+		_fail("Explicit story interaction did not complete the current objective and unlock the next one.")
+		return
+	if int(progressed_state.get("money", 0)) != money_before_story + 1650 or progressed_state.get("mission_history", []).size() != 1:
+		_fail("Story reward or mission journal was not saved correctly.")
+		return
+	story_point.call("interact", player)
+	var duplicate_state: Dictionary = GameSave.load_game_state(migration_slot)
+	if int(duplicate_state.get("money", 0)) != money_before_story + 1650 or duplicate_state.get("mission_history", []).size() != 1:
+		_fail("Completed story objective paid its reward more than once.")
+		return
 	var services: Dictionary = {}
 	for service in get_tree().get_nodes_in_group("building_services"):
 		services[str(service.get("service_type"))] = service
