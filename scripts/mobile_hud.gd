@@ -546,7 +546,7 @@ func open_mission_journal() -> void:
 		int(world_stats.get("transactions_count", 0))
 	]
 	stats_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	journal_content.add_child(stats_label)
+	layout.add_child(stats_label)
 	var active_id := str(state.get("active_mission", ""))
 	var active_panel := PanelContainer.new()
 	layout.add_child(active_panel)
