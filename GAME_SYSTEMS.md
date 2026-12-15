@@ -521,3 +521,9 @@ The public activity board now includes four additional repeatable delivery contr
 ## iPhone graphics and controls profiles
 
 The graphics setting now changes the actual world environment and sunlight shadow distance instead of only saving a menu selection. New profiles default to the realistic preset; the standard preset remains an explicit player choice. Saved camera sensitivity is applied when the player controller is created. Neither setting is silently changed during play.
+
+
+## Живая прибрежная среда
+- Над островом летает небольшая процедурная стая морских птиц с индивидуальными фазами, скоростью и высотой полёта.
+- Птицы используют простую геометрию, не создают физические тела и не отбрасывают тени: это декоративная система с ограниченным числом объектов для мобильной производительности.
+- Система создаётся вместе с миром и проверяется world smoke test.
