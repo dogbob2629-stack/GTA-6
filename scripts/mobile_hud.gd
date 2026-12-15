@@ -15,6 +15,7 @@ var shop_panel: PanelContainer
 var money_label: Label
 var weather_label: Label
 var objective_label: Label
+var vehicle_status_label: Label
 
 func _ready() -> void:
 	_build_ui()
@@ -45,6 +46,14 @@ func _process(_delta: float) -> void:
 				distance_text,
 				int(active.get("reward", 0))
 			]
+	if vehicle_status_label and target_player:
+		var current_vehicle: Node3D = target_player.current_vehicle
+		vehicle_status_label.visible = current_vehicle != null
+		if current_vehicle != null:
+			var current_speed := int(round(absf(float(current_vehicle.get("speed"))) * 3.6))
+			var current_fuel := int(round(float(current_vehicle.get("fuel"))))
+			var current_condition := int(round(float(current_vehicle.get("durability"))))
+			vehicle_status_label.text = "СКОРОСТЬ %d км/ч   •   ТОПЛИВО %d%%   •   СОСТОЯНИЕ %d%%" % [current_speed, current_fuel, current_condition]
 
 func _on_wanted_level_changed(level: int) -> void:
 	if wanted_label and has_node("/root/WantedSystem"):
@@ -87,6 +96,12 @@ func _build_ui() -> void:
 	objective_label.add_theme_color_override("font_color", Color(0.98, 0.86, 0.58))
 	objective_label.text = "РАБОТЫ  •  доступны на досках города"
 	root.add_child(objective_label)
+	vehicle_status_label = Label.new()
+	vehicle_status_label.position = Vector2(24, 184)
+	vehicle_status_label.add_theme_font_size_override("font_size", 12)
+	vehicle_status_label.add_theme_color_override("font_color", Color(0.65, 0.93, 1.0))
+	vehicle_status_label.visible = false
+	root.add_child(vehicle_status_label)
 	wanted_label = Label.new()
 	wanted_label.text = "РОЗЫСК  ☆☆☆☆☆"
 	wanted_label.add_theme_font_size_override("font_size", 16)
