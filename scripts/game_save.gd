@@ -114,7 +114,7 @@ func _default_state() -> Dictionary:
 func _normalize_state(raw_state: Dictionary) -> Dictionary:
 	var state := raw_state.duplicate(true)
 	state.merge(_default_state(), false)
-	for key in ["mission_states", "discoveries", "city_event_cooldowns", "city_event_stats", "world_flags", "wanted"]:
+	for key in ["mission_states", "discoveries", "city_event_cooldowns", "city_event_stats", "world_flags", "wanted_state"]:
 		if not state.get(key) is Dictionary:
 			state[key] = _default_state()[key]
 	for key in ["owned_vehicles", "owned_vehicle_states", "completed_activities", "inventory"]:
