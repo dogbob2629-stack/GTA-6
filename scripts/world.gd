@@ -3,6 +3,7 @@ extends Node3D
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const HUD_SCRIPT = preload("res://scripts/mobile_hud.gd")
 const CAR_SCRIPT = preload("res://scripts/vehicle.gd")
+const BOAT_SCRIPT = preload("res://scripts/watercraft.gd")
 const DISCOVERY_SCRIPT = preload("res://scripts/discovery.gd")
 const MISSION_SCRIPT = preload("res://scripts/mission_point.gd")
 const PEDESTRIAN_SCRIPT = preload("res://scripts/pedestrian.gd")
@@ -59,6 +60,7 @@ func _ready() -> void:
 	_build_pedestrians()
 	_build_landmarks()
 	_build_vehicle()
+	_build_watercraft()
 	_build_traffic()
 	_build_public_transport()
 	_build_traffic_lights()
@@ -1030,6 +1032,14 @@ func _build_vehicle() -> void:
 	car.set_script(CAR_SCRIPT)
 	car.position = Vector3(7, 0.1, 25)
 	add_child(car)
+
+func _build_watercraft() -> void:
+	var boat := CharacterBody3D.new()
+	boat.name = "ViceCoastSpeedboat"
+	boat.set_script(BOAT_SCRIPT)
+	boat.position = Vector3(149, 0.16, 28)
+	boat.rotation.y = -PI * 0.5
+	add_child(boat)
 
 func _build_traffic() -> void:
 	var routes: Array[Array] = [
