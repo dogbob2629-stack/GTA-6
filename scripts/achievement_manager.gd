@@ -15,7 +15,9 @@ const DEFINITIONS := [
 	{"id":"car_owner","title":"Свой гараж","description":"Приобрети дополнительный автомобиль.","kind":"vehicles","target":2,"reward":200},
 	{"id":"first_contact","title":"Сосед по побережью","description":"Познакомься с первым жителем Vice Coast.","kind":"contacts","target":1,"reward":75},
 	{"id":"resident_five","title":"Знают в лицо","description":"Познакомься с пятью жителями острова.","kind":"contacts","target":5,"reward":200},
-	{"id":"local_legend","title":"Местная легенда","description":"Набери 25 пунктов репутации среди жителей.","kind":"reputation","target":25,"reward":500}
+	{"id":"local_legend","title":"Местная легенда","description":"Набери 25 пунктов репутации среди жителей.","kind":"reputation","target":25,"reward":500},
+	{"id":"first_tuning","title":"Новая мощность","description":"Установи первое улучшение на личный автомобиль.","kind":"tuned_vehicles","target":1,"reward":150},
+	{"id":"master_tuner","title":"Точная настройка","description":"Полностью прокачай двигатель, управляемость и тормоза одной машины.","kind":"maxed_vehicles","target":1,"reward":400}
 ]
 
 
@@ -65,6 +67,18 @@ func get_progress_summary(state: Dictionary) -> Dictionary:
 		if bool(found):
 			secret_count += 1
 	var vehicles: Array = state.get("owned_vehicles", [])
+	var vehicle_states: Array = state.get("owned_vehicle_states", [])
+	var tuned_vehicle_count := 0
+	var maxed_vehicle_count := 0
+	for vehicle_state in vehicle_states:
+		var upgrades: Dictionary = vehicle_state.get("upgrades", {})
+		var engine_level := int(upgrades.get("engine", 0))
+		var handling_level := int(upgrades.get("handling", 0))
+		var brake_level := int(upgrades.get("brakes", 0))
+		if engine_level + handling_level + brake_level > 0:
+			tuned_vehicle_count += 1
+		if engine_level >= 3 and handling_level >= 3 and brake_level >= 3:
+			maxed_vehicle_count += 1
 	var contacts: Array = state.get("known_residents", [])
 	var jobs: Array = state.get("completed_activities", [])
 	var event_stats: Dictionary = state.get("city_event_stats", {})
@@ -72,6 +86,8 @@ func get_progress_summary(state: Dictionary) -> Dictionary:
 		"missions": mission_count,
 		"secrets": secret_count,
 		"vehicles": vehicles.size(),
+		"tuned_vehicles": tuned_vehicle_count,
+		"maxed_vehicles": maxed_vehicle_count,
 		"contacts": contacts.size(),
 		"reputation": int(state.get("reputation", 0)),
 		"jobs": jobs.size(),
