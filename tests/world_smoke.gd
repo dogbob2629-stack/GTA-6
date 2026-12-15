@@ -231,6 +231,16 @@ func _verify_world() -> void:
 	if float(crossing_signal.call("get_seconds_to_phase_change")) <= 0.0:
 		_fail("Traffic signal phase countdown must remain positive.")
 		return
+	var countdown_label := crossing_signal.find_child("PedestrianSignalCountdown_X", true, false) as Label3D
+	var previous_countdown_text := countdown_label.text
+	var signal_clock := float(crossing_signal.get("_clock"))
+	crossing_signal.set("_clock", fposmod(signal_clock + 1.1, float(crossing_signal.get("cycle_duration"))))
+	crossing_signal.call("_update_phase")
+	if countdown_label.text == previous_countdown_text:
+		_fail("Pedestrian countdown display did not refresh when its displayed second changed.")
+		return
+	crossing_signal.set("_clock", signal_clock)
+	crossing_signal.call("_update_phase")
 	var saved_green_axis := str(crossing_signal.get("_green_axis"))
 	var saved_pedestrian_position := (cached_crowd_agent as Node3D).global_position
 	(cached_crowd_agent as Node3D).global_position = crossing_signal.global_position + Vector3(0, 0, 2)
