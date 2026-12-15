@@ -21,13 +21,17 @@ var _last_countdown_z := ""
 
 func _ready() -> void:
 	add_to_group("traffic_signals")
-	_clock = fposmod(phase_offset, cycle_duration)
+	_clock = fposmod(phase_offset, _get_safe_cycle_duration())
 	_build_signal()
 	_update_phase()
 
 func _process(delta: float) -> void:
-	_clock = fposmod(_clock + delta, cycle_duration)
+	_clock = fposmod(_clock + delta, _get_safe_cycle_duration())
 	_update_phase()
+
+
+func _get_safe_cycle_duration() -> float:
+	return maxf(cycle_duration, 1.0)
 
 func is_red_for_direction(direction: Vector3) -> bool:
 	var axis := "x" if absf(direction.x) > absf(direction.z) else "z"
@@ -39,18 +43,20 @@ func is_pedestrian_crossing_allowed(direction: Vector3) -> bool:
 
 
 func _is_vehicle_phase_active() -> bool:
-	return _clock < cycle_duration * 0.42 or (_clock >= cycle_duration * 0.5 and _clock < cycle_duration * 0.92)
+	var safe_duration := _get_safe_cycle_duration()
+	return _clock < safe_duration * 0.42 or (_clock >= safe_duration * 0.5 and _clock < safe_duration * 0.92)
 
 
 func get_seconds_to_phase_change() -> float:
-	var phase_clock := fposmod(_clock, cycle_duration)
-	if phase_clock < cycle_duration * 0.42:
-		return cycle_duration * 0.42 - phase_clock
-	if phase_clock < cycle_duration * 0.5:
-		return cycle_duration * 0.5 - phase_clock
-	if phase_clock < cycle_duration * 0.92:
-		return cycle_duration * 0.92 - phase_clock
-	return cycle_duration - phase_clock
+	var safe_duration := _get_safe_cycle_duration()
+	var phase_clock := fposmod(_clock, safe_duration)
+	if phase_clock < safe_duration * 0.42:
+		return safe_duration * 0.42 - phase_clock
+	if phase_clock < safe_duration * 0.5:
+		return safe_duration * 0.5 - phase_clock
+	if phase_clock < safe_duration * 0.92:
+		return safe_duration * 0.92 - phase_clock
+	return safe_duration - phase_clock
 
 
 func get_pedestrian_signal_text(direction: Vector3) -> String:
@@ -58,7 +64,7 @@ func get_pedestrian_signal_text(direction: Vector3) -> String:
 	return "%s %02d" % [state, ceili(get_seconds_to_phase_change())]
 
 func _update_phase() -> void:
-	var phase := _clock / cycle_duration
+	var phase := _clock / _get_safe_cycle_duration()
 	_green_axis = "x" if phase < 0.5 else "z"
 	var active := _is_vehicle_phase_active()
 	var walk_x := is_pedestrian_crossing_allowed(Vector3.RIGHT)
