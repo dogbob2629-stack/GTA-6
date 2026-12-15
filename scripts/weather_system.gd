@@ -27,10 +27,11 @@ func _process(delta: float) -> void:
 	if is_instance_valid(follow_target) and _rain:
 		_rain.global_position = follow_target.global_position + Vector3(0, 22, 0)
 
-func setup(environment_node: WorldEnvironment, sun_node: DirectionalLight3D, target: Node3D) -> void:
+func setup(environment_node: WorldEnvironment, sun_node: DirectionalLight3D, target: Node3D = null) -> void:
 	world_environment = environment_node
 	sun = sun_node
-	follow_target = target
+	if target != null:
+		follow_target = target
 	if world_environment and world_environment.environment and world_environment.environment.sky:
 		_sky_material = world_environment.environment.sky.sky_material as ProceduralSkyMaterial
 	_update_sun()
