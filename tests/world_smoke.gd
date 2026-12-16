@@ -524,6 +524,7 @@ func _verify_world() -> void:
 	var pedestrian_speed_far := float(traffic_vehicle_probe.call("_get_pedestrian_approach_speed", 20.0, 8.0, 9.0))
 	var pedestrian_speed_near := float(traffic_vehicle_probe.call("_get_pedestrian_approach_speed", 4.0, 9.0, 9.0))
 	var pedestrian_speed_at_buffer := float(traffic_vehicle_probe.call("_get_pedestrian_approach_speed", 2.0, 9.0, 9.0))
+	var pedestrian_speed_wet := float(traffic_vehicle_probe.call("_get_pedestrian_approach_speed", 4.0, 9.0, 9.0, 0.5))
 	if absf(pedestrian_speed_far - 9.0) > 0.01:
 		_fail("Traffic slowed too early for a pedestrian far outside its stopping zone.")
 		traffic_vehicle_probe.free()
@@ -534,6 +535,10 @@ func _verify_world() -> void:
 		return
 	if pedestrian_speed_at_buffer > 0.01:
 		_fail("Traffic did not target a full stop at the pedestrian safety buffer.")
+		traffic_vehicle_probe.free()
+		return
+	if pedestrian_speed_wet >= pedestrian_speed_near:
+		_fail("Wet-road grip did not increase the caution of pedestrian approach braking.")
 		traffic_vehicle_probe.free()
 		return
 	traffic_vehicle_probe.free()
