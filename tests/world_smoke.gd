@@ -221,9 +221,9 @@ func _verify_world() -> void:
 	test_pedestrian.name = "TrafficYieldTestPedestrian"
 	test_pedestrian.add_to_group("pedestrians")
 	var test_direction := -traffic_car.global_basis.z
+	world.add_child(test_pedestrian)
 	test_pedestrian.global_position = traffic_car.global_position + test_direction * 4.0
 	traffic_car.set("_pedestrian_scan_timer", 0.0)
-	world.add_child(test_pedestrian)
 	if not _as_bool(traffic_car.call("_is_pedestrian_ahead", test_direction)):
 		_fail("Traffic did not detect a pedestrian directly ahead.")
 		test_pedestrian.queue_free()
@@ -240,9 +240,9 @@ func _verify_world() -> void:
 	var test_traffic_obstacle := Node3D.new()
 	test_traffic_obstacle.name = "TrafficVehicleCacheTestObstacle"
 	test_traffic_obstacle.add_to_group("vehicles")
+	world.add_child(test_traffic_obstacle)
 	test_traffic_obstacle.global_position = traffic_car.global_position + test_direction * 5.0
 	traffic_car.set("_vehicle_scan_timer", 0.0)
-	world.add_child(test_traffic_obstacle)
 	if not _as_bool(traffic_car.call("_is_vehicle_ahead", test_direction)):
 		_fail("Traffic did not detect another vehicle directly ahead.")
 		test_traffic_obstacle.remove_from_group("vehicles")
