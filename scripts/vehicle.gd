@@ -329,7 +329,7 @@ func _get_emergency_vehicle_behind_distance(direction: Vector3) -> float:
 			continue
 		var behind_amount := direction.normalized().dot(offset.normalized())
 		if behind_amount < -0.55:
-			var police_forward := -police_unit.global_basis.z
+			var police_forward: Vector3 = -police_unit.global_basis.z
 			police_forward.y = 0.0
 			if police_forward.length_squared() > 0.01 and police_forward.normalized().dot(direction.normalized()) > 0.35:
 				if nearest_distance < 0.0 or distance < nearest_distance:
@@ -610,7 +610,7 @@ func _build_registration_plates(is_bus: bool) -> void:
 	var identity := owner_vehicle_id
 	if identity.is_empty():
 		identity = "%d_%d" % [int(round(global_position.x * 10.0)), int(round(global_position.z * 10.0))]
-	var plate_number := abs(hash(identity)) % 10000
+	var plate_number: int = absi(hash(identity)) % 10000
 	var plate_text := "VC • %04d" % plate_number
 	for is_front in [true, false]:
 		var plate := MeshInstance3D.new()
