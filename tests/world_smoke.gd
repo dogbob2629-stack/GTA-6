@@ -853,7 +853,7 @@ func _verify_world() -> void:
 	if int(rapport_result.get("rapport", 0)) != 2 or not bool(rapport_result.get("rapport_gained", false)) or int(rapport_test_state.get("reputation", 0)) != 2 or int(rapport_record.get("conversations", 0)) != 3:
 		_fail("Resident rapport did not increase after its persisted cooldown or update conversation history.")
 		return
-	var immediate_repeat := resident.call("_update_resident_relationship", rapport_test_state, rapport_test_now + 30)
+	var immediate_repeat: Dictionary = resident.call("_update_resident_relationship", rapport_test_state, rapport_test_now + 30)
 	if bool(immediate_repeat.get("rapport_gained", true)) or int(rapport_test_state.get("reputation", 0)) != 2:
 		_fail("Resident rapport cooldown allowed rapid repeated interactions to farm reputation.")
 		return
