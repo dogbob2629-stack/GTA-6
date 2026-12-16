@@ -22,7 +22,7 @@ const DEFINITIONS := [
 	{"id":"ten_jobs","title":"Своя служба доставки","description":"Выполни десять городских работ.","kind":"jobs","target":10,"reward":600},
 	{"id":"ten_events","title":"Опора города","description":"Заверши десять городских событий.","kind":"events","target":10,"reward":650},
 	{"id":"twenty_contacts","title":"Знакомое лицо","description":"Познакомься с двадцатью жителями острова.","kind":"contacts","target":20,"reward":700},
-	{"id":"full_garage","title":"Автопарк побережья","description":"Собери весь доступный каталог личных автомобилей.","kind":"vehicles","target":4,"reward":800}
+	{"id":"full_garage","title":"Автопарк побережья","description":"Собери весь доступный каталог личных автомобилей.","kind":"vehicles","target":4,"reward":800,
 	{"id":"trusted_neighbor","title":"Надёжный сосед","description":"Добейся третьего уровня доверия с одним жителем.","kind":"trusted_residents","target":1,"reward":180},
 	{"id":"neighborhood_circle","title":"Свой в каждом районе","description":"Добейся третьего уровня доверия с пятью жителями.","kind":"trusted_residents","target":5,"reward":550},
 	{"id":"local_guide","title":"Свой человек","description":"Достигни максимального доверия с одним жителем.","kind":"close_residents","target":1,"reward":400}
