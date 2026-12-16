@@ -630,7 +630,8 @@ func _verify_world() -> void:
 		if not is_instance_valid(vehicle) or _as_bool(vehicle.get("traffic_mode")):
 			continue
 		var candidate := vehicle as Node3D
-		if candidate.find_child("FrontWindshield", true, false) != null and candidate.find_child("SideMirror_1.0", true, false) != null and candidate.find_child("WheelHub_00", true, false) != null:
+		var has_side_mirror := candidate.find_child("SideMirror_1.0", true, false) != null or candidate.find_child("SideMirror_1", true, false) != null
+		if candidate.find_child("FrontWindshield", true, false) != null and has_side_mirror and candidate.find_child("WheelHub_00", true, false) != null:
 			detailed_car = candidate
 			break
 	if detailed_car == null:
