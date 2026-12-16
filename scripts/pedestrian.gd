@@ -344,7 +344,7 @@ func _is_crossing_signal_blocked(direction: Vector3) -> bool:
 	for signal_node in _cached_crossing_signals:
 		if not is_instance_valid(signal_node) or not signal_node.is_inside_tree():
 			continue
-		if global_position.distance_to(signal_node.global_position) > 8.5:
+		if not _is_crossing_signal_in_path(signal_node.global_position, horizontal_direction):
 			continue
 		if signal_node.has_method("is_pedestrian_crossing_allowed"):
 			if not bool(signal_node.call("is_pedestrian_crossing_allowed", horizontal_direction.normalized())):
@@ -353,6 +353,22 @@ func _is_crossing_signal_blocked(direction: Vector3) -> bool:
 			if not bool(signal_node.call("is_red_for_direction", horizontal_direction.normalized())):
 				return true
 	return false
+
+
+func _is_crossing_signal_in_path(signal_position: Vector3, direction: Vector3) -> bool:
+	var flat_direction := direction
+	flat_direction.y = 0.0
+	if flat_direction.length_squared() < 0.01:
+		return false
+	flat_direction = flat_direction.normalized()
+	var offset := signal_position - global_position
+	offset.y = 0.0
+	var forward_distance := offset.dot(flat_direction)
+	if forward_distance < -0.5 or forward_distance > 8.5:
+		return false
+	var lateral_offset := offset - flat_direction * forward_distance
+	return lateral_offset.length() <= 5.5
+
 
 func _get_crowd_avoidance() -> Vector3:
 	return _cached_avoidance
