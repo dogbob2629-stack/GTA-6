@@ -400,14 +400,34 @@ func _is_pedestrian_ahead(direction: Vector3) -> bool:
 		var distance := offset.length()
 		if distance < 0.8 or distance > 8.5:
 			continue
-		var forward_distance := direction.dot(offset)
-		if forward_distance < 1.2:
-			continue
-		var lateral_distance := absf(direction.cross(offset.normalized()).y) * distance
-		if lateral_distance <= 1.75:
+		if _is_pedestrian_in_vehicle_path(offset, normalized_direction, pedestrian.get("velocity") if pedestrian.get("velocity") is Vector3 else Vector3.ZERO):
 			_cached_pedestrian_ahead = true
 			return true
 	return _cached_pedestrian_ahead
+
+
+func _is_pedestrian_in_vehicle_path(offset: Vector3, vehicle_direction: Vector3, pedestrian_velocity: Vector3) -> bool:
+	var direction := vehicle_direction
+	direction.y = 0.0
+	if direction.length_squared() < 0.01:
+		return false
+	direction = direction.normalized()
+	var flat_offset := offset
+	flat_offset.y = 0.0
+	var distance := flat_offset.length()
+	if distance < 0.8 or distance > 8.5:
+		return false
+	var forward_distance := direction.dot(flat_offset)
+	if forward_distance < 1.2:
+		return false
+	var lateral_distance := absf(direction.cross(flat_offset.normalized()).y) * distance
+	if lateral_distance > 1.75:
+		return false
+	var flat_velocity := pedestrian_velocity
+	flat_velocity.y = 0.0
+	if flat_velocity.length() > 0.2 and flat_velocity.normalized().dot(direction) > 0.72 and lateral_distance > 0.95:
+		return false
+	return true
 
 
 func _is_red_light_ahead(direction: Vector3) -> bool:
