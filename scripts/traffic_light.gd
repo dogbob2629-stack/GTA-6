@@ -42,7 +42,13 @@ func is_red_for_direction(direction: Vector3) -> bool:
 
 
 func is_pedestrian_crossing_allowed(direction: Vector3) -> bool:
-	return is_red_for_direction(direction)
+	var axis := "x" if absf(direction.x) > absf(direction.z) else "z"
+	if _is_vehicle_phase_active():
+		# During a vehicle green, pedestrians may cross perpendicular to traffic.
+		return axis != _green_axis
+	# During the all-red clearance, grant only the crossing aligned with
+	# the next traffic phase. Never show WALK in both directions at once.
+	return axis == _green_axis
 
 
 func _is_vehicle_phase_active() -> bool:
