@@ -17,12 +17,14 @@ func _contains_label_text(node: Node, fragment: String) -> bool:
 	return false
 
 func _ready() -> void:
+	print("CI CHECKPOINT: loading open-world scene")
 	var packed := load("res://scenes/main.tscn") as PackedScene
 	if packed == null:
 		_fail("Could not load the open-world scene.")
 		return
 	world = packed.instantiate() as Node3D
 	add_child(world)
+	print("CI CHECKPOINT: open-world scene instantiated")
 	call_deferred("_verify_world")
 
 func _fail(message: String) -> void:
@@ -32,6 +34,7 @@ func _fail(message: String) -> void:
 func _verify_world() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
+	print("CI CHECKPOINT: world initialization frames complete")
 	var ocean := get_node_or_null("Main/AnimatedOcean") as MeshInstance3D
 	if ocean == null or not ocean.material_override is ShaderMaterial:
 		_fail("Animated ocean surface or shader material is missing.")
@@ -1433,6 +1436,7 @@ func _verify_world() -> void:
 		_fail("Side contract stages do not route through the saved intermediate and final checkpoints.")
 		return
 	side_activity_probe.free()
+	print("CI CHECKPOINT: vehicle systems checks complete")
 	var hud_probe := MOBILE_HUD_SCRIPT.new() as CanvasLayer
 	add_child(hud_probe)
 	if hud_probe.find_child("HazardButton", true, false) == null or hud_probe.get("hazard_button") == null or hud_probe.get("indicator_left_button") == null or hud_probe.get("indicator_right_button") == null:
@@ -1460,5 +1464,6 @@ func _verify_world() -> void:
 		return
 	GameSave.active_state = previous_active_state
 	hud_probe.queue_free()
+	print("CI CHECKPOINT: mobile HUD and navigation checks complete")
 	print("WORLD SMOKE TEST: passed world systems, boat persistence, repair, refuelling, marina affordability, interiors and story migration.")
 	get_tree().quit(0)
