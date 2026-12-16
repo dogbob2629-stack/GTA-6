@@ -721,6 +721,23 @@ func _verify_world() -> void:
 	if bool(test_car.call("are_brake_lights_on")):
 		_fail("Brake lamps did not return to normal brightness.")
 		return
+	test_car.call("set_turn_indicator", -1)
+	if int(test_car.call("get_turn_indicator_mode")) != -1 or int(test_car.call("_get_effective_indicator_mode", 0.0)) != -1:
+		_fail("Manual left indicator did not override neutral steering input.")
+		return
+	test_car.call("set_turn_indicator", 1)
+	if int(test_car.call("get_turn_indicator_mode")) != 1 or int(test_car.call("_get_effective_indicator_mode", -0.5)) != 1:
+		_fail("Manual right indicator did not override automatic steering direction.")
+		return
+	test_car.call("set_turn_indicator", 1)
+	if int(test_car.call("get_turn_indicator_mode")) != 0 or int(test_car.call("_get_effective_indicator_mode", 0.0)) != 0:
+		_fail("Tapping the active turn indicator did not switch it off.")
+		return
+	test_car.call("set_turn_indicator", -1)
+	if bool(test_car.call("set_turn_indicator", 2)) or int(test_car.call("get_turn_indicator_mode")) != -1:
+		_fail("Invalid turn indicator mode was accepted or changed the active signal.")
+		return
+	test_car.call("set_turn_indicator", -1)
 	test_car.call("_update_turn_signals", true, false, 0.1)
 	var lighting_state: Dictionary = test_car.call("get_lighting_state")
 	if not bool(lighting_state.get("left_indicator", false)) or bool(lighting_state.get("right_indicator", false)):
