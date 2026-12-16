@@ -502,6 +502,26 @@ func _verify_world() -> void:
 				return
 	crossing_signal.set("_clock", signal_clock)
 	crossing_signal.call("_update_phase")
+	var traffic_vehicle_probe := CharacterBody3D.new()
+	traffic_vehicle_probe.set_script(load("res://scripts/vehicle.gd"))
+	var crossing_offset := Vector3(1.3, 0.0, -4.0)
+	if bool(traffic_vehicle_probe.call("_is_pedestrian_in_vehicle_path", crossing_offset, Vector3.FORWARD, Vector3.FORWARD)):
+		_fail("Traffic unnecessarily treated a pedestrian walking parallel along the sidewalk as crossing its path.")
+		traffic_vehicle_probe.free()
+		return
+	if not bool(traffic_vehicle_probe.call("_is_pedestrian_in_vehicle_path", crossing_offset, Vector3.FORWARD, Vector3.RIGHT)):
+		_fail("Traffic did not yield to a pedestrian moving across its path.")
+		traffic_vehicle_probe.free()
+		return
+	if not bool(traffic_vehicle_probe.call("_is_pedestrian_in_vehicle_path", crossing_offset, Vector3.FORWARD, Vector3.ZERO)):
+		_fail("Traffic did not conservatively yield to a stationary pedestrian in its path.")
+		traffic_vehicle_probe.free()
+		return
+	if bool(traffic_vehicle_probe.call("_is_pedestrian_in_vehicle_path", Vector3(2.0, 0.0, -4.0), Vector3.FORWARD, Vector3.RIGHT)):
+		_fail("Traffic treated a pedestrian outside its path corridor as a collision risk.")
+		traffic_vehicle_probe.free()
+		return
+	traffic_vehicle_probe.free()
 	var saved_green_axis := str(crossing_signal.get("_green_axis"))
 	var saved_pedestrian_position := (cached_crowd_agent as Node3D).global_position
 	(cached_crowd_agent as Node3D).global_position = crossing_signal.global_position + Vector3(0, 0, 2)
