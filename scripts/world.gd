@@ -1759,7 +1759,7 @@ func _exit_tree() -> void:
 	# Stop every world-owned playback before its generated WAV stream is released.
 	_stop_audio_nodes(self)
 	if has_node("/root/AudioSystem"):
-		AudioSystem.stop_transient_players()
+		AudioSystem.release_world(self)
 
 func _stop_audio_nodes(node: Node) -> void:
 	for child in node.get_children():
