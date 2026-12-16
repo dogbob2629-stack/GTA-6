@@ -626,7 +626,7 @@ func _verify_world() -> void:
 		_fail("Player-driven vehicle headlights were not created.")
 		return
 	var detailed_car: Node3D
-	var vehicle_detail_counts := {"vehicles": 0, "player": 0, "windshield": 0, "mirror": 0, "hub": 0}
+	var vehicle_detail_counts := {"vehicles": 0, "player": 0, "windshield": 0, "left_mirror": 0, "right_mirror": 0, "hub": 0}
 	for vehicle in get_tree().get_nodes_in_group("vehicles"):
 		if not is_instance_valid(vehicle):
 			continue
@@ -636,12 +636,16 @@ func _verify_world() -> void:
 		if is_player_vehicle:
 			vehicle_detail_counts["player"] += 1
 		var has_windshield := candidate.find_child("FrontWindshield", true, false) != null
-		var has_side_mirror := candidate.find_child("SideMirror_1.0", true, false) != null or candidate.find_child("SideMirror_1", true, false) != null
+		var has_left_mirror := candidate.find_child("SideMirror_Left", true, false) != null
+		var has_right_mirror := candidate.find_child("SideMirror_Right", true, false) != null
+		var has_side_mirror := has_left_mirror and has_right_mirror
 		var has_wheel_hub := candidate.find_child("WheelHub_00", true, false) != null
 		if has_windshield:
 			vehicle_detail_counts["windshield"] += 1
-		if has_side_mirror:
-			vehicle_detail_counts["mirror"] += 1
+		if has_left_mirror:
+			vehicle_detail_counts["left_mirror"] += 1
+		if has_right_mirror:
+			vehicle_detail_counts["right_mirror"] += 1
 		if has_wheel_hub:
 			vehicle_detail_counts["hub"] += 1
 		if is_player_vehicle and has_windshield and has_side_mirror and has_wheel_hub:
