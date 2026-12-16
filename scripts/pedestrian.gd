@@ -26,6 +26,8 @@ var _weather_controller: Node
 var _avoidance_refresh := 0.0
 var _cached_avoidance := Vector3.ZERO
 var _player_distance := 99999.0
+var _visual_animation_timer := 0.0
+var _visual_animation_accumulator := 0.0
 var _head_node: MeshInstance3D
 var _mouth_node: MeshInstance3D
 var _eye_nodes: Array[MeshInstance3D] = []
@@ -63,8 +65,13 @@ func _physics_process(delta: float) -> void:
 	if _weather_check <= 0.0:
 		_weather_check = 8.0
 		_update_daily_schedule()
-	_update_face_animation(delta)
-	_update_mouth_animation(delta)
+	_visual_animation_accumulator += delta
+	var visual_interval := _get_visual_animation_interval_for_distance(_player_distance)
+	if visual_interval <= 0.0 or _visual_animation_accumulator >= visual_interval:
+		var visual_delta := _visual_animation_accumulator
+		_visual_animation_accumulator = 0.0
+		_update_face_animation(visual_delta)
+		_update_mouth_animation(visual_delta)
 	_reaction_scan -= delta
 	if _reaction_scan <= 0.0:
 		_reaction_scan = 0.48
@@ -369,6 +376,15 @@ func _calculate_crowd_avoidance() -> Vector3:
 		var urgency := (safety_radius - vehicle_distance) / safety_radius
 		avoidance += vehicle_offset.normalized() * urgency * (1.25 if vehicle_speed > 1.0 else 0.65)
 	return avoidance
+
+func _get_visual_animation_interval_for_distance(distance: float) -> float:
+	# Keep close-up facial animation smooth and reduce distant decorative updates.
+	if distance <= 28.0:
+		return 0.0
+	if distance <= 60.0:
+		return 0.08
+	return 0.16
+
 
 func _get_avoidance_interval_for_distance(distance: float) -> float:
 	# Keep full crowd avoidance near the player; distant crowds can refresh less often.
