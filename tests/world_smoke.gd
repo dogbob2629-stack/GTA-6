@@ -1512,8 +1512,9 @@ func _verify_world() -> void:
 		world = null
 	if has_node("/root/AudioSystem"):
 		AudioSystem.stop_transient_players()
-	# Let deferred frees and the async verification frame unwind before quitting.
-	await get_tree().process_frame
+	# Let the audio server release stopped WAV playback instances before quitting.
+	for frame_index in range(4):
+		await get_tree().process_frame
 	print("CI CHECKPOINT: mobile HUD and navigation checks complete")
 	print("WORLD SMOKE TEST: passed world systems, boat persistence, repair, refuelling, marina affordability, interiors and story migration.")
 	call_deferred("_quit_with_code", 0)
