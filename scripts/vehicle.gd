@@ -60,6 +60,7 @@ var _reverse_lamp_nodes: Array[MeshInstance3D] = []
 var _indicator_clock := 0.0
 var _left_indicator_active := false
 var _right_indicator_active := false
+var _manual_indicator_mode := 0
 var _reverse_lights_active := false
 var _light_check_clock := 0.0
 var _visual_lod_scan_timer := 0.0
@@ -133,6 +134,7 @@ func _physics_process(delta: float) -> void:
 			_drive_traffic(delta)
 			_update_engine_audio()
 		else:
+			_manual_indicator_mode = 0
 			_update_turn_signals(false, false, delta)
 			_update_reverse_lights(false)
 			_update_brake_lights(false)
@@ -145,7 +147,8 @@ func _physics_process(delta: float) -> void:
 	var previous_speed := speed
 	var throttle := -drive.y
 	var steering := drive.x
-	_update_turn_signals(steering < -0.18, steering > 0.18, delta)
+	var indicator_mode := _get_effective_indicator_mode(steering)
+	_update_turn_signals(indicator_mode < 0, indicator_mode > 0, delta)
 	if fuel <= 0.0 and throttle > 0.0:
 		throttle = 0.0
 	if throttle > 0.05:
@@ -1039,6 +1042,27 @@ func _add_detail_box(node_name: String, box_size: Vector3, local_position: Vecto
 	detail.material_override = material
 	add_child(detail)
 	return detail
+
+func set_turn_indicator(mode: int) -> bool:
+	if traffic_mode or mode < -1 or mode > 1:
+		return false
+	_manual_indicator_mode = 0 if _manual_indicator_mode == mode else mode
+	return true
+
+
+func get_turn_indicator_mode() -> int:
+	return _manual_indicator_mode
+
+
+func _get_effective_indicator_mode(steering: float) -> int:
+	if _manual_indicator_mode != 0:
+		return _manual_indicator_mode
+	if steering < -0.18:
+		return -1
+	if steering > 0.18:
+		return 1
+	return 0
+
 
 func _update_turn_signals(left_active: bool, right_active: bool, delta: float) -> void:
 	_left_indicator_active = left_active
