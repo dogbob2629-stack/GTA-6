@@ -61,6 +61,10 @@ var _left_indicator_active := false
 var _right_indicator_active := false
 var _reverse_lights_active := false
 var _light_check_clock := 0.0
+var _visual_lod_scan_timer := 0.0
+var _visual_lod_player_distance := 99999.0
+var _wheel_visual_accumulator := 0.0
+var _audio_pitch_refresh_timer := 0.0
 var _headlights_last_state := false
 var _weather_controller: Node
 var _engine_audio: AudioStreamPlayer3D
@@ -108,6 +112,10 @@ func refresh_headlights() -> void:
 			headlight.visible = headlights_on
 
 func _physics_process(delta: float) -> void:
+	_visual_lod_scan_timer -= delta
+	if _visual_lod_scan_timer <= 0.0:
+		_visual_lod_scan_timer = 0.25
+		_refresh_visual_lod_distance()
 	_collision_cooldown = maxf(0.0, _collision_cooldown - delta)
 	_pedestrian_scan_timer = maxf(0.0, _pedestrian_scan_timer - delta)
 	_vehicle_scan_timer = maxf(0.0, _vehicle_scan_timer - delta)
@@ -371,19 +379,47 @@ func _is_red_light_ahead(direction: Vector3) -> bool:
 		return bool(_cached_traffic_signal.call("is_red_for_direction", direction))
 	return false
 
+func _get_vehicle_visual_interval_for_distance(distance: float) -> float:
+	if distance <= 35.0:
+		return 0.0
+	if distance <= 80.0:
+		return 0.08
+	return 0.16
+
+
+func _refresh_visual_lod_distance() -> void:
+	var nearest_distance := 99999.0
+	for candidate in get_tree().get_nodes_in_group("player"):
+		if is_instance_valid(candidate) and candidate is Node3D:
+			nearest_distance = minf(nearest_distance, global_position.distance_to(candidate.global_position))
+	_visual_lod_player_distance = nearest_distance
+
+
 func _update_engine_audio() -> void:
 	if _engine_audio and not _engine_audio.playing:
 		_engine_audio.play()
-	if _engine_audio:
-		_engine_audio.pitch_scale = clampf(0.82 + absf(speed) * 0.018, 0.82, 1.38)
+	if not _engine_audio:
+		return
+	_audio_pitch_refresh_timer -= get_physics_process_delta_time()
+	if _audio_pitch_refresh_timer > 0.0:
+		return
+	_audio_pitch_refresh_timer = 0.08 if _visual_lod_player_distance <= 80.0 else 0.18
+	_engine_audio.pitch_scale = clampf(0.82 + absf(speed) * 0.018, 0.82, 1.38)
 
 func _stop_engine_audio() -> void:
 	if _engine_audio and _engine_audio.playing:
 		_engine_audio.stop()
 
 func _rotate_wheels(delta: float) -> void:
+	_wheel_visual_accumulator += delta
+	var interval := _get_vehicle_visual_interval_for_distance(_visual_lod_player_distance)
+	if interval > 0.0 and _wheel_visual_accumulator < interval:
+		return
+	var visual_delta := _wheel_visual_accumulator
+	_wheel_visual_accumulator = 0.0
 	for wheel in _wheel_nodes:
-		wheel.rotate_object_local(Vector3.RIGHT, speed * delta / 0.38)
+		if is_instance_valid(wheel):
+			wheel.rotate_object_local(Vector3.RIGHT, speed * visual_delta / 0.38)
 
 func _process_impact_damage() -> void:
 	if _collision_cooldown > 0.0 or get_slide_collision_count() == 0:
