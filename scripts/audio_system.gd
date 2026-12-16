@@ -111,7 +111,14 @@ func stop_transient_players() -> void:
 	## Stop and release one-shot SFX/UI players before controlled shutdown (e.g. CI smoke tests).
 	for child in get_children():
 		if child is AudioStreamPlayer or child is AudioStreamPlayer3D:
-			(child as Node).call("stop")
+			if child is AudioStreamPlayer:
+				var player := child as AudioStreamPlayer
+				player.stop()
+				player.stream = null
+			elif child is AudioStreamPlayer3D:
+				var player_3d := child as AudioStreamPlayer3D
+				player_3d.stop()
+				player_3d.stream = null
 			child.free()
 
 func play_ui() -> void:
