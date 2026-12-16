@@ -1085,8 +1085,8 @@ func _verify_world() -> void:
 		_fail("Resident trust milestone progress did not count rapport tiers correctly.")
 		return
 	var resident_unlocked: Array[Dictionary] = AchievementManager.evaluate(resident_achievement_probe)
-	if resident_unlocked.size() != 3 or not _as_bool(resident_achievement_probe.get("achievements", {}).get("trusted_neighbor", false)) or not _as_bool(resident_achievement_probe.get("achievements", {}).get("neighborhood_circle", false)) or not _as_bool(resident_achievement_probe.get("achievements", {}).get("local_guide", false)) or int(resident_achievement_probe.get("money", 0)) != 1130:
-		_fail("Resident trust milestones did not unlock their achievements and rewards exactly.")
+	if resident_unlocked.size() != 5 or not _as_bool(resident_achievement_probe.get("achievements", {}).get("first_contact", false)) or not _as_bool(resident_achievement_probe.get("achievements", {}).get("resident_five", false)) or not _as_bool(resident_achievement_probe.get("achievements", {}).get("trusted_neighbor", false)) or not _as_bool(resident_achievement_probe.get("achievements", {}).get("neighborhood_circle", false)) or not _as_bool(resident_achievement_probe.get("achievements", {}).get("local_guide", false)) or int(resident_achievement_probe.get("money", 0)) != 1405:
+		_fail("Resident contact and trust achievements did not unlock their five milestones and rewards exactly.")
 		return
 	var secret_reward := int(lighthouse_secret.get("reward"))
 	lighthouse_secret.call("_on_body_entered", player)
