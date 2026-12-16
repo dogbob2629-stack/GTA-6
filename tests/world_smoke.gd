@@ -355,6 +355,20 @@ func _verify_world() -> void:
 	if crossing_signal == null or not cached_crowd_agent.has_method("_is_crossing_signal_blocked"):
 		_fail("Pedestrian traffic-signal crossing logic is missing.")
 		return
+	if not cached_crowd_agent.has_method("_is_crossing_signal_in_path"):
+		_fail("Pedestrian crossing path filter is missing.")
+		return
+	var saved_crossing_position: Vector3 = cached_crowd_agent.global_position
+	cached_crowd_agent.global_position = crossing_signal.global_position + Vector3(0.0, 0.0, 4.0)
+	var signal_ahead := bool(cached_crowd_agent.call("_is_crossing_signal_in_path", crossing_signal.global_position, Vector3.FORWARD))
+	cached_crowd_agent.global_position = crossing_signal.global_position + Vector3(0.0, 0.0, -4.0)
+	var signal_behind := bool(cached_crowd_agent.call("_is_crossing_signal_in_path", crossing_signal.global_position, Vector3.FORWARD))
+	cached_crowd_agent.global_position = crossing_signal.global_position + Vector3(7.0, 0.0, 0.0)
+	var signal_off_path := bool(cached_crowd_agent.call("_is_crossing_signal_in_path", crossing_signal.global_position, Vector3.FORWARD))
+	cached_crowd_agent.global_position = saved_crossing_position
+	if not signal_ahead or signal_behind or signal_off_path:
+		_fail("Pedestrians were blocked by signals behind them or outside their walking path.")
+		return
 	if not cached_crowd_agent.has_method("_get_crossing_stop_deceleration"):
 		_fail("Pedestrian crossing braking helper is missing.")
 		return
