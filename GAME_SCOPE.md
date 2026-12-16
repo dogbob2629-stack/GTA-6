@@ -3,7 +3,8 @@
 Vice Coast is an original open-world action-adventure for iPhone, inspired by the breadth of modern open-world crime games. It is not a GTA VI port and will not use Rockstar source code, map data, characters, logos, audio, or extracted assets.
 
 ## Product target
-- Primary validation device: iPhone 11.
+- Supported iOS device targets: iPhone 11 and iPhone 13. Both are first-class targets; neither replaces the other.
+- Device validation must cover both models separately, including launch, touch controls, thermal behaviour, memory use, frame pacing and battery impact. Until those physical-device checks are completed, compatibility and performance remain unverified.
 - Secondary platform target: Android ARM64 devices (minimum API 23, target API 34), using the same Godot project and shared gameplay systems.
 - Engine: Godot 4, GDScript, mobile-compatible renderer.
 - Language: Russian-first interface, localization-ready.
@@ -121,7 +122,7 @@ These are first-pass systems using procedural blockout geometry and synthesized 
 - Full story, dialogue, side activities, functional inventory item use, vehicle repair/garage/dealership progression, more vehicles and boats.
 - Better navigation/traffic/pedestrian behavior, police search logic, and extensive mission variety.
 - Complete audio set, original music/radio, water and surface rendering, reflections and environmental effects.
-- Device profiling, touch usability checks, thermal/memory optimization, iPhone 11 testing, and signed iOS export.
+- Device profiling, touch usability checks, thermal/memory optimization, separate iPhone 11 and iPhone 13 testing, and signed iOS export.
 - Regression tests for gameplay behavior; current CI confirms project import and headless scene startup, not full interactive play or device performance.
 
 - Vehicle fuel now drains during driving; empty tanks prevent forward acceleration. Fuel level is stored with each owned car and restored from the save.
