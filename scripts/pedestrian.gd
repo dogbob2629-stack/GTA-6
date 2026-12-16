@@ -26,7 +26,6 @@ var _weather_controller: Node
 var _avoidance_refresh := 0.0
 var _cached_avoidance := Vector3.ZERO
 var _player_distance := 99999.0
-var _visual_animation_timer := 0.0
 var _visual_animation_accumulator := 0.0
 var _head_node: MeshInstance3D
 var _mouth_node: MeshInstance3D
