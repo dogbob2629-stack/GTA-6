@@ -400,7 +400,10 @@ func _is_pedestrian_ahead(direction: Vector3) -> bool:
 		var distance := offset.length()
 		if distance < 0.8 or distance > 8.5:
 			continue
-		if _is_pedestrian_in_vehicle_path(offset, normalized_direction, pedestrian.get("velocity") if pedestrian.get("velocity") is Vector3 else Vector3.ZERO):
+		var pedestrian_velocity := Vector3.ZERO
+		if pedestrian is CharacterBody3D:
+			pedestrian_velocity = (pedestrian as CharacterBody3D).velocity
+		if _is_pedestrian_in_vehicle_path(offset, normalized_direction, pedestrian_velocity):
 			_cached_pedestrian_ahead = true
 			return true
 	return _cached_pedestrian_ahead
