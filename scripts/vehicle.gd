@@ -333,14 +333,16 @@ func _get_vehicle_follow_target_speed(direction: Vector3) -> float:
 	offset.y = 0.0
 	var gap := maxf(0.0, direction.normalized().dot(offset))
 	var lead_speed := float(_cached_vehicle_ahead_node.get("speed"))
-	return _calculate_vehicle_follow_speed(gap, lead_speed, speed, traffic_speed)
+	return _calculate_vehicle_follow_speed(gap, lead_speed, speed, traffic_speed, _get_weather_grip())
 
 
-func _calculate_vehicle_follow_speed(gap: float, lead_speed: float, current_speed: float, speed_limit: float) -> float:
+func _calculate_vehicle_follow_speed(gap: float, lead_speed: float, current_speed: float, speed_limit: float, grip: float = 1.0) -> float:
 	var limit := maxf(0.0, speed_limit)
 	var lead := clampf(lead_speed, 0.0, limit)
-	# Keep a speed-dependent buffer and smoothly close the gap without tailgating.
-	var desired_gap := 3.2 + maxf(0.0, current_speed) * 0.42
+	# Extend the following buffer when wet-road grip is reduced.
+	var safe_grip := clampf(grip, 0.25, 1.25)
+	var speed := maxf(0.0, current_speed)
+	var desired_gap := 3.2 + speed * 0.42 + speed * (1.0 - minf(1.0, safe_grip)) * 0.55
 	var gap_factor := clampf((maxf(0.0, gap) - 1.8) / maxf(1.0, desired_gap - 1.8), 0.12, 1.0)
 	var catch_up_speed := minf(limit, maxf(0.8, lead + (gap - desired_gap) * 0.55))
 	return clampf(lerpf(lead, catch_up_speed, gap_factor), 0.0, limit)
