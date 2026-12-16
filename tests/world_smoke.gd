@@ -1450,7 +1450,8 @@ func _verify_world() -> void:
 	if int(maxed_levels.get("engine", 0)) != 3 or int(maxed_levels.get("handling", 0)) != 3 or int(maxed_levels.get("brakes", 0)) != 3 or int(maxed_levels.get("tires", 0)) != 1 or not _as_bool(service_state.get("achievements", {}).get("master_tuner", false)):
 		_fail("Fully upgraded vehicle did not unlock the master tuner achievement.")
 		return
-	if int(service_state.get("money", 0)) != 720:
+	# The six remaining engine/handling/brake upgrades cost $8,850; the master tuner milestone returns $400.
+	if int(service_state.get("money", 0)) != 1550:
 		_fail("Tuning costs or master tuner reward were not recorded correctly.")
 		return
 	player.current_vehicle = null
