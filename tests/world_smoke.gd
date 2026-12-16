@@ -179,6 +179,23 @@ func _verify_world() -> void:
 	if close_follow_speed < 0.0 or close_follow_speed >= open_follow_speed or moving_follow_speed < open_follow_speed or moving_follow_speed > 9.0:
 		_fail("Adaptive traffic following did not slow for a close stopped vehicle or respect the speed limit.")
 		return
+	if not traffic_car.has_method("_get_traffic_stop_approach_speed") or not traffic_car.has_method("_get_traffic_stop_dwell_duration"):
+		_fail("Bus stop approach and dwell helpers are missing.")
+		return
+	traffic_car.set("traffic_vehicle_type", "bus")
+	var bus_far_approach := float(traffic_car.call("_get_traffic_stop_approach_speed", 30.0, 12.0, 18.0))
+	var bus_near_approach := float(traffic_car.call("_get_traffic_stop_approach_speed", 7.0, 12.0, 18.0))
+	var bus_dwell := float(traffic_car.call("_get_traffic_stop_dwell_duration"))
+	var bus_arrival_radius := float(traffic_car.call("_get_traffic_stop_arrival_radius"))
+	if bus_far_approach > 18.0 or bus_near_approach >= bus_far_approach or bus_near_approach < 0.0 or bus_dwell <= 4.5 or bus_arrival_radius <= 0.0:
+		_fail("Bus did not smoothly reduce speed near a stop or use its dedicated dwell time.")
+		return
+	traffic_car.set("traffic_vehicle_type", "car")
+	var car_dwell := float(traffic_car.call("_get_traffic_stop_dwell_duration"))
+	var car_arrival_radius := float(traffic_car.call("_get_traffic_stop_arrival_radius"))
+	if not is_equal_approx(car_dwell, 4.5) or car_arrival_radius <= bus_arrival_radius:
+		_fail("Regular traffic stop behavior changed while adding dedicated bus stop timing.")
+		return
 	var test_pedestrian := Node3D.new()
 	test_pedestrian.name = "TrafficYieldTestPedestrian"
 	test_pedestrian.add_to_group("pedestrians")
