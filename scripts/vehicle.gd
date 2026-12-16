@@ -185,9 +185,13 @@ func _drive_traffic(delta: float) -> void:
 	var target: Vector3 = patrol_points[_traffic_target]
 	var offset := target - global_position
 	offset.y = 0.0
-	if offset.length() < 3.2:
-		if _traffic_target in traffic_stop_indices:
-			_traffic_stop_timer = 4.5
+	var stop_target := _traffic_target in traffic_stop_indices
+	var arrival_radius := _get_traffic_stop_arrival_radius() if stop_target else 3.2
+	if offset.length() < arrival_radius:
+		if stop_target:
+			_traffic_stop_timer = _get_traffic_stop_dwell_duration()
+			_update_brake_lights(true)
+			return
 		_traffic_target = (_traffic_target + 1) % patrol_points.size()
 		target = patrol_points[_traffic_target]
 		offset = target - global_position
@@ -211,7 +215,8 @@ func _drive_traffic(delta: float) -> void:
 	if emergency_behind:
 		emergency_speed = _get_emergency_yield_speed(emergency_distance)
 	var following_speed := _get_vehicle_follow_target_speed(direction) if vehicle_ahead else traffic_speed
-	var target_speed := 0.0 if should_stop else minf(following_speed, emergency_speed if emergency_behind else traffic_speed) * (0.90 if grip < 1.0 else 1.0)
+	var stop_approach_speed := _get_traffic_stop_approach_speed(offset.length(), speed, traffic_speed) if stop_target else traffic_speed
+	var target_speed := 0.0 if should_stop else minf(minf(following_speed, stop_approach_speed), emergency_speed if emergency_behind else traffic_speed) * (0.90 if grip < 1.0 else 1.0)
 	if emergency_behind and not should_stop:
 		_update_turn_signals(false, true, delta)
 	var previous_speed := speed
@@ -225,6 +230,26 @@ func _drive_traffic(delta: float) -> void:
 	_process_impact_damage()
 	_rotate_wheels(delta)
 	_update_engine_audio()
+
+
+func _get_traffic_stop_dwell_duration() -> float:
+	return 7.0 if traffic_vehicle_type == "bus" else 4.5
+
+
+func _get_traffic_stop_arrival_radius() -> float:
+	return 2.2 if traffic_vehicle_type == "bus" else 2.6
+
+
+func _get_traffic_stop_approach_speed(distance: float, current_speed: float, speed_limit: float) -> float:
+	var limit := maxf(0.0, speed_limit)
+	var deceleration := maxf(0.1, braking * (0.55 if traffic_vehicle_type == "bus" else 0.75))
+	var safety_buffer := 3.0 if traffic_vehicle_type == "bus" else 1.8
+	var stopping_distance := (maxf(0.0, current_speed) * maxf(0.0, current_speed)) / (2.0 * deceleration) + safety_buffer
+	if distance >= stopping_distance + 7.0:
+		return limit
+	var available_distance := maxf(0.0, distance - safety_buffer)
+	return minf(limit, sqrt(2.0 * deceleration * available_distance))
+
 
 func _get_emergency_yield_speed(distance: float) -> float:
 	var approach_factor := inverse_lerp(2.0, 18.0, clampf(distance, 2.0, 18.0))
