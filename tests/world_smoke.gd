@@ -521,6 +521,21 @@ func _verify_world() -> void:
 		_fail("Traffic treated a pedestrian outside its path corridor as a collision risk.")
 		traffic_vehicle_probe.free()
 		return
+	var pedestrian_speed_far := float(traffic_vehicle_probe.call("_get_pedestrian_approach_speed", 20.0, 8.0, 9.0))
+	var pedestrian_speed_near := float(traffic_vehicle_probe.call("_get_pedestrian_approach_speed", 4.5, 9.0, 9.0))
+	var pedestrian_speed_at_buffer := float(traffic_vehicle_probe.call("_get_pedestrian_approach_speed", 2.0, 9.0, 9.0))
+	if absf(pedestrian_speed_far - 9.0) > 0.01:
+		_fail("Traffic slowed too early for a pedestrian far outside its stopping zone.")
+		traffic_vehicle_probe.free()
+		return
+	if pedestrian_speed_near >= 9.0 or pedestrian_speed_near <= 0.0:
+		_fail("Traffic did not progressively reduce speed while approaching a crossing pedestrian.")
+		traffic_vehicle_probe.free()
+		return
+	if pedestrian_speed_at_buffer > 0.01:
+		_fail("Traffic did not target a full stop at the pedestrian safety buffer.")
+		traffic_vehicle_probe.free()
+		return
 	traffic_vehicle_probe.free()
 	var saved_green_axis := str(crossing_signal.get("_green_axis"))
 	var saved_pedestrian_position := (cached_crowd_agent as Node3D).global_position
