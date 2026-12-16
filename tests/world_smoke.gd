@@ -170,6 +170,15 @@ func _verify_world() -> void:
 	if not is_equal_approx(near_vehicle_visual, 0.0) or not is_equal_approx(mid_vehicle_visual, 0.08) or not is_equal_approx(far_vehicle_visual, 0.16):
 		_fail("Vehicle wheel animation LOD did not preserve close-up detail and reduce distant updates.")
 		return
+	if not traffic_car.has_method("_calculate_vehicle_follow_speed"):
+		_fail("Adaptive traffic following speed calculation is missing.")
+		return
+	var close_follow_speed := float(traffic_car.call("_calculate_vehicle_follow_speed", 4.0, 0.0, 8.0, 9.0))
+	var open_follow_speed := float(traffic_car.call("_calculate_vehicle_follow_speed", 14.0, 0.0, 8.0, 9.0))
+	var moving_follow_speed := float(traffic_car.call("_calculate_vehicle_follow_speed", 14.0, 5.0, 8.0, 9.0))
+	if close_follow_speed < 0.0 or close_follow_speed >= open_follow_speed or moving_follow_speed < open_follow_speed or moving_follow_speed > 9.0:
+		_fail("Adaptive traffic following did not slow for a close stopped vehicle or respect the speed limit.")
+		return
 	var test_pedestrian := Node3D.new()
 	test_pedestrian.name = "TrafficYieldTestPedestrian"
 	test_pedestrian.add_to_group("pedestrians")
