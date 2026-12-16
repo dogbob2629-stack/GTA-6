@@ -33,6 +33,9 @@ func _ready() -> void:
 
 func _fail(message: String) -> void:
 	push_error("WORLD SMOKE TEST: " + message)
+	if is_instance_valid(world):
+		world.free()
+		world = null
 	get_tree().quit(1)
 
 func _verify_world() -> void:
@@ -1498,7 +1501,10 @@ func _verify_world() -> void:
 		_fail("HUD navigation did not switch to the final city event destination.")
 		return
 	GameSave.active_state = previous_active_state
-	hud_probe.queue_free()
+	hud_probe.free()
+	if is_instance_valid(world):
+		world.free()
+		world = null
 	print("CI CHECKPOINT: mobile HUD and navigation checks complete")
 	print("WORLD SMOKE TEST: passed world systems, boat persistence, repair, refuelling, marina affordability, interiors and story migration.")
 	get_tree().quit(0)
