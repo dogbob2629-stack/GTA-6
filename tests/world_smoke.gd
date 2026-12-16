@@ -655,7 +655,7 @@ func _verify_world() -> void:
 		print("VEHICLE DETAIL DIAGNOSTICS: ", vehicle_detail_counts)
 		_fail("No player coupe contains the expected windshield, mirror and wheel-hub details.")
 		return
-	if detailed_car.find_child("ExhaustPipe_1.0", true, false) == null or detailed_car.find_child("VehicleExhaust", true, false) == null:
+	if detailed_car.find_child("ExhaustPipe_Left", true, false) == null or detailed_car.find_child("ExhaustPipe_Right", true, false) == null or detailed_car.find_child("VehicleExhaust", true, false) == null:
 		_fail("Player coupe exhaust pipes or exhaust particle effect are missing.")
 		return
 	var nitro_flames: Array = detailed_car.get("_nitro_flame_nodes")
