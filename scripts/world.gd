@@ -1754,6 +1754,29 @@ func _save_current_state() -> bool:
 		state["wanted_state"] = WantedSystem.get_save_data()
 	return GameSave.save_game_state(state)
 
+
+func _exit_tree() -> void:
+	# Stop every world-owned playback before its generated WAV stream is released.
+	_stop_audio_nodes(self)
+	if has_node("/root/AudioSystem"):
+		AudioSystem.stop_transient_players()
+
+func _stop_audio_nodes(node: Node) -> void:
+	for child in node.get_children():
+		if child is AudioStreamPlayer:
+			var player := child as AudioStreamPlayer
+			player.stop()
+			player.stream = null
+		elif child is AudioStreamPlayer2D:
+			var player_2d := child as AudioStreamPlayer2D
+			player_2d.stop()
+			player_2d.stream = null
+		elif child is AudioStreamPlayer3D:
+			var player_3d := child as AudioStreamPlayer3D
+			player_3d.stop()
+			player_3d.stream = null
+		_stop_audio_nodes(child)
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
 		_save_current_state()
