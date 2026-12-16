@@ -161,6 +161,15 @@ func _verify_world() -> void:
 	if traffic_car == null or not traffic_car.has_method("_is_pedestrian_ahead"):
 		_fail("Traffic pedestrian-yield logic is missing.")
 		return
+	if not traffic_car.has_method("_get_vehicle_visual_interval_for_distance"):
+		_fail("Distance-based vehicle visual LOD helper is missing.")
+		return
+	var near_vehicle_visual := float(traffic_car.call("_get_vehicle_visual_interval_for_distance", 20.0))
+	var mid_vehicle_visual := float(traffic_car.call("_get_vehicle_visual_interval_for_distance", 55.0))
+	var far_vehicle_visual := float(traffic_car.call("_get_vehicle_visual_interval_for_distance", 110.0))
+	if not is_equal_approx(near_vehicle_visual, 0.0) or not is_equal_approx(mid_vehicle_visual, 0.08) or not is_equal_approx(far_vehicle_visual, 0.16):
+		_fail("Vehicle wheel animation LOD did not preserve close-up detail and reduce distant updates.")
+		return
 	var test_pedestrian := Node3D.new()
 	test_pedestrian.name = "TrafficYieldTestPedestrian"
 	test_pedestrian.add_to_group("pedestrians")
