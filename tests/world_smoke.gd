@@ -449,6 +449,17 @@ func _verify_world() -> void:
 	if not countdown_label_z.text.begins_with("WAIT ") or countdown_label_z.modulate.r <= countdown_label_z.modulate.g:
 		_fail("Pedestrian countdown did not switch to red when its crossing became unsafe.")
 		return
+	# During each all-red clearance, only one pedestrian direction may walk.
+	crossing_signal.set("_clock", cycle_length * 0.46)
+	crossing_signal.call("_update_phase")
+	if not countdown_label.text.begins_with("WALK ") or not countdown_label_z.text.begins_with("WAIT "):
+		_fail("First all-red clearance did not grant exactly one pedestrian crossing direction.")
+		return
+	crossing_signal.set("_clock", cycle_length * 0.96)
+	crossing_signal.call("_update_phase")
+	if not countdown_label_z.text.begins_with("WALK ") or not countdown_label.text.begins_with("WAIT "):
+		_fail("Second all-red clearance did not grant exactly one pedestrian crossing direction.")
+		return
 	crossing_signal.set("_clock", signal_clock)
 	crossing_signal.call("_update_phase")
 	var saved_green_axis := str(crossing_signal.get("_green_axis"))
