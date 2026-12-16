@@ -224,7 +224,8 @@ func _drive_traffic(delta: float) -> void:
 	if emergency_behind and not should_stop:
 		_update_turn_signals(false, true, delta)
 	var previous_speed := speed
-	var response := (braking * 1.35 if should_stop else acceleration * 0.55) * grip
+	var approaching_pedestrian := pedestrian_ahead and pedestrian_approach_speed < speed - 0.05
+	var response := (braking * 1.35 if should_stop else braking * 0.85 if approaching_pedestrian else acceleration * 0.55) * grip
 	speed = move_toward(speed, target_speed, response * delta)
 	_update_brake_lights(should_stop or (absf(speed) < absf(previous_speed) - 0.08 and absf(previous_speed) > 0.45))
 	_update_reverse_lights(false)
@@ -260,9 +261,6 @@ func _get_pedestrian_approach_speed(distance: float, current_speed: float, speed
 	var deceleration := maxf(0.1, braking * 0.85)
 	var safety_buffer := 2.2
 	var available_distance := maxf(0.0, distance - safety_buffer)
-	var stopping_distance := maxf(0.0, current_speed) * maxf(0.0, current_speed) / (2.0 * deceleration) + safety_buffer
-	if distance >= stopping_distance + 5.0:
-		return limit
 	return minf(limit, sqrt(2.0 * deceleration * available_distance))
 
 
