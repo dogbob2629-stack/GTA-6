@@ -107,6 +107,13 @@ func _play_2d(stream: AudioStream, volume_db: float = 0.0, bus_name: String = "S
 	player.finished.connect(player.queue_free)
 	player.play()
 
+func stop_transient_players() -> void:
+	## Stop and release one-shot SFX/UI players before controlled shutdown (e.g. CI smoke tests).
+	for child in get_children():
+		if child is AudioStreamPlayer or child is AudioStreamPlayer3D:
+			(child as Node).call("stop")
+			child.free()
+
 func play_ui() -> void:
 	_play_2d(_make_tone(720.0, UI_DURATION, 0.18), -7.0, "UI")
 
