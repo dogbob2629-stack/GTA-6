@@ -217,7 +217,8 @@ func _drive_traffic(delta: float) -> void:
 		emergency_speed = _get_emergency_yield_speed(emergency_distance)
 	var following_speed := _get_vehicle_follow_target_speed(direction) if vehicle_ahead else traffic_speed
 	var stop_approach_speed := _get_traffic_stop_approach_speed(offset.length(), speed, traffic_speed) if stop_target else traffic_speed
-	var target_speed := 0.0 if should_stop else minf(minf(following_speed, stop_approach_speed), emergency_speed if emergency_behind else traffic_speed) * (0.90 if grip < 1.0 else 1.0)
+	var signal_approach_speed := _get_traffic_signal_approach_speed(_get_cached_traffic_signal_distance(), speed, traffic_speed) if red_light else traffic_speed
+	var target_speed := 0.0 if should_stop else minf(minf(minf(following_speed, stop_approach_speed), signal_approach_speed), emergency_speed if emergency_behind else traffic_speed) * (0.90 if grip < 1.0 else 1.0)
 	if emergency_behind and not should_stop:
 		_update_turn_signals(false, true, delta)
 	var previous_speed := speed
@@ -231,6 +232,25 @@ func _drive_traffic(delta: float) -> void:
 	_process_impact_damage()
 	_rotate_wheels(delta)
 	_update_engine_audio()
+
+
+
+func _get_cached_traffic_signal_distance() -> float:
+	if not is_instance_valid(_cached_traffic_signal) or not _cached_traffic_signal is Node3D:
+		return INF
+	var offset: Vector3 = _cached_traffic_signal.global_position - global_position
+	offset.y = 0.0
+	return offset.length()
+
+
+func _get_traffic_signal_approach_speed(distance: float, current_speed: float, speed_limit: float) -> float:
+	var limit := maxf(0.0, speed_limit)
+	var deceleration := maxf(0.1, braking * 0.85)
+	var safety_buffer := 2.6
+	var stopping_distance := maxf(0.0, current_speed) * maxf(0.0, current_speed) / (2.0 * deceleration) + safety_buffer
+	if distance >= stopping_distance + 7.0:
+		return limit
+	return minf(limit, sqrt(2.0 * deceleration * maxf(0.0, distance - safety_buffer)))
 
 
 func _get_traffic_stop_dwell_duration() -> float:
@@ -403,14 +423,14 @@ func _is_red_light_ahead(direction: Vector3) -> bool:
 			var cached_offset: Vector3 = _cached_traffic_signal.global_position - global_position
 			cached_offset.y = 0.0
 			var cached_distance := cached_offset.length()
-			if cached_distance < 0.1 or cached_distance >= 12.0 or normalized_direction.dot(cached_offset.normalized()) < 0.45:
+			if cached_distance < 0.1 or cached_distance >= 28.0 or normalized_direction.dot(cached_offset.normalized()) < 0.45:
 				cache_valid = false
 	if not cache_valid or (_cached_traffic_signal != null and not is_instance_valid(_cached_traffic_signal)):
 		_traffic_signal_scan_timer = 0.12
 		_cached_traffic_signal_direction = normalized_direction
 		_cached_traffic_signal_position = global_position
 		_cached_traffic_signal = null
-		var nearest_distance := 12.0
+		var nearest_distance := 28.0
 		for signal_node in get_tree().get_nodes_in_group("traffic_signals"):
 			if not is_instance_valid(signal_node) or not signal_node is Node3D:
 				continue
