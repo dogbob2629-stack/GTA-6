@@ -604,12 +604,16 @@ func _verify_world() -> void:
 		_fail("Pedestrian conversation mouth animation is missing.")
 		return
 	var old_animation_state := str(cached_crowd_agent.get("_animation_state"))
+	var old_idle_clock := float(cached_crowd_agent.get("_idle_clock"))
 	cached_crowd_agent.set("_animation_state", "talk")
+	# Use a non-zero speaking-animation phase so the test is deterministic.
+	cached_crowd_agent.set("_idle_clock", 0.2)
 	cached_crowd_agent.call("_update_mouth_animation", 0.1)
 	if float((cached_crowd_agent.get("_mouth_node") as MeshInstance3D).scale.y) <= 1.0:
 		_fail("Pedestrian mouth did not animate during conversation.")
 		return
 	cached_crowd_agent.set("_animation_state", old_animation_state)
+	cached_crowd_agent.set("_idle_clock", old_idle_clock)
 	if not cached_crowd_agent.has_method("_calculate_crowd_avoidance") or not cached_crowd_agent.has_method("_get_crowd_avoidance"):
 		_fail("Pedestrian crowd avoidance optimization is missing.")
 		return
