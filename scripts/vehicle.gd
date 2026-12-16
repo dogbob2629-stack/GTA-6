@@ -275,12 +275,18 @@ func _get_vehicle_follow_target_speed(direction: Vector3) -> float:
 	var offset: Vector3 = _cached_vehicle_ahead_node.global_position - global_position
 	offset.y = 0.0
 	var gap := maxf(0.0, direction.normalized().dot(offset))
-	var lead_speed := float(_cached_vehicle_ahead_node.get("speed")) if _cached_vehicle_ahead_node.get("speed") != null else 0.0
-	# Maintain a moving buffer: close gaps reduce speed progressively instead of forcing an abrupt stop.
-	var desired_gap := 3.2 + maxf(0.0, speed) * 0.42
-	var gap_factor := clampf((gap - 1.8) / maxf(1.0, desired_gap - 1.8), 0.12, 1.0)
-	var catch_up_speed := minf(traffic_speed, maxf(0.8, lead_speed + (gap - desired_gap) * 0.55))
-	return minf(traffic_speed, lerpf(minf(traffic_speed, lead_speed), catch_up_speed, gap_factor))
+	var lead_speed := float(_cached_vehicle_ahead_node.get("speed"))
+	return _calculate_vehicle_follow_speed(gap, lead_speed, speed, traffic_speed)
+
+
+func _calculate_vehicle_follow_speed(gap: float, lead_speed: float, current_speed: float, speed_limit: float) -> float:
+	var limit := maxf(0.0, speed_limit)
+	var lead := clampf(lead_speed, 0.0, limit)
+	# Keep a speed-dependent buffer and smoothly close the gap without tailgating.
+	var desired_gap := 3.2 + maxf(0.0, current_speed) * 0.42
+	var gap_factor := clampf((maxf(0.0, gap) - 1.8) / maxf(1.0, desired_gap - 1.8), 0.12, 1.0)
+	var catch_up_speed := minf(limit, maxf(0.8, lead + (gap - desired_gap) * 0.55))
+	return clampf(lerpf(lead, catch_up_speed, gap_factor), 0.0, limit)
 
 
 func _is_cached_vehicle_still_ahead(direction: Vector3) -> bool:
