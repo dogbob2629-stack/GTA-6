@@ -113,6 +113,7 @@ func refresh_headlights() -> void:
 
 func _physics_process(delta: float) -> void:
 	_visual_lod_scan_timer -= delta
+	_audio_pitch_refresh_timer = maxf(0.0, _audio_pitch_refresh_timer - delta)
 	if _visual_lod_scan_timer <= 0.0:
 		_visual_lod_scan_timer = 0.25
 		_refresh_visual_lod_distance()
@@ -400,7 +401,6 @@ func _update_engine_audio() -> void:
 		_engine_audio.play()
 	if not _engine_audio:
 		return
-	_audio_pitch_refresh_timer -= get_physics_process_delta_time()
 	if _audio_pitch_refresh_timer > 0.0:
 		return
 	_audio_pitch_refresh_timer = 0.08 if _visual_lod_player_distance <= 80.0 else 0.18
