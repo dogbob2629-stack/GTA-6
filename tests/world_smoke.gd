@@ -345,6 +345,8 @@ func _verify_world() -> void:
 		_fail("Traffic retained an emergency distance after the patrol left pursuit.")
 		test_police.queue_free()
 		return
+	# Resume pursuit before checking pedestrian yielding; the preceding assertions intentionally tested SEARCH mode.
+	test_police.call("_set_response_state", "PURSUIT")
 	var yield_test_pedestrian := get_tree().get_nodes_in_group("pedestrians")[0]
 	(yield_test_pedestrian as Node3D).global_position = test_police.global_position + (-test_police.global_basis.z * 6.0)
 	if (yield_test_pedestrian as Node3D).has_method("get_emergency_yield_direction"):
