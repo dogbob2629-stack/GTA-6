@@ -260,6 +260,8 @@ func _verify_world() -> void:
 		test_traffic_obstacle.queue_free()
 		return
 	test_traffic_obstacle.global_position = traffic_car.global_position + test_direction * 5.0
+	# The previous scan cached an empty lane; expire that short negative cache before testing a new obstacle.
+	traffic_car.set("_vehicle_scan_timer", 0.0)
 	if not _as_bool(traffic_car.call("_is_vehicle_ahead", test_direction)):
 		_fail("Traffic vehicle cache did not recognize the obstacle after it returned to the lane.")
 		test_traffic_obstacle.remove_from_group("vehicles")
