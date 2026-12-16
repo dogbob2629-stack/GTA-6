@@ -229,6 +229,7 @@ func _verify_world() -> void:
 		test_pedestrian.queue_free()
 		return
 	test_pedestrian.queue_free()
+	await get_tree().process_frame
 	if not _as_bool(traffic_car.call("_is_pedestrian_ahead", test_direction)):
 		_fail("Traffic pedestrian detection cache did not retain its short valid result.")
 		return
