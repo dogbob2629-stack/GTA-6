@@ -61,6 +61,7 @@ var _indicator_clock := 0.0
 var _left_indicator_active := false
 var _right_indicator_active := false
 var _manual_indicator_mode := 0
+var _hazard_lights_active := false
 var _reverse_lights_active := false
 var _light_check_clock := 0.0
 var _visual_lod_scan_timer := 0.0
@@ -134,8 +135,11 @@ func _physics_process(delta: float) -> void:
 			_drive_traffic(delta)
 			_update_engine_audio()
 		else:
-			_manual_indicator_mode = 0
-			_update_turn_signals(false, false, delta)
+			if _hazard_lights_active:
+				_update_turn_signals(true, true, delta)
+			else:
+				_manual_indicator_mode = 0
+				_update_turn_signals(false, false, delta)
 			_update_reverse_lights(false)
 			_update_brake_lights(false)
 			_update_nitro_visuals(false)
@@ -148,7 +152,7 @@ func _physics_process(delta: float) -> void:
 	var throttle := -drive.y
 	var steering := drive.x
 	var indicator_mode := _get_effective_indicator_mode(steering)
-	_update_turn_signals(indicator_mode < 0, indicator_mode > 0, delta)
+	_update_turn_signals(_hazard_lights_active or indicator_mode < 0, _hazard_lights_active or indicator_mode > 0, delta)
 	if fuel <= 0.0 and throttle > 0.0:
 		throttle = 0.0
 	if throttle > 0.05:
@@ -1047,7 +1051,22 @@ func set_turn_indicator(mode: int) -> bool:
 	if traffic_mode or mode < -1 or mode > 1:
 		return false
 	_manual_indicator_mode = 0 if _manual_indicator_mode == mode else mode
+	if _manual_indicator_mode != 0:
+		_hazard_lights_active = false
 	return true
+
+
+func set_hazard_lights(enabled: bool) -> bool:
+	if traffic_mode:
+		return false
+	_hazard_lights_active = enabled
+	if enabled:
+		_manual_indicator_mode = 0
+	return true
+
+
+func get_hazard_lights_enabled() -> bool:
+	return _hazard_lights_active
 
 
 func get_turn_indicator_mode() -> int:
