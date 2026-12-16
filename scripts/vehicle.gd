@@ -309,8 +309,12 @@ func _is_vehicle_ahead(direction: Vector3) -> bool:
 		return false
 	var normalized_direction := direction.normalized()
 	if _vehicle_scan_timer > 0.0 and _cached_vehicle_direction.length_squared() > 0.01 and normalized_direction.dot(_cached_vehicle_direction) > 0.985:
-		_cached_vehicle_ahead = _is_cached_vehicle_still_ahead(normalized_direction)
-		return _cached_vehicle_ahead
+		if not _cached_vehicle_ahead:
+			return false
+		if _is_cached_vehicle_still_ahead(normalized_direction):
+			return true
+		# The cached lead vehicle moved away; rescan immediately for a new lead vehicle.
+		_vehicle_scan_timer = 0.0
 	_vehicle_scan_timer = 0.12
 	_cached_vehicle_direction = normalized_direction
 	_cached_vehicle_ahead = false
