@@ -196,6 +196,16 @@ func _verify_world() -> void:
 	if not is_equal_approx(car_dwell, 4.5) or car_arrival_radius <= bus_arrival_radius:
 		_fail("Regular traffic stop behavior changed while adding dedicated bus stop timing.")
 		return
+	if not traffic_car.has_method("_get_traffic_signal_approach_speed") or not traffic_car.has_method("_get_cached_traffic_signal_distance"):
+		_fail("Gradual red-light approach helpers are missing.")
+		return
+	var signal_far_approach := float(traffic_car.call("_get_traffic_signal_approach_speed", 32.0, 14.0, 20.0))
+	var signal_near_approach := float(traffic_car.call("_get_traffic_signal_approach_speed", 8.0, 14.0, 20.0))
+	var signal_at_line_approach := float(traffic_car.call("_get_traffic_signal_approach_speed", 2.0, 14.0, 20.0))
+	var signal_unbounded_approach := float(traffic_car.call("_get_traffic_signal_approach_speed", 100.0, 14.0, 20.0))
+	if signal_far_approach > 20.0 or signal_near_approach >= signal_far_approach or signal_at_line_approach != 0.0 or not is_equal_approx(signal_unbounded_approach, 20.0):
+		_fail("Vehicles did not progressively brake for a red light or exceeded the road speed limit.")
+		return
 	var test_pedestrian := Node3D.new()
 	test_pedestrian.name = "TrafficYieldTestPedestrian"
 	test_pedestrian.add_to_group("pedestrians")
