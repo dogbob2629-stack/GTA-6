@@ -36,7 +36,12 @@ func _fail(message: String) -> void:
 	if is_instance_valid(world):
 		world.free()
 		world = null
-	get_tree().quit(1)
+	if has_node("/root/AudioSystem"):
+		AudioSystem.stop_transient_players()
+	call_deferred("_quit_with_code", 1)
+
+func _quit_with_code(exit_code: int) -> void:
+	get_tree().quit(exit_code)
 
 func _verify_world() -> void:
 	await get_tree().process_frame
@@ -1505,6 +1510,10 @@ func _verify_world() -> void:
 	if is_instance_valid(world):
 		world.free()
 		world = null
+	if has_node("/root/AudioSystem"):
+		AudioSystem.stop_transient_players()
+	# Let deferred frees and the async verification frame unwind before quitting.
+	await get_tree().process_frame
 	print("CI CHECKPOINT: mobile HUD and navigation checks complete")
 	print("WORLD SMOKE TEST: passed world systems, boat persistence, repair, refuelling, marina affordability, interiors and story migration.")
-	get_tree().quit(0)
+	call_deferred("_quit_with_code", 0)
