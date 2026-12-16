@@ -33,6 +33,7 @@ var _collision_cooldown := 0.0
 var _pedestrian_scan_timer := 0.0
 var _cached_pedestrian_ahead := false
 var _cached_pedestrian_direction := Vector3.ZERO
+var _cached_pedestrian_forward_distance := INF
 var _vehicle_scan_timer := 0.0
 var _cached_vehicle_ahead := false
 var _cached_vehicle_ahead_node: Node3D = null
@@ -210,7 +211,7 @@ func _drive_traffic(delta: float) -> void:
 	var pedestrian_ahead := _is_pedestrian_ahead(direction)
 	var emergency_distance := _get_emergency_vehicle_behind_distance(direction)
 	var emergency_behind := emergency_distance >= 0.0
-	var should_stop := red_light or pedestrian_ahead
+	var should_stop := red_light
 	var grip := _get_weather_grip()
 	var emergency_speed := 0.0
 	if emergency_behind:
@@ -218,7 +219,8 @@ func _drive_traffic(delta: float) -> void:
 	var following_speed := _get_vehicle_follow_target_speed(direction) if vehicle_ahead else traffic_speed
 	var stop_approach_speed := _get_traffic_stop_approach_speed(offset.length(), speed, traffic_speed) if stop_target else traffic_speed
 	var signal_approach_speed := _get_traffic_signal_approach_speed(_get_cached_traffic_signal_distance(), speed, traffic_speed) if red_light else traffic_speed
-	var target_speed := 0.0 if should_stop else minf(minf(minf(following_speed, stop_approach_speed), signal_approach_speed), emergency_speed if emergency_behind else traffic_speed) * (0.90 if grip < 1.0 else 1.0)
+	var pedestrian_approach_speed := _get_pedestrian_approach_speed(_cached_pedestrian_forward_distance, speed, traffic_speed) if pedestrian_ahead else traffic_speed
+	var target_speed := 0.0 if should_stop else minf(minf(minf(minf(following_speed, stop_approach_speed), signal_approach_speed), pedestrian_approach_speed), emergency_speed if emergency_behind else traffic_speed) * (0.90 if grip < 1.0 else 1.0)
 	if emergency_behind and not should_stop:
 		_update_turn_signals(false, true, delta)
 	var previous_speed := speed
@@ -251,6 +253,17 @@ func _get_traffic_signal_approach_speed(distance: float, current_speed: float, s
 	if distance >= stopping_distance + 7.0:
 		return limit
 	return minf(limit, sqrt(2.0 * deceleration * maxf(0.0, distance - safety_buffer)))
+
+
+func _get_pedestrian_approach_speed(distance: float, current_speed: float, speed_limit: float) -> float:
+	var limit := maxf(0.0, speed_limit)
+	var deceleration := maxf(0.1, braking * 0.85)
+	var safety_buffer := 2.2
+	var available_distance := maxf(0.0, distance - safety_buffer)
+	var stopping_distance := maxf(0.0, current_speed) * maxf(0.0, current_speed) / (2.0 * deceleration) + safety_buffer
+	if distance >= stopping_distance + 5.0:
+		return limit
+	return minf(limit, sqrt(2.0 * deceleration * available_distance))
 
 
 func _get_traffic_stop_dwell_duration() -> float:
@@ -392,6 +405,7 @@ func _is_pedestrian_ahead(direction: Vector3) -> bool:
 	_pedestrian_scan_timer = 0.22
 	_cached_pedestrian_direction = normalized_direction
 	_cached_pedestrian_ahead = false
+	_cached_pedestrian_forward_distance = INF
 	for pedestrian in get_tree().get_nodes_in_group("pedestrians"):
 		if not is_instance_valid(pedestrian) or not pedestrian is Node3D:
 			continue
@@ -405,7 +419,7 @@ func _is_pedestrian_ahead(direction: Vector3) -> bool:
 			pedestrian_velocity = (pedestrian as CharacterBody3D).velocity
 		if _is_pedestrian_in_vehicle_path(offset, normalized_direction, pedestrian_velocity):
 			_cached_pedestrian_ahead = true
-			return true
+			_cached_pedestrian_forward_distance = minf(_cached_pedestrian_forward_distance, normalized_direction.dot(offset))
 	return _cached_pedestrian_ahead
 
 
@@ -421,7 +435,7 @@ func _is_pedestrian_in_vehicle_path(offset: Vector3, vehicle_direction: Vector3,
 	if distance < 0.8 or distance > 8.5:
 		return false
 	var forward_distance := direction.dot(flat_offset)
-	if forward_distance < 1.2:
+	if forward_distance < 0.0:
 		return false
 	var lateral_distance := absf(direction.cross(flat_offset.normalized()).y) * distance
 	if lateral_distance > 1.75:
