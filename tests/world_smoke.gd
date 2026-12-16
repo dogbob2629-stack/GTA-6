@@ -737,6 +737,7 @@ func _verify_world() -> void:
 	if bool(test_car.call("set_turn_indicator", 2)) or int(test_car.call("get_turn_indicator_mode")) != -1:
 		_fail("Invalid turn indicator mode was accepted or changed the active signal.")
 		return
+	var lighting_state: Dictionary = test_car.call("get_lighting_state")
 	test_car.call("set_hazard_lights", true)
 	if not bool(test_car.call("get_hazard_lights_enabled")) or int(test_car.call("get_turn_indicator_mode")) != 0:
 		_fail("Hazard lights did not activate or clear the individual turn signal.")
@@ -757,7 +758,7 @@ func _verify_world() -> void:
 	test_car.call("set_turn_indicator", 0)
 	test_car.call("set_turn_indicator", -1)
 	test_car.call("_update_turn_signals", true, false, 0.1)
-	var lighting_state: Dictionary = test_car.call("get_lighting_state")
+	lighting_state = test_car.call("get_lighting_state")
 	if not bool(lighting_state.get("left_indicator", false)) or bool(lighting_state.get("right_indicator", false)):
 		_fail("Left turn indicator state was not set correctly.")
 		return
