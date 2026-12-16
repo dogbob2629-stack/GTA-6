@@ -626,15 +626,29 @@ func _verify_world() -> void:
 		_fail("Player-driven vehicle headlights were not created.")
 		return
 	var detailed_car: Node3D
+	var vehicle_detail_counts := {"vehicles": 0, "player": 0, "windshield": 0, "mirror": 0, "hub": 0}
 	for vehicle in get_tree().get_nodes_in_group("vehicles"):
 		if not is_instance_valid(vehicle):
 			continue
+		vehicle_detail_counts["vehicles"] += 1
 		var candidate := vehicle as Node3D
+		var is_player_vehicle := not _as_bool(candidate.get("traffic_mode"))
+		if is_player_vehicle:
+			vehicle_detail_counts["player"] += 1
+		var has_windshield := candidate.find_child("FrontWindshield", true, false) != null
 		var has_side_mirror := candidate.find_child("SideMirror_1.0", true, false) != null or candidate.find_child("SideMirror_1", true, false) != null
-		if candidate.find_child("FrontWindshield", true, false) != null and has_side_mirror and candidate.find_child("WheelHub_00", true, false) != null:
+		var has_wheel_hub := candidate.find_child("WheelHub_00", true, false) != null
+		if has_windshield:
+			vehicle_detail_counts["windshield"] += 1
+		if has_side_mirror:
+			vehicle_detail_counts["mirror"] += 1
+		if has_wheel_hub:
+			vehicle_detail_counts["hub"] += 1
+		if is_player_vehicle and has_windshield and has_side_mirror and has_wheel_hub:
 			detailed_car = candidate
 			break
 	if detailed_car == null:
+		print("VEHICLE DETAIL DIAGNOSTICS: ", vehicle_detail_counts)
 		_fail("No player coupe contains the expected windshield, mirror and wheel-hub details.")
 		return
 	if detailed_car.find_child("ExhaustPipe_1.0", true, false) == null or detailed_car.find_child("VehicleExhaust", true, false) == null:
