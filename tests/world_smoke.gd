@@ -128,6 +128,13 @@ func _verify_world() -> void:
 		_fail("Pedestrian periodic AI timers were not initialized with safe staggered offsets.")
 		stagger_probe.queue_free()
 		return
+	var near_avoidance_interval := float(stagger_probe.call("_get_avoidance_interval_for_distance", 12.0))
+	var mid_avoidance_interval := float(stagger_probe.call("_get_avoidance_interval_for_distance", 42.0))
+	var far_avoidance_interval := float(stagger_probe.call("_get_avoidance_interval_for_distance", 90.0))
+	if not is_equal_approx(near_avoidance_interval, 0.18) or not is_equal_approx(mid_avoidance_interval, 0.34) or not is_equal_approx(far_avoidance_interval, 0.62) or not (near_avoidance_interval < mid_avoidance_interval and mid_avoidance_interval < far_avoidance_interval):
+		_fail("Pedestrian crowd-avoidance LOD did not increase its refresh interval with distance.")
+		stagger_probe.queue_free()
+		return
 	stagger_probe.queue_free()
 	if get_tree().get_nodes_in_group("side_activities").size() < 23:
 		_fail("Expanded city contract board is missing new delivery activities.")
