@@ -25,6 +25,7 @@ var _walk_clock := 0.0
 var _weather_controller: Node
 var _avoidance_refresh := 0.0
 var _cached_avoidance := Vector3.ZERO
+var _player_distance := 99999.0
 var _head_node: MeshInstance3D
 var _mouth_node: MeshInstance3D
 var _eye_nodes: Array[MeshInstance3D] = []
@@ -109,7 +110,7 @@ func _physics_process(delta: float) -> void:
 	_avoidance_refresh -= delta
 	if _avoidance_refresh <= 0.0:
 		_cached_avoidance = _calculate_crowd_avoidance()
-		_avoidance_refresh = 0.18
+		_avoidance_refresh = _get_avoidance_interval_for_distance(_player_distance)
 	direction = (direction + _cached_avoidance).normalized()
 	var current_speed := walk_speed * _personal_speed * _schedule_speed
 	velocity.x = move_toward(velocity.x, direction.x * current_speed, 5.0 * delta)
@@ -369,6 +370,15 @@ func _calculate_crowd_avoidance() -> Vector3:
 		avoidance += vehicle_offset.normalized() * urgency * (1.25 if vehicle_speed > 1.0 else 0.65)
 	return avoidance
 
+func _get_avoidance_interval_for_distance(distance: float) -> float:
+	# Keep full crowd avoidance near the player; distant crowds can refresh less often.
+	if distance <= 28.0:
+		return 0.18
+	if distance <= 60.0:
+		return 0.34
+	return 0.62
+
+
 func _check_player_proximity() -> void:
 	var nearest_player: Node3D = null
 	var nearest_distance := 4.0
@@ -379,6 +389,7 @@ func _check_player_proximity() -> void:
 		if distance < nearest_distance:
 			nearest_distance = distance
 			nearest_player = candidate
+	_player_distance = nearest_distance if nearest_player else 99999.0
 	if nearest_player and nearest_distance <= 2.8:
 		if not _player_close:
 			_player_close = true
