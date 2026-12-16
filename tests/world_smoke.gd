@@ -176,8 +176,10 @@ func _verify_world() -> void:
 	var close_follow_speed := float(traffic_car.call("_calculate_vehicle_follow_speed", 4.0, 0.0, 8.0, 9.0))
 	var open_follow_speed := float(traffic_car.call("_calculate_vehicle_follow_speed", 14.0, 0.0, 8.0, 9.0))
 	var moving_follow_speed := float(traffic_car.call("_calculate_vehicle_follow_speed", 14.0, 5.0, 8.0, 9.0))
-	if close_follow_speed < 0.0 or close_follow_speed >= open_follow_speed or moving_follow_speed < open_follow_speed or moving_follow_speed > 9.0:
-		_fail("Adaptive traffic following did not slow for a close stopped vehicle or respect the speed limit.")
+	var wet_follow_speed := float(traffic_car.call("_calculate_vehicle_follow_speed", 8.0, 3.0, 8.0, 9.0, 0.5))
+	var dry_follow_speed := float(traffic_car.call("_calculate_vehicle_follow_speed", 8.0, 3.0, 8.0, 9.0, 1.0))
+	if close_follow_speed < 0.0 or close_follow_speed >= open_follow_speed or moving_follow_speed < open_follow_speed or moving_follow_speed > 9.0 or wet_follow_speed >= dry_follow_speed:
+		_fail("Adaptive traffic following did not preserve wet-road spacing, slow for a close stopped vehicle, or respect the speed limit.")
 		return
 	if not traffic_car.has_method("_get_traffic_stop_approach_speed") or not traffic_car.has_method("_get_traffic_stop_dwell_duration"):
 		_fail("Bus stop approach and dwell helpers are missing.")
