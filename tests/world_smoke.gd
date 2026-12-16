@@ -203,8 +203,10 @@ func _verify_world() -> void:
 	var signal_near_approach := float(traffic_car.call("_get_traffic_signal_approach_speed", 8.0, 14.0, 20.0))
 	var signal_at_line_approach := float(traffic_car.call("_get_traffic_signal_approach_speed", 2.0, 14.0, 20.0))
 	var signal_unbounded_approach := float(traffic_car.call("_get_traffic_signal_approach_speed", 100.0, 14.0, 20.0))
-	if signal_far_approach > 20.0 or signal_near_approach >= signal_far_approach or signal_at_line_approach != 0.0 or not is_equal_approx(signal_unbounded_approach, 20.0):
-		_fail("Vehicles did not progressively brake for a red light or exceeded the road speed limit.")
+	var signal_wet_approach := float(traffic_car.call("_get_traffic_signal_approach_speed", 8.0, 14.0, 20.0, 0.5))
+	var signal_dry_approach := float(traffic_car.call("_get_traffic_signal_approach_speed", 8.0, 14.0, 20.0, 1.0))
+	if signal_far_approach > 20.0 or signal_near_approach >= signal_far_approach or signal_at_line_approach != 0.0 or not is_equal_approx(signal_unbounded_approach, 20.0) or signal_wet_approach >= signal_dry_approach:
+		_fail("Vehicles did not progressively brake for a red light, adapt to wet-road grip, or respect the road speed limit.")
 		return
 	var test_pedestrian := Node3D.new()
 	test_pedestrian.name = "TrafficYieldTestPedestrian"
