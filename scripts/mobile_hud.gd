@@ -58,7 +58,7 @@ func _process(delta: float) -> void:
 		info_label.text = target_player.status_message
 	if horn_button and target_player:
 		var active_vehicle: Variant = target_player.current_vehicle
-		var in_car := active_vehicle is Node3D and is_instance_valid(active_vehicle) and active_vehicle.has_method("honk")
+		var in_car: bool = active_vehicle is Node3D and is_instance_valid(active_vehicle) and active_vehicle.has_method("honk")
 		horn_button.visible = in_car
 		nitro_button.visible = in_car and active_vehicle.has_method("set_nitro_enabled")
 		nitro_status_label.visible = nitro_button.visible
