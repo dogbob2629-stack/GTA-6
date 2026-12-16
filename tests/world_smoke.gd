@@ -748,6 +748,11 @@ func _verify_world() -> void:
 		_fail("Hazard lights did not activate both indicator sides.")
 		return
 	test_car.call("set_hazard_lights", false)
+	test_car.set("traffic_mode", true)
+	if bool(test_car.call("set_hazard_lights", true)) or bool(test_car.call("get_hazard_lights_enabled")):
+		_fail("Traffic-controlled vehicles accepted a manual hazard-light override.")
+		return
+	test_car.set("traffic_mode", false)
 	if bool(test_car.call("get_hazard_lights_enabled")):
 		_fail("Hazard lights did not switch off.")
 		return
