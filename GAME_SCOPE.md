@@ -148,3 +148,11 @@ These are first-pass systems using procedural blockout geometry and synthesized 
 - Manual selection takes priority over steering-based indicator hints; neutral steering no longer clears a manually selected indicator. Exiting the vehicle clears the manual selection.
 - Automated smoke assertions cover left/right selection, priority over steering, toggle-off behaviour, and rejection of invalid modes.
 - The indicator controls are available only while driving a player vehicle; traffic vehicles retain their autonomous signal behaviour.
+
+
+## Hazard warning lights — 2026-12-16
+
+- Added a dedicated hazard-light toggle to the mobile driving HUD.
+- Hazard mode flashes both indicator sides together and remains active while the vehicle is parked; switching it off restores normal indicator control.
+- Selecting an individual left/right turn signal exits hazard mode. Traffic-controlled vehicles reject manual hazard toggles.
+- Open-world smoke assertions cover hazard activation, both lamp states, deactivation, interaction with turn signals, and mobile HUD control presence/visibility.
