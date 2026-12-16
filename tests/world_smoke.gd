@@ -460,6 +460,21 @@ func _verify_world() -> void:
 	if not countdown_label_z.text.begins_with("WALK ") or not countdown_label.text.begins_with("WAIT "):
 		_fail("Second all-red clearance did not grant exactly one pedestrian crossing direction.")
 		return
+	# Sweep the complete cycle, including both clearance windows, to catch conflicting WALK indications.
+	for sample_index in range(0, 240):
+		var sample_clock := cycle_length * float(sample_index) / 240.0
+		crossing_signal.set("_clock", sample_clock)
+		crossing_signal.call("_update_phase")
+		var walk_x := bool(crossing_signal.call("is_pedestrian_crossing_allowed", Vector3.RIGHT))
+		var walk_z := bool(crossing_signal.call("is_pedestrian_crossing_allowed", Vector3.FORWARD))
+		if walk_x and walk_z:
+			_fail("Pedestrian signal granted WALK to both crossing directions during the cycle sweep.")
+			return
+		if bool(crossing_signal.call("_is_vehicle_phase_active")):
+			var green_axis := str(crossing_signal.get("_green_axis"))
+			if (green_axis == "x" and walk_x) or (green_axis == "z" and walk_z):
+				_fail("Pedestrian signal allowed a crossing parallel to active vehicle traffic.")
+				return
 	crossing_signal.set("_clock", signal_clock)
 	crossing_signal.call("_update_phase")
 	var saved_green_axis := str(crossing_signal.get("_green_axis"))
