@@ -1027,15 +1027,17 @@ func _verify_world() -> void:
 		return
 	resident.call("interact", player)
 	var contact_state: Dictionary = GameSave.load_game_state(migration_slot)
-	if int(contact_state.get("reputation", 0)) != 1 or contact_state.get("known_residents", []).size() != 1 or contact_state.get("resident_contacts", []).size() != 1 or not _as_bool(contact_state.get("achievements", {}).get("first_contact", false)):
-		_fail("First resident conversation did not save reputation, contact details and its achievement.")
+	var first_contact_records: Array = contact_state.get("resident_contacts", [])
+	if int(contact_state.get("reputation", 0)) != 1 or contact_state.get("known_residents", []).size() != 1 or first_contact_records.size() != 1 or not first_contact_records[0] is Dictionary or str(first_contact_records[0].get("id", "")) != str(resident.get("resident_id")) or int(first_contact_records[0].get("conversations", 0)) != 1 or not _as_bool(contact_state.get("achievements", {}).get("first_contact", false)):
+		_fail("First resident conversation did not persist its structured contact, reputation and achievement.")
 		return
 	var contact_money := int(contact_state.get("money", 0))
 	var contact_achievement_count: int = contact_state.get("achievement_history", []).size()
 	resident.call("interact", player)
 	contact_state = GameSave.load_game_state(migration_slot)
-	if int(contact_state.get("reputation", 0)) != 1 or contact_state.get("known_residents", []).size() != 1 or int(contact_state.get("money", 0)) != contact_money or contact_state.get("achievement_history", []).size() != contact_achievement_count:
-		_fail("Repeated resident conversation incorrectly increased reputation or paid an achievement twice.")
+	var repeated_contact_records: Array = contact_state.get("resident_contacts", [])
+	if int(contact_state.get("reputation", 0)) != 1 or contact_state.get("known_residents", []).size() != 1 or repeated_contact_records.size() != 1 or not repeated_contact_records[0] is Dictionary or int(repeated_contact_records[0].get("conversations", 0)) != 2 or int(contact_state.get("money", 0)) != contact_money or contact_state.get("achievement_history", []).size() != contact_achievement_count:
+		_fail("Repeated resident conversation changed reputation/rewards or failed to persist the structured conversation count.")
 		return
 	world.hud.call("open_mission_journal")
 	var journal_panel: Control = world.hud.get("shop_panel")
