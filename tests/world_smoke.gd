@@ -135,6 +135,13 @@ func _verify_world() -> void:
 		_fail("Pedestrian crowd-avoidance LOD did not increase its refresh interval with distance.")
 		stagger_probe.queue_free()
 		return
+	var near_visual_interval := float(stagger_probe.call("_get_visual_animation_interval_for_distance", 12.0))
+	var mid_visual_interval := float(stagger_probe.call("_get_visual_animation_interval_for_distance", 42.0))
+	var far_visual_interval := float(stagger_probe.call("_get_visual_animation_interval_for_distance", 90.0))
+	if not is_equal_approx(near_visual_interval, 0.0) or not is_equal_approx(mid_visual_interval, 0.08) or not is_equal_approx(far_visual_interval, 0.16):
+		_fail("Pedestrian facial animation LOD did not preserve close-up updates and reduce distant refreshes.")
+		stagger_probe.queue_free()
+		return
 	stagger_probe.queue_free()
 	if get_tree().get_nodes_in_group("side_activities").size() < 23:
 		_fail("Expanded city contract board is missing new delivery activities.")
