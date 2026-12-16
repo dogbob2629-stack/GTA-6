@@ -960,8 +960,9 @@ func _build_exhaust_details() -> void:
 	metal.metallic = 0.86
 	metal.roughness = 0.28
 	for side in [-1.0, 1.0]:
+		var side_name := "Left" if side < 0.0 else "Right"
 		var exhaust := MeshInstance3D.new()
-		exhaust.name = "ExhaustPipe_%s" % str(side)
+		exhaust.name = "ExhaustPipe_%s" % side_name
 		var pipe_mesh := CylinderMesh.new()
 		pipe_mesh.top_radius = 0.085
 		pipe_mesh.bottom_radius = 0.11
