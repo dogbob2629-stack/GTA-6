@@ -205,12 +205,13 @@ func _drive_traffic(delta: float) -> void:
 	var pedestrian_ahead := _is_pedestrian_ahead(direction)
 	var emergency_distance := _get_emergency_vehicle_behind_distance(direction)
 	var emergency_behind := emergency_distance >= 0.0
-	var should_stop := red_light or vehicle_ahead or pedestrian_ahead
+	var should_stop := red_light or pedestrian_ahead
 	var grip := _get_weather_grip()
 	var emergency_speed := 0.0
 	if emergency_behind:
 		emergency_speed = _get_emergency_yield_speed(emergency_distance)
-	var target_speed := 0.0 if should_stop else (emergency_speed if emergency_behind else traffic_speed) * (0.90 if grip < 1.0 else 1.0)
+	var following_speed := _get_vehicle_follow_target_speed(direction) if vehicle_ahead else traffic_speed
+	var target_speed := 0.0 if should_stop else minf(following_speed, emergency_speed if emergency_behind else traffic_speed) * (0.90 if grip < 1.0 else 1.0)
 	if emergency_behind and not should_stop:
 		_update_turn_signals(false, true, delta)
 	var previous_speed := speed
@@ -266,6 +267,20 @@ func _is_vehicle_ahead(direction: Vector3) -> bool:
 			_cached_vehicle_ahead = true
 			return true
 	return false
+
+
+func _get_vehicle_follow_target_speed(direction: Vector3) -> float:
+	if not is_instance_valid(_cached_vehicle_ahead_node) or not _cached_vehicle_ahead_node is Node3D:
+		return minf(traffic_speed, 2.0)
+	var offset: Vector3 = _cached_vehicle_ahead_node.global_position - global_position
+	offset.y = 0.0
+	var gap := maxf(0.0, direction.normalized().dot(offset))
+	var lead_speed := float(_cached_vehicle_ahead_node.get("speed")) if _cached_vehicle_ahead_node.get("speed") != null else 0.0
+	# Maintain a moving buffer: close gaps reduce speed progressively instead of forcing an abrupt stop.
+	var desired_gap := 3.2 + maxf(0.0, speed) * 0.42
+	var gap_factor := clampf((gap - 1.8) / maxf(1.0, desired_gap - 1.8), 0.12, 1.0)
+	var catch_up_speed := minf(traffic_speed, maxf(0.8, lead_speed + (gap - desired_gap) * 0.55))
+	return minf(traffic_speed, lerpf(minf(traffic_speed, lead_speed), catch_up_speed, gap_factor))
 
 
 func _is_cached_vehicle_still_ahead(direction: Vector3) -> bool:
