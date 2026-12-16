@@ -355,6 +355,17 @@ func _verify_world() -> void:
 	if crossing_signal == null or not cached_crowd_agent.has_method("_is_crossing_signal_blocked"):
 		_fail("Pedestrian traffic-signal crossing logic is missing.")
 		return
+	if not cached_crowd_agent.has_method("_get_crossing_stop_deceleration"):
+		_fail("Pedestrian crossing braking helper is missing.")
+		return
+	var saved_walk_speed := float(cached_crowd_agent.get("walk_speed"))
+	var normal_crossing_brake := float(cached_crowd_agent.call("_get_crossing_stop_deceleration"))
+	cached_crowd_agent.set("walk_speed", 0.5)
+	var slow_crossing_brake := float(cached_crowd_agent.call("_get_crossing_stop_deceleration"))
+	cached_crowd_agent.set("walk_speed", saved_walk_speed)
+	if normal_crossing_brake <= slow_crossing_brake or slow_crossing_brake < 2.0:
+		_fail("Pedestrian crossing braking did not scale safely with walking speed.")
+		return
 	if crossing_signal.find_child("PedestrianSignalHousing", true, false) == null or crossing_signal.find_child("PedestrianWalk_X", true, false) == null or crossing_signal.find_child("PedestrianWalk_Z", true, false) == null or not crossing_signal.has_method("is_pedestrian_crossing_allowed"):
 		_fail("Dedicated pedestrian crossing signal indicators are missing.")
 		return
