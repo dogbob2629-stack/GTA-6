@@ -25,6 +25,8 @@ var inventory_button: Button
 var journal_button: Button
 var sprint_button: Button
 var horn_button: Button
+var indicator_left_button: Button
+var indicator_right_button: Button
 var nitro_button: Button
 var nitro_status_label: Label
 var pause_button: Button
@@ -60,6 +62,12 @@ func _process(delta: float) -> void:
 		var active_vehicle: Variant = target_player.current_vehicle
 		var in_car: bool = active_vehicle is Node3D and is_instance_valid(active_vehicle) and active_vehicle.has_method("honk")
 		horn_button.visible = in_car
+		indicator_left_button.visible = in_car
+		indicator_right_button.visible = in_car
+		if in_car and active_vehicle.has_method("get_turn_indicator_mode"):
+			var indicator_mode := int(active_vehicle.call("get_turn_indicator_mode"))
+			indicator_left_button.button_pressed = indicator_mode == -1
+			indicator_right_button.button_pressed = indicator_mode == 1
 		nitro_button.visible = in_car and active_vehicle.has_method("set_nitro_enabled")
 		nitro_status_label.visible = nitro_button.visible
 		if not nitro_button.visible and nitro_button.button_pressed:
@@ -300,6 +308,22 @@ func _build_ui() -> void:
 	horn_button.z_index = 20
 	horn_button.pressed.connect(_on_horn_pressed)
 	root.add_child(horn_button)
+	indicator_left_button = Button.new()
+	indicator_left_button.text = "◀ ПОВОРОТ"
+	indicator_left_button.toggle_mode = true
+	indicator_left_button.custom_minimum_size = Vector2(92, 40)
+	indicator_left_button.visible = false
+	indicator_left_button.z_index = 20
+	indicator_left_button.pressed.connect(func(): _on_indicator_pressed(-1))
+	root.add_child(indicator_left_button)
+	indicator_right_button = Button.new()
+	indicator_right_button.text = "ПОВОРОТ ▶"
+	indicator_right_button.toggle_mode = true
+	indicator_right_button.custom_minimum_size = Vector2(92, 40)
+	indicator_right_button.visible = false
+	indicator_right_button.z_index = 20
+	indicator_right_button.pressed.connect(func(): _on_indicator_pressed(1))
+	root.add_child(indicator_right_button)
 	nitro_button = Button.new()
 	nitro_button.text = "НИТРО  100%"
 	nitro_button.toggle_mode = true
@@ -439,6 +463,10 @@ func _layout_ui() -> void:
 		sprint_button.position = Vector2(size.x - 158, size.y - 164)
 	if horn_button:
 		horn_button.position = Vector2(size.x - 158, size.y - 214)
+	if indicator_left_button:
+		indicator_left_button.position = Vector2(size.x - 260, size.y - 214)
+	if indicator_right_button:
+		indicator_right_button.position = Vector2(size.x - 260, size.y - 166)
 	if nitro_button:
 		nitro_button.position = Vector2(size.x - 158, size.y - 264)
 	if nitro_status_label:
@@ -1029,6 +1057,20 @@ func _on_nitro_toggled(enabled: bool) -> void:
 			nitro_button.button_pressed = false
 			target_player.status_message = "ЗАРЯД НИТРО ИСЧЕРПАН"
 			target_player.message_time = 2.5
+
+
+func _on_indicator_pressed(mode: int) -> void:
+	if not target_player or not is_instance_valid(target_player.current_vehicle):
+		return
+	var vehicle: Node3D = target_player.current_vehicle
+	if not vehicle.has_method("set_turn_indicator"):
+		return
+	vehicle.call("set_turn_indicator", mode)
+	var active_mode := int(vehicle.call("get_turn_indicator_mode"))
+	if indicator_left_button:
+		indicator_left_button.set_pressed_no_signal(active_mode == -1)
+	if indicator_right_button:
+		indicator_right_button.set_pressed_no_signal(active_mode == 1)
 
 
 func _on_horn_pressed() -> void:
