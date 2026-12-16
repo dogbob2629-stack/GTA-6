@@ -104,8 +104,9 @@ func _physics_process(delta: float) -> void:
 	var direction := offset.normalized()
 	if _is_crossing_signal_blocked(direction):
 		_animation_state = "idle"
-		velocity.x = move_toward(velocity.x, 0.0, walk_speed * 4.0 * delta)
-		velocity.z = move_toward(velocity.z, 0.0, walk_speed * 4.0 * delta)
+		var crossing_brake := _get_crossing_stop_deceleration()
+		velocity.x = move_toward(velocity.x, 0.0, crossing_brake * delta)
+		velocity.z = move_toward(velocity.z, 0.0, crossing_brake * delta)
 		if not is_on_floor():
 			velocity.y -= 18.0 * delta
 		else:
@@ -137,6 +138,11 @@ func _physics_process(delta: float) -> void:
 		for limb_index in range(_arm_nodes.size()):
 			_arm_nodes[limb_index].rotation.x = sin(_walk_clock + float(limb_index + 1) * PI) * 0.22
 	move_and_slide()
+
+func _get_crossing_stop_deceleration() -> float:
+	# Smoothly bring walkers to a stop at a red crossing without changing their route speed.
+	return maxf(walk_speed * 2.4, 2.0)
+
 
 func get_emergency_yield_direction() -> Vector3:
 	var best_direction := Vector3.ZERO
