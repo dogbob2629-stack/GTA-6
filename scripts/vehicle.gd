@@ -219,7 +219,7 @@ func _drive_traffic(delta: float) -> void:
 	var following_speed := _get_vehicle_follow_target_speed(direction) if vehicle_ahead else traffic_speed
 	var stop_approach_speed := _get_traffic_stop_approach_speed(offset.length(), speed, traffic_speed) if stop_target else traffic_speed
 	var signal_approach_speed := _get_traffic_signal_approach_speed(_get_cached_traffic_signal_distance(), speed, traffic_speed) if red_light else traffic_speed
-	var pedestrian_approach_speed := _get_pedestrian_approach_speed(_cached_pedestrian_forward_distance, speed, traffic_speed) if pedestrian_ahead else traffic_speed
+	var pedestrian_approach_speed := _get_pedestrian_approach_speed(_cached_pedestrian_forward_distance, speed, traffic_speed, grip) if pedestrian_ahead else traffic_speed
 	var target_speed := 0.0 if should_stop else minf(minf(minf(minf(following_speed, stop_approach_speed), signal_approach_speed), pedestrian_approach_speed), emergency_speed if emergency_behind else traffic_speed) * (0.90 if grip < 1.0 else 1.0)
 	if emergency_behind and not should_stop:
 		_update_turn_signals(false, true, delta)
@@ -256,9 +256,9 @@ func _get_traffic_signal_approach_speed(distance: float, current_speed: float, s
 	return minf(limit, sqrt(2.0 * deceleration * maxf(0.0, distance - safety_buffer)))
 
 
-func _get_pedestrian_approach_speed(distance: float, current_speed: float, speed_limit: float) -> float:
+func _get_pedestrian_approach_speed(distance: float, current_speed: float, speed_limit: float, grip: float = 1.0) -> float:
 	var limit := maxf(0.0, speed_limit)
-	var deceleration := maxf(0.1, braking * 0.85)
+	var deceleration := maxf(0.1, braking * 0.85 * maxf(0.25, grip))
 	var safety_buffer := 2.2
 	var available_distance := maxf(0.0, distance - safety_buffer)
 	return minf(limit, sqrt(2.0 * deceleration * available_distance))
