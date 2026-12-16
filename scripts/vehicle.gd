@@ -190,6 +190,7 @@ func _drive_traffic(delta: float) -> void:
 	if offset.length() < arrival_radius:
 		if stop_target:
 			_traffic_stop_timer = _get_traffic_stop_dwell_duration()
+			_traffic_target = (_traffic_target + 1) % patrol_points.size()
 			_update_brake_lights(true)
 			return
 		_traffic_target = (_traffic_target + 1) % patrol_points.size()
