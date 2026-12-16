@@ -737,6 +737,24 @@ func _verify_world() -> void:
 	if bool(test_car.call("set_turn_indicator", 2)) or int(test_car.call("get_turn_indicator_mode")) != -1:
 		_fail("Invalid turn indicator mode was accepted or changed the active signal.")
 		return
+	test_car.call("set_hazard_lights", true)
+	if not bool(test_car.call("get_hazard_lights_enabled")) or int(test_car.call("get_turn_indicator_mode")) != 0:
+		_fail("Hazard lights did not activate or clear the individual turn signal.")
+		return
+	test_car.call("_update_turn_signals", true, true, 0.1)
+	lighting_state = test_car.call("get_lighting_state")
+	if not bool(lighting_state.get("left_indicator", false)) or not bool(lighting_state.get("right_indicator", false)):
+		_fail("Hazard lights did not activate both indicator sides.")
+		return
+	test_car.call("set_hazard_lights", false)
+	if bool(test_car.call("get_hazard_lights_enabled")):
+		_fail("Hazard lights did not switch off.")
+		return
+	test_car.call("set_turn_indicator", -1)
+	if bool(test_car.call("get_hazard_lights_enabled")):
+		_fail("Selecting an individual turn signal did not disable hazard mode.")
+		return
+	test_car.call("set_turn_indicator", 0)
 	test_car.call("set_turn_indicator", -1)
 	test_car.call("_update_turn_signals", true, false, 0.1)
 	var lighting_state: Dictionary = test_car.call("get_lighting_state")
@@ -1411,6 +1429,12 @@ func _verify_world() -> void:
 	side_activity_probe.free()
 	var hud_probe := MOBILE_HUD_SCRIPT.new() as CanvasLayer
 	add_child(hud_probe)
+	if hud_probe.find_child("HazardButton", true, false) == null or hud_probe.get("hazard_button") == null or hud_probe.get("indicator_left_button") == null or hud_probe.get("indicator_right_button") == null:
+		_fail("Mobile driving HUD is missing the hazard or turn-indicator controls.")
+		return
+	if bool(hud_probe.get("hazard_button").visible) or bool(hud_probe.get("indicator_left_button").visible) or bool(hud_probe.get("indicator_right_button").visible):
+		_fail("Vehicle lighting controls should stay hidden when the player is on foot.")
+		return
 	var previous_active_state: Dictionary = GameSave.active_state.duplicate(true)
 	GameSave.active_state = {"map_waypoint": null, "active_activity": {"id": "smoke_contract", "stage": 0, "checkpoint": Vector3(3, 0, 4), "destination": Vector3(30, 0, 20)}, "active_city_event": {}}
 	if hud_probe.call("_get_navigation_target") != Vector3(3, 0, 4):
