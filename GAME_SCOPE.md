@@ -140,3 +140,11 @@ These are first-pass systems using procedural blockout geometry and synthesized 
 - Android hardware Back / Escape opens the in-game pause menu. The pause overlay remains responsive while the game is paused, supports resume, explicit save, and return to the main menu.
 - Application pause continues to trigger world-state saving.
 - Android export is configured but a signed APK and real-device validation are still pending.
+
+
+## Player vehicle indicators — 2026-12-16
+
+- Added manual left/right turn-indicator controls to the mobile driving HUD. The selected side remains active independently of steering input, and tapping the selected side again switches it off.
+- Manual selection takes priority over steering-based indicator hints; neutral steering no longer clears a manually selected indicator. Exiting the vehicle clears the manual selection.
+- Automated smoke assertions cover left/right selection, priority over steering, toggle-off behaviour, and rejection of invalid modes.
+- The indicator controls are available only while driving a player vehicle; traffic vehicles retain their autonomous signal behaviour.
