@@ -8,6 +8,10 @@ const PEDESTRIAN_SCRIPT = preload("res://scripts/pedestrian.gd")
 var world: Node3D
 
 
+func _as_bool(value: Variant) -> bool:
+	return value == true
+
+
 func _contains_label_text(node: Node, fragment: String) -> bool:
 	if node is Label and str((node as Label).text).contains(fragment):
 		return true
@@ -158,7 +162,7 @@ func _verify_world() -> void:
 
 	var traffic_car: Node3D
 	for candidate in get_tree().get_nodes_in_group("vehicles"):
-		if is_instance_valid(candidate) and bool(candidate.get("traffic_mode")):
+		if is_instance_valid(candidate) and _as_bool(candidate.get("traffic_mode")):
 			traffic_car = candidate as Node3D
 			break
 	if traffic_car == null or not traffic_car.has_method("_is_pedestrian_ahead"):
@@ -220,16 +224,16 @@ func _verify_world() -> void:
 	test_pedestrian.global_position = traffic_car.global_position + test_direction * 4.0
 	traffic_car.set("_pedestrian_scan_timer", 0.0)
 	world.add_child(test_pedestrian)
-	if not bool(traffic_car.call("_is_pedestrian_ahead", test_direction)):
+	if not _as_bool(traffic_car.call("_is_pedestrian_ahead", test_direction)):
 		_fail("Traffic did not detect a pedestrian directly ahead.")
 		test_pedestrian.queue_free()
 		return
 	test_pedestrian.queue_free()
-	if not bool(traffic_car.call("_is_pedestrian_ahead", test_direction)):
+	if not _as_bool(traffic_car.call("_is_pedestrian_ahead", test_direction)):
 		_fail("Traffic pedestrian detection cache did not retain its short valid result.")
 		return
 	traffic_car.set("_pedestrian_scan_timer", 0.0)
-	if bool(traffic_car.call("_is_pedestrian_ahead", test_direction)):
+	if _as_bool(traffic_car.call("_is_pedestrian_ahead", test_direction)):
 		_fail("Traffic pedestrian detection cache did not refresh after its timer expired.")
 		return
 	var test_traffic_obstacle := Node3D.new()
@@ -238,36 +242,36 @@ func _verify_world() -> void:
 	test_traffic_obstacle.global_position = traffic_car.global_position + test_direction * 5.0
 	traffic_car.set("_vehicle_scan_timer", 0.0)
 	world.add_child(test_traffic_obstacle)
-	if not bool(traffic_car.call("_is_vehicle_ahead", test_direction)):
+	if not _as_bool(traffic_car.call("_is_vehicle_ahead", test_direction)):
 		_fail("Traffic did not detect another vehicle directly ahead.")
 		test_traffic_obstacle.remove_from_group("vehicles")
 		test_traffic_obstacle.queue_free()
 		return
-	if not bool(traffic_car.call("_is_vehicle_ahead", test_direction)):
+	if not _as_bool(traffic_car.call("_is_vehicle_ahead", test_direction)):
 		_fail("Traffic vehicle detection cache did not retain a still-valid obstacle.")
 		test_traffic_obstacle.remove_from_group("vehicles")
 		test_traffic_obstacle.queue_free()
 		return
 	test_traffic_obstacle.global_position = traffic_car.global_position + Vector3(-test_direction.z, 0.0, test_direction.x) * 5.0
-	if bool(traffic_car.call("_is_vehicle_ahead", test_direction)):
+	if _as_bool(traffic_car.call("_is_vehicle_ahead", test_direction)):
 		_fail("Traffic vehicle cache did not revalidate an obstacle that moved out of the lane.")
 		test_traffic_obstacle.remove_from_group("vehicles")
 		test_traffic_obstacle.queue_free()
 		return
 	test_traffic_obstacle.global_position = traffic_car.global_position + test_direction * 5.0
-	if not bool(traffic_car.call("_is_vehicle_ahead", test_direction)):
+	if not _as_bool(traffic_car.call("_is_vehicle_ahead", test_direction)):
 		_fail("Traffic vehicle cache did not recognize the obstacle after it returned to the lane.")
 		test_traffic_obstacle.remove_from_group("vehicles")
 		test_traffic_obstacle.queue_free()
 		return
 	test_traffic_obstacle.remove_from_group("vehicles")
-	if bool(traffic_car.call("_is_vehicle_ahead", test_direction)):
+	if _as_bool(traffic_car.call("_is_vehicle_ahead", test_direction)):
 		_fail("Traffic vehicle cache retained an obstacle after it left the vehicles group.")
 		test_traffic_obstacle.queue_free()
 		return
 	test_traffic_obstacle.queue_free()
 	traffic_car.set("_vehicle_scan_timer", 0.0)
-	if bool(traffic_car.call("_is_vehicle_ahead", test_direction)):
+	if _as_bool(traffic_car.call("_is_vehicle_ahead", test_direction)):
 		_fail("Traffic vehicle detection cache did not refresh after its timer expired.")
 		return
 	await get_tree().process_frame
@@ -279,7 +283,7 @@ func _verify_world() -> void:
 	world.add_child(test_police)
 	test_police.global_position = traffic_car.global_position - test_direction * 8.0
 	test_police.rotation.y = traffic_car.rotation.y
-	if not bool(traffic_car.call("_is_emergency_vehicle_behind", test_direction)):
+	if not _as_bool(traffic_car.call("_is_emergency_vehicle_behind", test_direction)):
 		_fail("Traffic did not detect an approaching police response vehicle.")
 		test_police.queue_free()
 		return
@@ -302,12 +306,12 @@ func _verify_world() -> void:
 		test_police.queue_free()
 		return
 	test_police.call("_set_response_state", "SEARCH")
-	if bool(test_police.call("are_emergency_lights_active")):
+	if _as_bool(test_police.call("are_emergency_lights_active")):
 		_fail("Police emergency lightbar stayed active after leaving pursuit.")
 		test_police.queue_free()
 		return
 	test_police.call("_set_response_state", "PURSUIT")
-	if not bool(test_police.call("are_emergency_lights_active")):
+	if not _as_bool(test_police.call("are_emergency_lights_active")):
 		_fail("Police emergency lightbar did not reactivate during pursuit.")
 		test_police.queue_free()
 		return
@@ -330,7 +334,7 @@ func _verify_world() -> void:
 		return
 	test_police.call("_set_response_state", "PURSUIT")
 	test_police.call("_set_response_state", "SEARCH")
-	if bool(traffic_car.call("_is_emergency_vehicle_behind", test_direction)):
+	if _as_bool(traffic_car.call("_is_emergency_vehicle_behind", test_direction)):
 		_fail("Traffic yielded to a police unit that was no longer pursuing.")
 		test_police.queue_free()
 		return
@@ -367,11 +371,11 @@ func _verify_world() -> void:
 		return
 	var saved_crossing_position: Vector3 = cached_crowd_agent.global_position
 	cached_crowd_agent.global_position = crossing_signal.global_position + Vector3(0.0, 0.0, 4.0)
-	var signal_ahead := bool(cached_crowd_agent.call("_is_crossing_signal_in_path", crossing_signal.global_position, Vector3.FORWARD))
+	var signal_ahead := _as_bool(cached_crowd_agent.call("_is_crossing_signal_in_path", crossing_signal.global_position, Vector3.FORWARD))
 	cached_crowd_agent.global_position = crossing_signal.global_position + Vector3(0.0, 0.0, -4.0)
-	var signal_behind := bool(cached_crowd_agent.call("_is_crossing_signal_in_path", crossing_signal.global_position, Vector3.FORWARD))
+	var signal_behind := _as_bool(cached_crowd_agent.call("_is_crossing_signal_in_path", crossing_signal.global_position, Vector3.FORWARD))
 	cached_crowd_agent.global_position = crossing_signal.global_position + Vector3(7.0, 0.0, 0.0)
-	var signal_off_path := bool(cached_crowd_agent.call("_is_crossing_signal_in_path", crossing_signal.global_position, Vector3.FORWARD))
+	var signal_off_path := _as_bool(cached_crowd_agent.call("_is_crossing_signal_in_path", crossing_signal.global_position, Vector3.FORWARD))
 	cached_crowd_agent.global_position = saved_crossing_position
 	if not signal_ahead or signal_behind or signal_off_path:
 		_fail("Pedestrians were blocked by signals behind them or outside their walking path.")
@@ -446,7 +450,7 @@ func _verify_world() -> void:
 	var saved_signal_clock := float(crossing_signal.get("_clock"))
 	crossing_signal.set("cycle_duration", 0.0)
 	crossing_signal.set("_clock", 0.1)
-	if float(crossing_signal.call("get_seconds_to_phase_change")) <= 0.0 or not bool(crossing_signal.call("_is_vehicle_phase_active")):
+	if float(crossing_signal.call("get_seconds_to_phase_change")) <= 0.0 or not _as_bool(crossing_signal.call("_is_vehicle_phase_active")):
 		_fail("Traffic signal timing did not recover safely from a zero-length cycle.")
 		crossing_signal.set("cycle_duration", saved_cycle_duration)
 		crossing_signal.set("_clock", saved_signal_clock)
@@ -497,12 +501,12 @@ func _verify_world() -> void:
 		var sample_clock := cycle_length * float(sample_index) / 240.0
 		crossing_signal.set("_clock", sample_clock)
 		crossing_signal.call("_update_phase")
-		var walk_x := bool(crossing_signal.call("is_pedestrian_crossing_allowed", Vector3.RIGHT))
-		var walk_z := bool(crossing_signal.call("is_pedestrian_crossing_allowed", Vector3.FORWARD))
+		var walk_x := _as_bool(crossing_signal.call("is_pedestrian_crossing_allowed", Vector3.RIGHT))
+		var walk_z := _as_bool(crossing_signal.call("is_pedestrian_crossing_allowed", Vector3.FORWARD))
 		if walk_x and walk_z:
 			_fail("Pedestrian signal granted WALK to both crossing directions during the cycle sweep.")
 			return
-		if bool(crossing_signal.call("_is_vehicle_phase_active")):
+		if _as_bool(crossing_signal.call("_is_vehicle_phase_active")):
 			var green_axis := str(crossing_signal.get("_green_axis"))
 			if (green_axis == "x" and walk_x) or (green_axis == "z" and walk_z):
 				_fail("Pedestrian signal allowed a crossing parallel to active vehicle traffic.")
@@ -512,19 +516,19 @@ func _verify_world() -> void:
 	var traffic_vehicle_probe := CharacterBody3D.new()
 	traffic_vehicle_probe.set_script(load("res://scripts/vehicle.gd"))
 	var crossing_offset := Vector3(1.3, 0.0, -4.0)
-	if bool(traffic_vehicle_probe.call("_is_pedestrian_in_vehicle_path", crossing_offset, Vector3.FORWARD, Vector3.FORWARD)):
+	if _as_bool(traffic_vehicle_probe.call("_is_pedestrian_in_vehicle_path", crossing_offset, Vector3.FORWARD, Vector3.FORWARD)):
 		_fail("Traffic unnecessarily treated a pedestrian walking parallel along the sidewalk as crossing its path.")
 		traffic_vehicle_probe.free()
 		return
-	if not bool(traffic_vehicle_probe.call("_is_pedestrian_in_vehicle_path", crossing_offset, Vector3.FORWARD, Vector3.RIGHT)):
+	if not _as_bool(traffic_vehicle_probe.call("_is_pedestrian_in_vehicle_path", crossing_offset, Vector3.FORWARD, Vector3.RIGHT)):
 		_fail("Traffic did not yield to a pedestrian moving across its path.")
 		traffic_vehicle_probe.free()
 		return
-	if not bool(traffic_vehicle_probe.call("_is_pedestrian_in_vehicle_path", crossing_offset, Vector3.FORWARD, Vector3.ZERO)):
+	if not _as_bool(traffic_vehicle_probe.call("_is_pedestrian_in_vehicle_path", crossing_offset, Vector3.FORWARD, Vector3.ZERO)):
 		_fail("Traffic did not conservatively yield to a stationary pedestrian in its path.")
 		traffic_vehicle_probe.free()
 		return
-	if bool(traffic_vehicle_probe.call("_is_pedestrian_in_vehicle_path", Vector3(2.0, 0.0, -4.0), Vector3.FORWARD, Vector3.RIGHT)):
+	if _as_bool(traffic_vehicle_probe.call("_is_pedestrian_in_vehicle_path", Vector3(2.0, 0.0, -4.0), Vector3.FORWARD, Vector3.RIGHT)):
 		_fail("Traffic treated a pedestrian outside its path corridor as a collision risk.")
 		traffic_vehicle_probe.free()
 		return
@@ -553,11 +557,11 @@ func _verify_world() -> void:
 	var saved_pedestrian_position := (cached_crowd_agent as Node3D).global_position
 	(cached_crowd_agent as Node3D).global_position = crossing_signal.global_position + Vector3(0, 0, 2)
 	crossing_signal.set("_green_axis", "x")
-	if not bool(cached_crowd_agent.call("_is_crossing_signal_blocked", Vector3(1, 0, 0))):
+	if not _as_bool(cached_crowd_agent.call("_is_crossing_signal_blocked", Vector3(1, 0, 0))):
 		_fail("Pedestrian crossed while same-axis traffic had a green signal.")
 		return
 	crossing_signal.set("_green_axis", "z")
-	if bool(cached_crowd_agent.call("_is_crossing_signal_blocked", Vector3(1, 0, 0))):
+	if _as_bool(cached_crowd_agent.call("_is_crossing_signal_blocked", Vector3(1, 0, 0))):
 		_fail("Pedestrian did not accept a safe crossing phase.")
 		return
 	crossing_signal.set("_green_axis", saved_green_axis)
@@ -606,7 +610,7 @@ func _verify_world() -> void:
 		return
 	var has_player_headlights := false
 	for vehicle in get_tree().get_nodes_in_group("vehicles"):
-		if is_instance_valid(vehicle) and not bool(vehicle.get("traffic_mode")) and vehicle.has_node("FunctionalHeadlight"):
+		if is_instance_valid(vehicle) and not _as_bool(vehicle.get("traffic_mode")) and vehicle.has_node("FunctionalHeadlight"):
 			has_player_headlights = true
 			break
 	if not has_player_headlights:
@@ -614,7 +618,7 @@ func _verify_world() -> void:
 		return
 	var detailed_car: Node3D
 	for vehicle in get_tree().get_nodes_in_group("vehicles"):
-		if not is_instance_valid(vehicle) or bool(vehicle.get("traffic_mode")):
+		if not is_instance_valid(vehicle) or _as_bool(vehicle.get("traffic_mode")):
 			continue
 		var candidate := vehicle as Node3D
 		if candidate.find_child("FrontWindshield", true, false) != null and candidate.find_child("SideMirror_1.0", true, false) != null and candidate.find_child("WheelHub_00", true, false) != null:
@@ -633,12 +637,12 @@ func _verify_world() -> void:
 	detailed_car.call("_update_nitro_visuals", true)
 	var all_nitro_active := true
 	for flame in nitro_flames:
-		all_nitro_active = all_nitro_active and bool(flame.emitting)
-	if not all_nitro_active or not bool(detailed_car.get("_nitro_light").visible):
+		all_nitro_active = all_nitro_active and _as_bool(flame.emitting)
+	if not all_nitro_active or not _as_bool(detailed_car.get("_nitro_light").visible):
 		_fail("Nitro boost did not activate exhaust flames and rear glow.")
 		return
 	detailed_car.call("_update_nitro_visuals", false)
-	if bool(detailed_car.get("_nitro_light").visible):
+	if _as_bool(detailed_car.get("_nitro_light").visible):
 		_fail("Nitro glow did not switch off after boost.")
 		return
 	if detailed_car.find_child("RegistrationPlate_Front", true, false) == null or detailed_car.find_child("RegistrationPlate_Rear", true, false) == null or detailed_car.find_child("RegistrationText_Front", true, false) == null or detailed_car.find_child("RegistrationText_Rear", true, false) == null:
@@ -658,14 +662,14 @@ func _verify_world() -> void:
 		return
 	var test_car: Node3D
 	for vehicle in get_tree().get_nodes_in_group("vehicles"):
-		if is_instance_valid(vehicle) and not bool(vehicle.get("traffic_mode")):
+		if is_instance_valid(vehicle) and not _as_bool(vehicle.get("traffic_mode")):
 			test_car = vehicle
 			break
 	var weather_controller := get_tree().get_nodes_in_group("weather_controller")[0]
 	weather_controller.set("_day_clock", 0.9)
 	test_car.set("entered", true)
 	test_car.call("refresh_headlights")
-	if not bool(test_car.get("_headlights_last_state")):
+	if not _as_bool(test_car.get("_headlights_last_state")):
 		_fail("Headlight state cache did not record the night transition.")
 		return
 	var headlight_nodes: Array = test_car.get("_headlight_nodes")
@@ -678,7 +682,7 @@ func _verify_world() -> void:
 		return
 	weather_controller.set("_day_clock", 0.3)
 	test_car.call("refresh_headlights")
-	if bool(test_car.get("_headlights_last_state")):
+	if _as_bool(test_car.get("_headlights_last_state")):
 		_fail("Headlight state cache did not record the daytime transition.")
 		return
 	for headlight in headlight_nodes:
@@ -699,7 +703,7 @@ func _verify_world() -> void:
 	weather_controller.call("_apply_weather")
 	var storm_text := str(weather_controller.call("get_weather_text"))
 	var storm_boat := get_node_or_null("Main/ViceCoastSpeedboat") as Node3D
-	if not bool(weather_controller.call("is_storming")) or not storm_text.begins_with("Гроза") or not bool(weather_controller.get("_rain").emitting):
+	if not _as_bool(weather_controller.call("is_storming")) or not storm_text.begins_with("Гроза") or not _as_bool(weather_controller.get("_rain").emitting):
 		_fail("Thunderstorm weather state, text or rainfall did not activate.")
 		return
 	if float(test_car.call("_get_weather_grip")) >= 0.65 or storm_boat == null or float(storm_boat.call("_get_weather_grip")) >= 0.85:
@@ -707,7 +711,7 @@ func _verify_world() -> void:
 		return
 	weather_controller.set("_lightning_clock", 0.01)
 	weather_controller.call("_update_storm_effects", 0.02)
-	if not bool(weather_controller.call("is_lightning_flash_active")):
+	if not _as_bool(weather_controller.call("is_lightning_flash_active")):
 		_fail("Thunderstorm lightning flash did not trigger.")
 		return
 	weather_controller.set("_weather_mode", "clear")
@@ -717,11 +721,11 @@ func _verify_world() -> void:
 		_fail("Vehicle brake lamps were not created.")
 		return
 	test_car.call("_update_brake_lights", true)
-	if not bool(test_car.call("are_brake_lights_on")):
+	if not _as_bool(test_car.call("are_brake_lights_on")):
 		_fail("Brake lamps did not brighten during braking.")
 		return
 	test_car.call("_update_brake_lights", false)
-	if bool(test_car.call("are_brake_lights_on")):
+	if _as_bool(test_car.call("are_brake_lights_on")):
 		_fail("Brake lamps did not return to normal brightness.")
 		return
 	test_car.call("set_turn_indicator", -1)
@@ -737,52 +741,52 @@ func _verify_world() -> void:
 		_fail("Tapping the active turn indicator did not switch it off.")
 		return
 	test_car.call("set_turn_indicator", -1)
-	if bool(test_car.call("set_turn_indicator", 2)) or int(test_car.call("get_turn_indicator_mode")) != -1:
+	if _as_bool(test_car.call("set_turn_indicator", 2)) or int(test_car.call("get_turn_indicator_mode")) != -1:
 		_fail("Invalid turn indicator mode was accepted or changed the active signal.")
 		return
 	var lighting_state: Dictionary = test_car.call("get_lighting_state")
 	test_car.call("set_hazard_lights", true)
-	if not bool(test_car.call("get_hazard_lights_enabled")) or int(test_car.call("get_turn_indicator_mode")) != 0:
+	if not _as_bool(test_car.call("get_hazard_lights_enabled")) or int(test_car.call("get_turn_indicator_mode")) != 0:
 		_fail("Hazard lights did not activate or clear the individual turn signal.")
 		return
 	test_car.call("_update_turn_signals", true, true, 0.1)
 	lighting_state = test_car.call("get_lighting_state")
-	if not bool(lighting_state.get("left_indicator", false)) or not bool(lighting_state.get("right_indicator", false)):
+	if not _as_bool(lighting_state.get("left_indicator", false)) or not _as_bool(lighting_state.get("right_indicator", false)):
 		_fail("Hazard lights did not activate both indicator sides.")
 		return
 	test_car.call("set_hazard_lights", false)
 	test_car.set("traffic_mode", true)
-	if bool(test_car.call("set_hazard_lights", true)) or bool(test_car.call("get_hazard_lights_enabled")):
+	if _as_bool(test_car.call("set_hazard_lights", true)) or _as_bool(test_car.call("get_hazard_lights_enabled")):
 		_fail("Traffic-controlled vehicles accepted a manual hazard-light override.")
 		return
 	test_car.set("traffic_mode", false)
-	if bool(test_car.call("get_hazard_lights_enabled")):
+	if _as_bool(test_car.call("get_hazard_lights_enabled")):
 		_fail("Hazard lights did not switch off.")
 		return
 	test_car.call("set_turn_indicator", -1)
-	if bool(test_car.call("get_hazard_lights_enabled")):
+	if _as_bool(test_car.call("get_hazard_lights_enabled")):
 		_fail("Selecting an individual turn signal did not disable hazard mode.")
 		return
 	test_car.call("set_turn_indicator", 0)
 	test_car.call("set_turn_indicator", -1)
 	test_car.call("_update_turn_signals", true, false, 0.1)
 	lighting_state = test_car.call("get_lighting_state")
-	if not bool(lighting_state.get("left_indicator", false)) or bool(lighting_state.get("right_indicator", false)):
+	if not _as_bool(lighting_state.get("left_indicator", false)) or _as_bool(lighting_state.get("right_indicator", false)):
 		_fail("Left turn indicator state was not set correctly.")
 		return
 	test_car.call("_update_turn_signals", false, true, 0.1)
 	lighting_state = test_car.call("get_lighting_state")
-	if bool(lighting_state.get("left_indicator", false)) or not bool(lighting_state.get("right_indicator", false)):
+	if _as_bool(lighting_state.get("left_indicator", false)) or not _as_bool(lighting_state.get("right_indicator", false)):
 		_fail("Right turn indicator state was not set correctly.")
 		return
 	test_car.call("_update_turn_signals", false, false, 0.1)
 	test_car.call("_update_reverse_lights", true)
 	lighting_state = test_car.call("get_lighting_state")
-	if not bool(lighting_state.get("reverse", false)):
+	if not _as_bool(lighting_state.get("reverse", false)):
 		_fail("Reverse lights did not activate.")
 		return
 	test_car.call("_update_reverse_lights", false)
-	if not bool(test_car.call("honk")) or bool(test_car.call("honk")):
+	if not _as_bool(test_car.call("honk")) or _as_bool(test_car.call("honk")):
 		_fail("Vehicle horn did not play or its cooldown did not prevent rapid repeats.")
 		return
 	test_car.call("set_nitro_charge", 42.0)
@@ -790,11 +794,11 @@ func _verify_world() -> void:
 	if not is_equal_approx(float(test_car.call("get_nitro_charge")), 42.0):
 		_fail("Nitro charge setter did not preserve the selected charge.")
 		return
-	if not bool(test_car.get("nitro_enabled")):
+	if not _as_bool(test_car.get("nitro_enabled")):
 		_fail("Nitro toggle did not enable boost mode.")
 		return
 	test_car.call("set_nitro_charge", 0.0)
-	if bool(test_car.get("nitro_enabled")) or bool(test_car.call("is_nitro_active")):
+	if _as_bool(test_car.get("nitro_enabled")) or _as_bool(test_car.call("is_nitro_active")):
 		_fail("Empty nitro tank did not disable boost mode.")
 		return
 	test_car.call("set_nitro_charge", 100.0)
@@ -875,7 +879,7 @@ func _verify_world() -> void:
 		if is_instance_valid(mark) and mark.visible:
 			_fail("Speedboat repair did not clear visual hull damage.")
 			return
-	if not bool(boat.call("honk")) or bool(boat.call("honk")):
+	if not _as_bool(boat.call("honk")) or _as_bool(boat.call("honk")):
 		_fail("Speedboat horn did not play or its cooldown did not prevent rapid repeats.")
 		return
 	boat.call("interact", player)
@@ -890,12 +894,12 @@ func _verify_world() -> void:
 	for wake in boat.get("_wake_emitters"):
 		if is_instance_valid(wake) and wake.emitting:
 			active_wake_count += 1
-	if active_wake_count != 2 or not bool(boat.get("_bow_spray").emitting):
+	if active_wake_count != 2 or not _as_bool(boat.get("_bow_spray").emitting):
 		_fail("Speedboat wake and bow spray did not activate at cruising speed.")
 		return
 	boat.set("speed", 0.0)
 	boat.call("_update_wake_effects")
-	if bool(boat.get("_bow_spray").emitting):
+	if _as_bool(boat.get("_bow_spray").emitting):
 		_fail("Speedboat bow spray remained active after stopping.")
 		return
 	boat.call("interact", player)
@@ -931,7 +935,7 @@ func _verify_world() -> void:
 		return
 	var migration_slot := ""
 	for slot in GameSave.list_slots():
-		if not bool(slot.get("exists", false)):
+		if not _as_bool(slot.get("exists", false)):
 			migration_slot = str(slot.get("id", ""))
 			break
 	if migration_slot.is_empty() or not GameSave.create_new_game(migration_slot):
@@ -995,7 +999,7 @@ func _verify_world() -> void:
 		return
 	resident.call("interact", player)
 	var contact_state: Dictionary = GameSave.load_game_state(migration_slot)
-	if int(contact_state.get("reputation", 0)) != 1 or contact_state.get("known_residents", []).size() != 1 or contact_state.get("resident_contacts", []).size() != 1 or not bool(contact_state.get("achievements", {}).get("first_contact", false)):
+	if int(contact_state.get("reputation", 0)) != 1 or contact_state.get("known_residents", []).size() != 1 or contact_state.get("resident_contacts", []).size() != 1 or not _as_bool(contact_state.get("achievements", {}).get("first_contact", false)):
 		_fail("First resident conversation did not save reputation, contact details and its achievement.")
 		return
 	var contact_money := int(contact_state.get("money", 0))
@@ -1016,11 +1020,11 @@ func _verify_world() -> void:
 	var rapport_test_now := int(resident_record.get("last_rapport_unix", 0)) + 120
 	var rapport_result: Dictionary = resident.call("_update_resident_relationship", rapport_test_state, rapport_test_now)
 	var rapport_record: Dictionary = rapport_test_state.get("resident_contacts", [])[0]
-	if int(rapport_result.get("rapport", 0)) != 2 or not bool(rapport_result.get("rapport_gained", false)) or int(rapport_test_state.get("reputation", 0)) != 2 or int(rapport_record.get("conversations", 0)) != 3:
+	if int(rapport_result.get("rapport", 0)) != 2 or not _as_bool(rapport_result.get("rapport_gained", false)) or int(rapport_test_state.get("reputation", 0)) != 2 or int(rapport_record.get("conversations", 0)) != 3:
 		_fail("Resident rapport did not increase after its persisted cooldown or update conversation history.")
 		return
 	var immediate_repeat: Dictionary = resident.call("_update_resident_relationship", rapport_test_state, rapport_test_now + 30)
-	if bool(immediate_repeat.get("rapport_gained", true)) or int(rapport_test_state.get("reputation", 0)) != 2:
+	if _as_bool(immediate_repeat.get("rapport_gained", true)) or int(rapport_test_state.get("reputation", 0)) != 2:
 		_fail("Resident rapport cooldown allowed rapid repeated interactions to farm reputation.")
 		return
 	var maximum_rapport := rapport_test_state.duplicate(true)
@@ -1051,7 +1055,7 @@ func _verify_world() -> void:
 		_fail("Resident trust milestone progress did not count rapport tiers correctly.")
 		return
 	var resident_unlocked: Array[Dictionary] = AchievementManager.evaluate(resident_achievement_probe)
-	if resident_unlocked.size() != 3 or not bool(resident_achievement_probe.get("achievements", {}).get("trusted_neighbor", false)) or not bool(resident_achievement_probe.get("achievements", {}).get("neighborhood_circle", false)) or not bool(resident_achievement_probe.get("achievements", {}).get("local_guide", false)) or int(resident_achievement_probe.get("money", 0)) != 1130:
+	if resident_unlocked.size() != 3 or not _as_bool(resident_achievement_probe.get("achievements", {}).get("trusted_neighbor", false)) or not _as_bool(resident_achievement_probe.get("achievements", {}).get("neighborhood_circle", false)) or not _as_bool(resident_achievement_probe.get("achievements", {}).get("local_guide", false)) or int(resident_achievement_probe.get("money", 0)) != 1130:
 		_fail("Resident trust milestones did not unlock their achievements and rewards exactly.")
 		return
 	var secret_reward := int(lighthouse_secret.get("reward"))
@@ -1061,7 +1065,7 @@ func _verify_world() -> void:
 	var secret_achievement_history: Array = secret_state.get("achievement_history", [])
 	for achievement in secret_achievement_history:
 		secret_achievement_total += int(achievement.get("reward", 0))
-	if int(secret_state.get("money", 0)) != secret_reward + secret_achievement_total or not bool(secret_state.get("discoveries", {}).get("Секрет маяка", false)) or secret_state.get("discovery_history", []).size() != 1 or not bool(secret_state.get("achievements", {}).get("first_secret", false)):
+	if int(secret_state.get("money", 0)) != secret_reward + secret_achievement_total or not _as_bool(secret_state.get("discoveries", {}).get("Секрет маяка", false)) or secret_state.get("discovery_history", []).size() != 1 or not _as_bool(secret_state.get("achievements", {}).get("first_secret", false)):
 		_fail("Secret reward or achievement payout was not saved correctly.")
 		return
 	var money_after_secret := int(secret_state.get("money", 0))
@@ -1120,11 +1124,11 @@ func _verify_world() -> void:
 	android_back_event.keycode = KEY_ESCAPE
 	android_back_event.pressed = true
 	world.hud.call("_unhandled_input", android_back_event)
-	if not get_tree().paused or not bool(world.hud.get("pause_overlay").visible):
+	if not get_tree().paused or not _as_bool(world.hud.get("pause_overlay").visible):
 		_fail("Android back/Escape key did not open the pause menu.")
 		return
 	world.hud.call("_unhandled_input", android_back_event)
-	if get_tree().paused or bool(world.hud.get("pause_overlay").visible):
+	if get_tree().paused or _as_bool(world.hud.get("pause_overlay").visible):
 		_fail("Android back/Escape key did not resume the game.")
 		return
 	if AchievementManager.get_definitions().size() < 21:
@@ -1413,7 +1417,7 @@ func _verify_world() -> void:
 		garage_node.call("upgrade_nearby", player, "brakes")
 	var maxed_levels: Dictionary = owned_car.call("get_upgrade_data")
 	service_state = GameSave.load_game_state(migration_slot)
-	if int(maxed_levels.get("engine", 0)) != 3 or int(maxed_levels.get("handling", 0)) != 3 or int(maxed_levels.get("brakes", 0)) != 3 or int(maxed_levels.get("tires", 0)) != 1 or not bool(service_state.get("achievements", {}).get("master_tuner", false)):
+	if int(maxed_levels.get("engine", 0)) != 3 or int(maxed_levels.get("handling", 0)) != 3 or int(maxed_levels.get("brakes", 0)) != 3 or int(maxed_levels.get("tires", 0)) != 1 or not _as_bool(service_state.get("achievements", {}).get("master_tuner", false)):
 		_fail("Fully upgraded vehicle did not unlock the master tuner achievement.")
 		return
 	if int(service_state.get("money", 0)) != 720:
@@ -1442,7 +1446,7 @@ func _verify_world() -> void:
 	if hud_probe.find_child("HazardButton", true, false) == null or hud_probe.get("hazard_button") == null or hud_probe.get("indicator_left_button") == null or hud_probe.get("indicator_right_button") == null:
 		_fail("Mobile driving HUD is missing the hazard or turn-indicator controls.")
 		return
-	if bool(hud_probe.get("hazard_button").visible) or bool(hud_probe.get("indicator_left_button").visible) or bool(hud_probe.get("indicator_right_button").visible):
+	if _as_bool(hud_probe.get("hazard_button").visible) or _as_bool(hud_probe.get("indicator_left_button").visible) or _as_bool(hud_probe.get("indicator_right_button").visible):
 		_fail("Vehicle lighting controls should stay hidden when the player is on foot.")
 		return
 	var previous_active_state: Dictionary = GameSave.active_state.duplicate(true)
