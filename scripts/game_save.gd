@@ -155,9 +155,9 @@ func _normalize_state(raw_state: Dictionary) -> Dictionary:
 	for key in ["mission_states", "mission_objective_steps", "discoveries", "achievements", "city_event_cooldowns", "city_event_stats", "world_flags", "wanted_state", "watercraft_state", "world_stats", "active_activity", "active_city_event"]:
 		if not state.get(key) is Dictionary:
 			state[key] = _default_state()[key]
-	for key in ["owned_vehicles", "completed_activities", "known_residents", "resident_contacts"]:
+	for key in ["owned_vehicles", "completed_activities", "known_residents"]:
 		state[key] = _sanitize_string_array(state.get(key, []))
-	for key in ["owned_vehicle_states", "inventory", "mission_history", "achievement_history", "discovery_history"]:
+	for key in ["owned_vehicle_states", "inventory", "mission_history", "achievement_history", "discovery_history", "resident_contacts"]:
 		state[key] = _sanitize_dictionary_array(state.get(key, []))
 
 	state["money"] = maxi(0, int(_finite_number(state.get("money", 0), 0.0)))
