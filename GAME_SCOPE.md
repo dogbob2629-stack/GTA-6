@@ -103,6 +103,7 @@ The following systems now exist in the playable project blockout and pass the re
 - Third-person player, mobile joystick and camera drag controls.
 - Drivable vehicle prototype, autonomous road traffic, collision wear and basic engine/impact sounds.
 - Pedestrian patrol routes and contextual interaction.
+- Autonomous traffic progressively yields to crossing pedestrians and approaches red traffic lights with stopping distances adjusted for wet-road grip.
 - Three-step introductory mission chain and collectible discovery markers.
 - Local profile, three protected save slots, settings persistence, and cached active save state.
 - Wanted heat/decay, a mobile wanted indicator, dynamic police pursuit cars, looping siren, and a non-violent stop/capture outcome.
