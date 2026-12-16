@@ -107,6 +107,11 @@ func _play_2d(stream: AudioStream, volume_db: float = 0.0, bus_name: String = "S
 	player.finished.connect(player.queue_free)
 	player.play()
 
+func release_world(parent: Node3D) -> void:
+	if _ambience_parent == parent or not is_instance_valid(_ambience_parent):
+		_ambience_parent = null
+	stop_transient_players()
+
 func stop_transient_players() -> void:
 	## Stop and release one-shot SFX/UI players before controlled shutdown (e.g. CI smoke tests).
 	for child in get_children():
