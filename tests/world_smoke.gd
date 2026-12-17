@@ -209,6 +209,16 @@ func _verify_world() -> void:
 		_fail("Pedestrian crowd-avoidance LOD did not increase its refresh interval with distance.")
 		stagger_probe.queue_free()
 		return
+	if not stagger_probe.has_method("_get_greeting_arm_swing"):
+		_fail("Pedestrian greeting animation helper is missing.")
+		stagger_probe.queue_free()
+		return
+	var greeting_pose_a := float(stagger_probe.call("_get_greeting_arm_swing", 0.0))
+	var greeting_pose_b := float(stagger_probe.call("_get_greeting_arm_swing", 0.224399))
+	if absf(greeting_pose_a) > 0.001 or greeting_pose_b < 0.30:
+		_fail("Pedestrian greeting gesture does not animate through a visible wave.")
+		stagger_probe.queue_free()
+		return
 	var near_visual_interval := float(stagger_probe.call("_get_visual_animation_interval_for_distance", 12.0))
 	var mid_visual_interval := float(stagger_probe.call("_get_visual_animation_interval_for_distance", 42.0))
 	var far_visual_interval := float(stagger_probe.call("_get_visual_animation_interval_for_distance", 90.0))
