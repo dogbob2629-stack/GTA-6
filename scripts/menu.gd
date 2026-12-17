@@ -5,6 +5,7 @@ var root_box: VBoxContainer
 var scroll: ScrollContainer
 var message_label: Label
 var onboarding_step := 0
+var onboarding_body: Label
 const ONBOARDING_LESSONS := [
 	{"title": "ДВИЖЕНИЕ И КАМЕРА", "body": "На телефоне веди персонажа виртуальным джойстиком слева. Проводи пальцем по правой части экрана, чтобы осмотреться. На компьютере используй WASD и мышь."},
 	{"title": "ДЕЙСТВИЯ И ПРЫЖОК", "body": "Подходи к отмеченным объектам и нажимай ДЕЙСТВИЕ. Кнопки БЕГ и ПРЫЖОК помогают перемещаться по городу. Следи за запасом выносливости."},
@@ -77,6 +78,7 @@ func _show_first_launch() -> void:
 	lesson_title.add_theme_color_override("font_color", Color(0.55, 0.88, 1.0))
 	root_box.add_child(lesson_title)
 	var lesson_body := Label.new()
+	onboarding_body = lesson_body
 	lesson_body.name = "OnboardingLessonBody"
 	lesson_body.text = str(lesson["body"])
 	lesson_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
