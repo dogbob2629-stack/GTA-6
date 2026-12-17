@@ -3,6 +3,7 @@ extends Node
 const CITY_EVENT_SCRIPT = preload("res://scripts/city_event.gd")
 const SIDE_ACTIVITY_SCRIPT = preload("res://scripts/side_activity.gd")
 const MOBILE_HUD_SCRIPT = preload("res://scripts/mobile_hud.gd")
+const MENU_SCRIPT = preload("res://scripts/menu.gd")
 const PEDESTRIAN_SCRIPT = preload("res://scripts/pedestrian.gd")
 
 var world: Node3D
@@ -75,6 +76,18 @@ func _verify_world() -> void:
 		return
 	GameSave.settings["graphics_mode"] = previous_graphics_mode
 	GameSave.save_settings()
+	var menu_probe := MENU_SCRIPT.new() as Control
+	add_child(menu_probe)
+	menu_probe.call("_show_settings")
+	var graphics_selector := menu_probe.find_child("GraphicsProfileSelector", true, false) as OptionButton
+	var graphics_warning := menu_probe.find_child("RealisticGraphicsWarning", true, false) as Label
+	if graphics_selector == null or graphics_selector.item_count != 2 or graphics_selector.get_item_text(0) != "Обычная графика" or graphics_selector.get_item_text(1) != "Реалистичная графика":
+		_fail("Settings must expose exactly the Standard and Realistic graphics profiles.")
+		return
+	if graphics_warning == null or not graphics_warning.text.contains("FPS") or not graphics_warning.text.contains("батареи"):
+		_fail("Realistic graphics settings must warn about performance, heat and battery impact.")
+		return
+	menu_probe.free()
 	var engine_stream_a := AudioSystem.create_engine_stream()
 	var engine_stream_b := AudioSystem.create_engine_stream()
 	if engine_stream_a != engine_stream_b:
