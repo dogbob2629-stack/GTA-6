@@ -76,6 +76,7 @@ var _nitro_light: OmniLight3D
 var _skid_mark_timer := 0.0
 var _skid_mark_nodes: Array[Node3D] = []
 var _skid_audio: AudioStreamPlayer3D
+var _tire_spray_nodes: Array[CPUParticles3D] = []
 
 func _ready() -> void:
 	_base_max_speed = max_speed
@@ -88,6 +89,7 @@ func _ready() -> void:
 	if not weather_nodes.is_empty():
 		_weather_controller = weather_nodes[0]
 	_build_car()
+	_build_tire_spray_effects()
 	if has_node("/root/AudioSystem"):
 		_engine_audio = AudioStreamPlayer3D.new()
 		_engine_audio.name = "EngineAudio"
@@ -105,6 +107,51 @@ func _ready() -> void:
 		_skid_audio.max_distance = 36.0
 		_skid_audio.position = Vector3(0, 0.20, 0)
 		add_child(_skid_audio)
+
+
+func _build_tire_spray_effects() -> void:
+	if traffic_mode or traffic_vehicle_type == "bus":
+		return
+	for side in [-1.0, 1.0]:
+		for rear in [-1.0, 1.0]:
+			var spray := CPUParticles3D.new()
+			spray.name = "TireWaterSpray_%s_%s" % [str(side), str(rear)]
+			spray.amount = 10
+			spray.lifetime = 0.38
+			spray.emitting = false
+			spray.direction = Vector3(side * 0.48, 0.10, 1.0)
+			spray.spread = 32.0
+			spray.gravity = Vector3(0.0, -1.8, 0.0)
+			spray.initial_velocity_min = 1.0
+			spray.initial_velocity_max = 2.8
+			spray.scale_amount_min = 0.025
+			spray.scale_amount_max = 0.07
+			spray.color = Color(0.58, 0.76, 0.86, 0.34)
+			var mist_mesh := SphereMesh.new()
+			mist_mesh.radius = 0.075
+			mist_mesh.height = 0.15
+			spray.mesh = mist_mesh
+			spray.position = Vector3(side * 0.92, 0.32, rear * 1.35)
+			add_child(spray)
+			_tire_spray_nodes.append(spray)
+
+
+func _should_emit_tire_spray(current_speed: float, weather_mode: String) -> bool:
+	if traffic_mode or traffic_vehicle_type == "bus" or absf(current_speed) < 5.0:
+		return false
+	return weather_mode == "rain" or weather_mode == "storm"
+
+
+func _update_tire_spray() -> void:
+	var weather_mode := ""
+	if is_instance_valid(_weather_controller) and _weather_controller.has_method("get_weather_mode"):
+		weather_mode = str(_weather_controller.call("get_weather_mode"))
+	var active := _should_emit_tire_spray(speed, weather_mode)
+	for spray in _tire_spray_nodes:
+		if is_instance_valid(spray):
+			spray.emitting = active
+
+
 
 func _process(delta: float) -> void:
 	_light_check_clock += delta
@@ -156,6 +203,7 @@ func _physics_process(delta: float) -> void:
 			_update_nitro_visuals(false)
 			_stop_engine_audio()
 			_update_skid_audio(0.0)
+			_update_tire_spray()
 		return
 	var drive := Vector2.ZERO
 	if driver.has_method("get_drive_input"):
@@ -192,6 +240,7 @@ func _physics_process(delta: float) -> void:
 	var braking_intensity := clampf((absf(previous_speed) - absf(speed)) / maxf(braking * delta, 0.001), 0.0, 1.0)
 	_update_skid_marks(delta, steering, braking_intensity)
 	_update_skid_audio(maxf(absf(steering), braking_intensity) if _should_emit_skid_marks(speed, steering, braking_intensity) else 0.0)
+	_update_tire_spray()
 	driver.global_position = global_position + Vector3(0, 1.4, 0)
 	_update_engine_audio()
 
