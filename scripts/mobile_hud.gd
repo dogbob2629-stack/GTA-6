@@ -24,6 +24,7 @@ var map_clear_button: Button
 var inventory_button: Button
 var journal_button: Button
 var sprint_button: Button
+var jump_button: Button
 var horn_button: Button
 var indicator_left_button: Button
 var indicator_right_button: Button
@@ -62,6 +63,8 @@ func _process(delta: float) -> void:
 	if horn_button and target_player:
 		var active_vehicle: Variant = target_player.current_vehicle
 		var in_car: bool = active_vehicle is Node3D and is_instance_valid(active_vehicle) and active_vehicle.has_method("honk")
+		if jump_button:
+			jump_button.visible = not in_car
 		horn_button.visible = in_car
 		indicator_left_button.visible = in_car
 		indicator_right_button.visible = in_car
@@ -305,6 +308,13 @@ func _build_ui() -> void:
 	sprint_button.custom_minimum_size = Vector2(126, 42)
 	sprint_button.toggled.connect(_on_sprint_toggled)
 	root.add_child(sprint_button)
+	jump_button = Button.new()
+	jump_button.name = "JumpButton"
+	jump_button.text = "ПРЫЖОК"
+	jump_button.custom_minimum_size = Vector2(126, 42)
+	jump_button.z_index = 20
+	jump_button.pressed.connect(_on_jump_pressed)
+	root.add_child(jump_button)
 	horn_button = Button.new()
 	horn_button.text = "СИГНАЛ"
 	horn_button.custom_minimum_size = Vector2(112, 42)
@@ -474,6 +484,8 @@ func _layout_ui() -> void:
 		pause_button.position = Vector2(size.x - 112, 154)
 	if sprint_button:
 		sprint_button.position = Vector2(size.x - 158, size.y - 164)
+	if jump_button:
+		jump_button.position = Vector2(size.x - 158, size.y - 214)
 	if horn_button:
 		horn_button.position = Vector2(size.x - 158, size.y - 214)
 	if indicator_left_button:
@@ -970,6 +982,10 @@ func _use_inventory_item(index: int) -> void:
 func _on_sprint_toggled(enabled: bool) -> void:
 	if target_player and target_player.has_method("set_mobile_sprint"):
 		target_player.set_mobile_sprint(enabled)
+
+func _on_jump_pressed() -> void:
+	if target_player and target_player.has_method("request_jump"):
+		target_player.request_jump()
 
 func _close_shop() -> void:
 	if shop_panel and is_instance_valid(shop_panel):
