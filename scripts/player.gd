@@ -4,6 +4,7 @@ extends CharacterBody3D
 @export var sprint_speed := 8.0
 @export var acceleration := 18.0
 @export var gravity := 19.6
+@export var jump_velocity := 7.2
 @export var look_sensitivity := 0.0035
 @export var min_pitch_degrees := -48.0
 @export var max_pitch_degrees := 24.0
@@ -22,6 +23,7 @@ var message_time := 0.0
 var health := 100.0
 var stamina := 100.0
 var mobile_sprinting := false
+var _jump_requested := false
 var _bus_passenger_mode := false
 var _fall_speed := 0.0
 var _footstep_timer := 0.0
@@ -59,7 +61,12 @@ func _physics_process(delta: float) -> void:
 	var speed := sprint_speed if is_sprinting else walk_speed
 	velocity.x = move_toward(velocity.x, direction.x * speed, acceleration * delta)
 	velocity.z = move_toward(velocity.z, direction.z * speed, acceleration * delta)
-	if not is_on_floor():
+	var jump_started := false
+	if is_on_floor() and (_jump_requested or Input.is_action_just_pressed("jump")):
+		velocity.y = jump_velocity
+		jump_started = true
+	_jump_requested = false
+	if not is_on_floor() or jump_started:
 		velocity.y -= gravity * delta
 		_fall_speed = maxf(_fall_speed, -velocity.y)
 	else:
@@ -173,6 +180,10 @@ func interact_nearby() -> void:
 
 func set_mobile_sprint(enabled: bool) -> void:
 	mobile_sprinting = enabled
+
+func request_jump() -> void:
+	if current_vehicle == null:
+		_jump_requested = true
 
 func take_damage(amount: float, reason: String = "Повреждение") -> void:
 	if amount <= 0.0:
