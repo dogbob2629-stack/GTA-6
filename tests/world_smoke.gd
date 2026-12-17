@@ -5,6 +5,7 @@ const SIDE_ACTIVITY_SCRIPT = preload("res://scripts/side_activity.gd")
 const MOBILE_HUD_SCRIPT = preload("res://scripts/mobile_hud.gd")
 const MENU_SCRIPT = preload("res://scripts/menu.gd")
 const PEDESTRIAN_SCRIPT = preload("res://scripts/pedestrian.gd")
+const VEHICLE_SCRIPT = preload("res://scripts/vehicle.gd")
 
 var world: Node3D
 
@@ -122,6 +123,27 @@ func _verify_world() -> void:
 	if menu_probe.call("_saved_entry_count", ["mission_a", "mission_b"]) != 2 or menu_probe.call("_saved_entry_count", {"a": true, "b": false, "c": "completed"}) != 2:
 		_fail("Statistics progress counters did not count saved entries correctly.")
 		return
+	var skid_probe := CharacterBody3D.new()
+	skid_probe.set_script(VEHICLE_SCRIPT)
+	if not bool(skid_probe.call("_should_emit_skid_marks", 12.0, 0.82, 0.0)):
+		_fail("Hard cornering at speed did not trigger tire skid marks.")
+		return
+	if not bool(skid_probe.call("_should_emit_skid_marks", 12.0, 0.0, 0.78)):
+		_fail("Hard braking at speed did not trigger tire skid marks.")
+		return
+	if bool(skid_probe.call("_should_emit_skid_marks", 5.0, 0.95, 0.9)):
+		_fail("Tire skid marks were emitted below the minimum speed.")
+		return
+	skid_probe.set("traffic_vehicle_type", "bus")
+	if bool(skid_probe.call("_should_emit_skid_marks", 16.0, 0.95, 0.9)):
+		_fail("Bus traffic should not create player tire skid marks.")
+		return
+	skid_probe.set("traffic_vehicle_type", "car")
+	skid_probe.set("traffic_mode", true)
+	if bool(skid_probe.call("_should_emit_skid_marks", 16.0, 0.95, 0.9)):
+		_fail("Autonomous traffic should not create player tire skid marks.")
+		return
+	skid_probe.free()
 	menu_probe.free()
 	var engine_stream_a := AudioSystem.create_engine_stream()
 	var engine_stream_b := AudioSystem.create_engine_stream()
