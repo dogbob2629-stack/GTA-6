@@ -156,6 +156,9 @@ func _verify_world() -> void:
 	if bool(crouch_probe.call("_is_crouching")):
 		_fail("Player crouch stance did not return to standing.")
 		return
+	if not crouch_probe.has_method("_has_standing_clearance"):
+		_fail("Player crouch controller is missing standing-clearance validation.")
+		return
 	crouch_probe.free()
 	var steering_probe := CharacterBody3D.new()
 	steering_probe.set_script(VEHICLE_SCRIPT)
