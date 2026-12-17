@@ -75,6 +75,7 @@ var _nitro_flame_nodes: Array[CPUParticles3D] = []
 var _nitro_light: OmniLight3D
 var _skid_mark_timer := 0.0
 var _skid_mark_nodes: Array[Node3D] = []
+var _skid_audio: AudioStreamPlayer3D
 
 func _ready() -> void:
 	_base_max_speed = max_speed
@@ -96,6 +97,14 @@ func _ready() -> void:
 		_engine_audio.max_distance = 55.0
 		_engine_audio.position = Vector3(0, 0.65, 0)
 		add_child(_engine_audio)
+		_skid_audio = AudioStreamPlayer3D.new()
+		_skid_audio.name = "TireSquealAudio"
+		_skid_audio.stream = AudioSystem.create_tire_squeal_stream()
+		_skid_audio.bus = "SFX"
+		_skid_audio.volume_db = -26.0
+		_skid_audio.max_distance = 36.0
+		_skid_audio.position = Vector3(0, 0.20, 0)
+		add_child(_skid_audio)
 
 func _process(delta: float) -> void:
 	_light_check_clock += delta
@@ -146,6 +155,7 @@ func _physics_process(delta: float) -> void:
 			_update_brake_lights(false)
 			_update_nitro_visuals(false)
 			_stop_engine_audio()
+			_update_skid_audio(0.0)
 		return
 	var drive := Vector2.ZERO
 	if driver.has_method("get_drive_input"):
@@ -181,6 +191,7 @@ func _physics_process(delta: float) -> void:
 	_rotate_wheels(delta)
 	var braking_intensity := clampf((absf(previous_speed) - absf(speed)) / maxf(braking * delta, 0.001), 0.0, 1.0)
 	_update_skid_marks(delta, steering, braking_intensity)
+	_update_skid_audio(maxf(absf(steering), braking_intensity) if _should_emit_skid_marks(speed, steering, braking_intensity) else 0.0)
 	driver.global_position = global_position + Vector3(0, 1.4, 0)
 	_update_engine_audio()
 
@@ -552,6 +563,56 @@ func _should_emit_skid_marks(current_speed: float, steering: float, braking_inte
 	return absf(steering) >= 0.72 or braking_intensity >= 0.62
 
 
+
+func _update_skid_audio(intensity: float) -> void:
+	if not is_instance_valid(_skid_audio):
+		return
+	var strength := clampf(intensity, 0.0, 1.0)
+	if strength <= 0.0:
+		if _skid_audio.playing:
+			_skid_audio.stop()
+		return
+	if not _skid_audio.playing:
+		_skid_audio.play()
+	_skid_audio.volume_db = lerpf(-26.0, -9.0, strength)
+	_skid_audio.pitch_scale = lerpf(0.88, 1.18, strength)
+
+
+func _should_emit_impact_sparks(impact_speed: float) -> bool:
+	return impact_speed >= 8.0
+
+
+func _spawn_impact_sparks(impact_position: Vector3, impact_normal: Vector3, strength: float) -> void:
+	var parent: Node = get_tree().current_scene if get_tree().current_scene != null else get_parent()
+	if not is_instance_valid(parent):
+		return
+	var sparks := CPUParticles3D.new()
+	sparks.name = "VehicleImpactSparks"
+	sparks.amount = 18
+	sparks.lifetime = 0.42
+	sparks.one_shot = true
+	sparks.explosiveness = 0.94
+	sparks.direction = impact_normal.normalized()
+	sparks.spread = 58.0
+	sparks.gravity = Vector3(0.0, -5.5, 0.0)
+	sparks.initial_velocity_min = 2.0 * strength
+	sparks.initial_velocity_max = 6.0 * strength
+	sparks.scale_amount_min = 0.025
+	sparks.scale_amount_max = 0.075
+	sparks.color = Color(1.0, 0.56, 0.16, 0.95)
+	var spark_mesh := SphereMesh.new()
+	spark_mesh.radius = 0.045
+	spark_mesh.height = 0.09
+	sparks.mesh = spark_mesh
+	parent.add_child(sparks)
+	sparks.global_position = impact_position + impact_normal.normalized() * 0.035
+	sparks.emitting = true
+	var cleanup := sparks.create_tween()
+	cleanup.tween_interval(0.9)
+	cleanup.tween_callback(sparks.queue_free)
+
+
+
 func _update_skid_marks(delta: float, steering: float, braking_intensity: float) -> void:
 	_skid_mark_timer = maxf(0.0, _skid_mark_timer - delta)
 	if not _should_emit_skid_marks(speed, steering, braking_intensity) or _skid_mark_timer > 0.0:
@@ -601,6 +662,8 @@ func _process_impact_damage() -> void:
 	var impact_speed := absf(speed)
 	if impact_speed < 5.0:
 		return
+	if _should_emit_impact_sparks(impact_speed):
+		_spawn_impact_sparks(collision.get_position(), collision.get_normal(), clampf(impact_speed / 20.0, 0.45, 1.8))
 	var damage := clampf((impact_speed - 4.0) * 1.15, 1.0, 24.0)
 	durability = maxf(0.0, durability - damage)
 	if has_node("/root/AudioSystem"):
