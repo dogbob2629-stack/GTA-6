@@ -135,6 +135,17 @@ func _verify_world() -> void:
 	if not is_equal_approx(float(crouch_probe.call("_get_crouch_speed_multiplier")), 0.52) or not is_equal_approx(float(crouch_probe.call("_get_crouch_capsule_height")), 1.15):
 		_fail("Player crouch movement profile is not configured correctly.")
 		return
+	crouch_probe.set("mobile_sprinting", true)
+	crouch_probe.call("set_mobile_crouch", true)
+	crouch_probe.call("_update_crouch_state", 0.1, true)
+	if not bool(crouch_probe.get("mobile_crouching")) or bool(crouch_probe.get("mobile_sprinting")) or not bool(crouch_probe.call("_is_crouching")):
+		_fail("Crouching did not disable sprint and activate the crouch stance.")
+		return
+	crouch_probe.call("set_mobile_crouch", false)
+	crouch_probe.call("_update_crouch_state", 0.2, false)
+	if bool(crouch_probe.call("_is_crouching")):
+		_fail("Player crouch stance did not return to standing.")
+		return
 	crouch_probe.free()
 	var steering_probe := CharacterBody3D.new()
 	steering_probe.set_script(VEHICLE_SCRIPT)
