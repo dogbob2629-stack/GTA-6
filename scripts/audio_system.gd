@@ -10,8 +10,11 @@ const MAX_CACHED_STREAMS := 48
 var _ambience_parent: Node3D
 var _stream_cache: Dictionary = {}
 var _stream_cache_order: Array[String] = []
+var _sfx_rng := RandomNumberGenerator.new()
+var _footstep_variant := 0
 
 func _ready() -> void:
+	_sfx_rng.randomize()
 	_ensure_bus("Music")
 	_ensure_bus("Ambience")
 	_ensure_bus("SFX")
@@ -120,10 +123,11 @@ func _build_tone(frequency: float, duration: float, volume: float, waveform: Str
 		stream.loop_end = count
 	return stream
 
-func _play_2d(stream: AudioStream, volume_db: float = 0.0, bus_name: String = "SFX") -> void:
+func _play_2d(stream: AudioStream, volume_db: float = 0.0, bus_name: String = "SFX", pitch_scale: float = 1.0) -> void:
 	var player := AudioStreamPlayer.new()
 	player.stream = stream
 	player.volume_db = volume_db
+	player.pitch_scale = clampf(pitch_scale, 0.75, 1.3)
 	player.bus = bus_name
 	add_child(player)
 	player.finished.connect(player.queue_free)
@@ -152,7 +156,13 @@ func play_ui() -> void:
 	_play_2d(_make_tone(720.0, UI_DURATION, 0.18), -7.0, "UI")
 
 func play_footstep() -> void:
-	_play_2d(_make_tone(95.0, FOOTSTEP_DURATION, 0.34, "noise", 0.72), -5.0)
+	# Rotate through original procedural footstep textures so repeated steps do not sound identical.
+	_footstep_variant = (_footstep_variant + 1) % 4
+	var frequencies := [82.0, 94.0, 108.0, 88.0]
+	var noise_amounts := [0.88, 0.72, 0.80, 0.94]
+	var volumes := [0.30, 0.34, 0.29, 0.32]
+	var stream := _make_tone(frequencies[_footstep_variant], FOOTSTEP_DURATION, volumes[_footstep_variant], "noise", noise_amounts[_footstep_variant])
+	_play_2d(stream, -5.0 + _sfx_rng.randf_range(-2.0, 1.0), "SFX", _sfx_rng.randf_range(0.90, 1.10))
 
 func play_alert() -> void:
 	_play_2d(_make_tone(880.0, ALERT_DURATION, 0.24, "square", 0.0), -8.0, "SFX")
