@@ -123,6 +123,12 @@ func _verify_world() -> void:
 	if menu_probe.call("_saved_entry_count", ["mission_a", "mission_b"]) != 2 or menu_probe.call("_saved_entry_count", {"a": true, "b": false, "c": "completed"}) != 2:
 		_fail("Statistics progress counters did not count saved entries correctly.")
 		return
+	var impact_probe := CharacterBody3D.new()
+	impact_probe.set_script(VEHICLE_SCRIPT)
+	if not bool(impact_probe.call("_should_emit_impact_sparks", 8.0)) or bool(impact_probe.call("_should_emit_impact_sparks", 7.9)):
+		_fail("Vehicle impact sparks threshold is inconsistent.")
+		return
+	impact_probe.free()
 	var skid_probe := CharacterBody3D.new()
 	skid_probe.set_script(VEHICLE_SCRIPT)
 	if not bool(skid_probe.call("_should_emit_skid_marks", 12.0, 0.82, 0.0)):
@@ -152,6 +158,10 @@ func _verify_world() -> void:
 		return
 	if AudioSystem.get_cached_stream_count() > AudioSystem.MAX_CACHED_STREAMS:
 		_fail("Procedural audio stream cache exceeded its configured memory limit.")
+		return
+	var tire_squeal_stream := AudioSystem.create_tire_squeal_stream()
+	if tire_squeal_stream.loop_mode != AudioStreamWAV.LOOP_FORWARD or tire_squeal_stream.data.size() < AudioSystem.MIX_RATE * 2:
+		_fail("Procedural tire squeal must have a valid continuous audio loop.")
 		return
 	var siren_stream := AudioSystem.create_siren_stream()
 	if siren_stream.data.size() < AudioSystem.MIX_RATE * 3 or siren_stream.loop_mode != AudioStreamWAV.LOOP_FORWARD or siren_stream.loop_end != AudioSystem.MIX_RATE * 1.6:
