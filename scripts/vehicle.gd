@@ -54,6 +54,8 @@ var _brake_caliper_nodes: Array[MeshInstance3D] = []
 var _headlight_nodes: Array[SpotLight3D] = []
 var _brake_lamp_nodes: Array[MeshInstance3D] = []
 var _brake_lights_active := false
+var _damage_scratch_nodes: Array[MeshInstance3D] = []
+var _damage_smoke: CPUParticles3D
 var _indicator_lamps_left: Array[MeshInstance3D] = []
 var _indicator_lamps_right: Array[MeshInstance3D] = []
 var _reverse_lamp_nodes: Array[MeshInstance3D] = []
@@ -822,11 +824,22 @@ func set_durability(value: float) -> void:
 	durability = clampf(value, 0.0, 100.0)
 	_apply_condition_effects()
 
+func _get_damage_visual_intensity(condition: float) -> float:
+	return clampf((100.0 - clampf(condition, 0.0, 100.0)) / 100.0, 0.0, 1.0)
+
+
 func _apply_condition_effects() -> void:
 	var upgraded_speed := _base_max_speed + float(_engine_upgrade_level) * 2.2
 	max_speed = minf(upgraded_speed, 12.0) if durability < 30.0 else upgraded_speed
+	var damage_intensity := _get_damage_visual_intensity(durability)
 	if _paint_material:
-		_paint_material.albedo_color = vehicle_color if durability >= 65.0 else vehicle_color.darkened(0.48)
+		_paint_material.albedo_color = vehicle_color.darkened(damage_intensity * 0.48)
+	for index in range(_damage_scratch_nodes.size()):
+		var scratch := _damage_scratch_nodes[index]
+		if is_instance_valid(scratch):
+			scratch.visible = damage_intensity >= 0.24 + float(index % 3) * 0.12
+	if is_instance_valid(_damage_smoke):
+		_damage_smoke.emitting = durability <= 28.0
 
 func repair() -> void:
 	durability = 100.0
@@ -916,6 +929,45 @@ func _build_car() -> void:
 	body.material_override = _paint_material
 	body.position.y = 1.12 if is_bus else 0.8
 	add_child(body)
+
+	if not is_bus:
+		var scratch_material := StandardMaterial3D.new()
+		scratch_material.albedo_color = Color(0.055, 0.060, 0.065, 0.88)
+		scratch_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		scratch_material.roughness = 0.94
+		for scratch_index in range(4):
+			var scratch_mark := MeshInstance3D.new()
+			scratch_mark.name = "VehicleDamageScratch_%02d" % scratch_index
+			var scratch_mesh := BoxMesh.new()
+			scratch_mesh.size = Vector3(0.012, 0.035 + float(scratch_index % 2) * 0.025, 0.42 + float(scratch_index % 3) * 0.13)
+			scratch_mark.mesh = scratch_mesh
+			scratch_mark.material_override = scratch_material
+			var side := -1.0 if scratch_index % 2 == 0 else 1.0
+			scratch_mark.position = Vector3(side * 1.006, 0.78 + float(scratch_index % 2) * 0.12, -0.95 + float(scratch_index) * 0.53)
+			scratch_mark.rotation.y = float(scratch_index % 2) * 0.12
+			scratch_mark.visible = false
+			add_child(scratch_mark)
+			_damage_scratch_nodes.append(scratch_mark)
+		_damage_smoke = CPUParticles3D.new()
+		_damage_smoke.name = "CriticalVehicleDamageSmoke"
+		_damage_smoke.amount = 14
+		_damage_smoke.lifetime = 1.35
+		_damage_smoke.emitting = false
+		_damage_smoke.direction = Vector3(0.0, 1.0, 0.0)
+		_damage_smoke.spread = 18.0
+		_damage_smoke.gravity = Vector3(0.0, 0.35, 0.0)
+		_damage_smoke.initial_velocity_min = 0.25
+		_damage_smoke.initial_velocity_max = 0.85
+		_damage_smoke.scale_amount_min = 0.06
+		_damage_smoke.scale_amount_max = 0.18
+		_damage_smoke.color = Color(0.20, 0.21, 0.22, 0.42)
+		var smoke_mesh := SphereMesh.new()
+		smoke_mesh.radius = 0.12
+		smoke_mesh.height = 0.24
+		_damage_smoke.mesh = smoke_mesh
+		_damage_smoke.position = Vector3(0.0, 1.22, 2.15)
+		add_child(_damage_smoke)
+
 
 	var cabin := MeshInstance3D.new()
 	var cabin_mesh := BoxMesh.new()
