@@ -107,6 +107,18 @@ func _verify_world() -> void:
 	if fourth_lesson == null or not fourth_lesson.text.contains("КАРТУ"):
 		_fail("Onboarding did not explain navigation and saving.")
 		return
+	menu_probe.call("_show_statistics")
+	if not _contains_label_text(menu_probe, "СТАТИСТИКА ПРОХОЖДЕНИЯ"):
+		_fail("Main menu statistics screen is missing its title.")
+		return
+	for statistic_name in ["ВРЕМЯ В ИГРЕ", "ПЕШКОМ", "ЗА РУЛЁМ", "ВСЕГО ПРОЙДЕНО", "ЗАРАБОТАНО", "ПОТРАЧЕНО", "ТРАНЗАКЦИЙ"]:
+		if not _contains_label_text(menu_probe, statistic_name):
+			_fail("Statistics screen is missing metric: " + statistic_name)
+			return
+	var play_time_value := menu_probe.find_child("Stat_ВРЕМЯ_В_ИГРЕ", true, false) as Label
+	if play_time_value == null or play_time_value.text.is_empty():
+		_fail("Statistics screen did not format the saved play-time value.")
+		return
 	menu_probe.free()
 	var engine_stream_a := AudioSystem.create_engine_stream()
 	var engine_stream_b := AudioSystem.create_engine_stream()
