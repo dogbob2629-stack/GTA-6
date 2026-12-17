@@ -129,6 +129,24 @@ func _verify_world() -> void:
 		_fail("Vehicle impact sparks threshold is inconsistent.")
 		return
 	impact_probe.free()
+	var spray_probe := CharacterBody3D.new()
+	spray_probe.set_script(VEHICLE_SCRIPT)
+	if not bool(spray_probe.call("_should_emit_tire_spray", 8.0, "rain")) or not bool(spray_probe.call("_should_emit_tire_spray", 8.0, "storm")):
+		_fail("Driving through rain did not activate wheel spray.")
+		return
+	if bool(spray_probe.call("_should_emit_tire_spray", 8.0, "clear")) or bool(spray_probe.call("_should_emit_tire_spray", 3.0, "rain")):
+		_fail("Wheel spray activated in dry weather or below the speed threshold.")
+		return
+	spray_probe.set("traffic_vehicle_type", "bus")
+	if bool(spray_probe.call("_should_emit_tire_spray", 12.0, "rain")):
+		_fail("Bus wheel spray should remain disabled in the lightweight effect profile.")
+		return
+	spray_probe.set("traffic_vehicle_type", "car")
+	spray_probe.set("traffic_mode", true)
+	if bool(spray_probe.call("_should_emit_tire_spray", 12.0, "rain")):
+		_fail("Autonomous traffic should not create player wheel spray effects.")
+		return
+	spray_probe.free()
 	var skid_probe := CharacterBody3D.new()
 	skid_probe.set_script(VEHICLE_SCRIPT)
 	if not bool(skid_probe.call("_should_emit_skid_marks", 12.0, 0.82, 0.0)):
