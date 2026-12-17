@@ -159,7 +159,31 @@ func _verify_world() -> void:
 	if not crouch_probe.has_method("_has_standing_clearance"):
 		_fail("Player crouch controller is missing standing-clearance validation.")
 		return
-	crouch_probe.free()
+	crouch_probe.position = Vector3(500.0, 0.1, 500.0)
+	add_child(crouch_probe)
+	var low_ceiling := StaticBody3D.new()
+	low_ceiling.position = crouch_probe.global_position + Vector3(0.0, 1.6, 0.0)
+	var ceiling_shape := CollisionShape3D.new()
+	var ceiling_box := BoxShape3D.new()
+	ceiling_box.size = Vector3(3.0, 0.2, 3.0)
+	ceiling_shape.shape = ceiling_box
+	low_ceiling.add_child(ceiling_shape)
+	add_child(low_ceiling)
+	await get_tree().physics_frame
+	if bool(crouch_probe.call("_has_standing_clearance")):
+		_fail("Standing clearance check ignored a real low ceiling.")
+		return
+	crouch_probe.call("_update_crouch_state", 0.2, false)
+	if not bool(crouch_probe.call("_is_crouching")):
+		_fail("Player stood up while a low ceiling blocked standing clearance.")
+		return
+	low_ceiling.queue_free()
+	await get_tree().physics_frame
+	crouch_probe.call("_update_crouch_state", 0.2, false)
+	if not bool(crouch_probe.call("_has_standing_clearance")) or bool(crouch_probe.call("_is_crouching")):
+		_fail("Player did not stand after low-ceiling obstruction was removed.")
+		return
+	crouch_probe.queue_free()
 	var steering_probe := CharacterBody3D.new()
 	steering_probe.set_script(VEHICLE_SCRIPT)
 	var centered_steering := float(steering_probe.call("_get_steering_wheel_angle", 0.0))
