@@ -117,6 +117,7 @@ func _show_main_actions() -> void:
 		_add_button("ПРОДОЛЖИТЬ", _continue_game)
 	_add_button("ВЫБРАТЬ СОХРАНЕНИЕ", _show_slots)
 	_add_button("НОВАЯ ИГРА", _show_new_game_slots)
+	_add_button("СТАТИСТИКА", _show_statistics)
 	_add_button("НАСТРОЙКИ", _show_settings)
 	var footer := Label.new()
 	footer.text = "Одиночная игра • Локальные сохранения"
@@ -170,6 +171,42 @@ func _load_slot(slot_id: String) -> void:
 func _continue_game() -> void:
 	var slot_id := GameSave.get_last_slot()
 	_load_slot(slot_id)
+
+func _show_statistics() -> void:
+	_clear_menu()
+	_add_section_label("СТАТИСТИКА ПРОХОЖДЕНИЯ")
+	var state: Dictionary = GameSave.load_game_state()
+	if state.is_empty():
+		state = GameSave.active_state.duplicate(true)
+	var stats_value: Variant = state.get("world_stats", {})
+	var stats: Dictionary = stats_value if stats_value is Dictionary else {}
+	var play_seconds := maxi(0, int(float(stats.get("play_seconds", 0.0))))
+	var hours := int(play_seconds / 3600)
+	var minutes := int((play_seconds % 3600) / 60)
+	_add_stat_line("ВРЕМЯ В ИГРЕ", "%d ч %02d мин" % [hours, minutes])
+	_add_stat_line("ПЕШКОМ", "%.1f м" % maxf(0.0, float(stats.get("walking_distance_m", 0.0))))
+	_add_stat_line("ЗА РУЛЁМ", "%.1f м" % maxf(0.0, float(stats.get("driving_distance_m", 0.0))))
+	_add_stat_line("ВСЕГО ПРОЙДЕНО", "%.1f м" % maxf(0.0, float(stats.get("total_distance_m", 0.0))))
+	_add_stat_line("ЗАРАБОТАНО", "$%d" % maxi(0, int(stats.get("money_earned", 0))))
+	_add_stat_line("ПОТРАЧЕНО", "$%d" % maxi(0, int(stats.get("money_spent", 0))))
+	_add_stat_line("ТРАНЗАКЦИЙ", "%d" % maxi(0, int(stats.get("transactions_count", 0))))
+	_add_button("НАЗАД", _show_main_actions)
+
+func _add_stat_line(caption: String, value: String) -> void:
+	var line := HBoxContainer.new()
+	line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var name_label := Label.new()
+	name_label.text = caption
+	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_label.add_theme_color_override("font_color", Color(0.67, 0.80, 0.87))
+	line.add_child(name_label)
+	var value_label := Label.new()
+	value_label.name = "Stat_" + caption.replace(" ", "_")
+	value_label.text = value
+	value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	value_label.add_theme_color_override("font_color", Color(0.96, 0.76, 0.43))
+	line.add_child(value_label)
+	root_box.add_child(line)
 
 func _show_settings() -> void:
 	_clear_menu()
