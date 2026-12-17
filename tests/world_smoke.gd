@@ -130,6 +130,12 @@ func _verify_world() -> void:
 		_fail("Vehicle impact sparks threshold is inconsistent.")
 		return
 	impact_probe.free()
+	var crouch_probe := CharacterBody3D.new()
+	crouch_probe.set_script(load("res://scripts/player.gd"))
+	if not is_equal_approx(float(crouch_probe.call("_get_crouch_speed_multiplier")), 0.52) or not is_equal_approx(float(crouch_probe.call("_get_crouch_capsule_height")), 1.15):
+		_fail("Player crouch movement profile is not configured correctly.")
+		return
+	crouch_probe.free()
 	var steering_probe := CharacterBody3D.new()
 	steering_probe.set_script(VEHICLE_SCRIPT)
 	var centered_steering := float(steering_probe.call("_get_steering_wheel_angle", 0.0))
@@ -1696,7 +1702,7 @@ func _verify_world() -> void:
 	print("CI CHECKPOINT: vehicle systems checks complete")
 	var hud_probe := MOBILE_HUD_SCRIPT.new() as CanvasLayer
 	add_child(hud_probe)
-	if hud_probe.find_child("HazardButton", true, false) == null or hud_probe.find_child("JumpButton", true, false) == null or hud_probe.get("jump_button") == null or hud_probe.get("hazard_button") == null or hud_probe.get("indicator_left_button") == null or hud_probe.get("indicator_right_button") == null:
+	if hud_probe.find_child("HazardButton", true, false) == null or hud_probe.find_child("JumpButton", true, false) == null or hud_probe.find_child("CrouchButton", true, false) == null or hud_probe.get("jump_button") == null or hud_probe.get("crouch_button") == null or hud_probe.get("hazard_button") == null or hud_probe.get("indicator_left_button") == null or hud_probe.get("indicator_right_button") == null:
 		_fail("Mobile HUD is missing jump, hazard or turn-indicator controls.")
 		return
 	if not _as_bool(hud_probe.get("jump_button").visible) or _as_bool(hud_probe.get("hazard_button").visible) or _as_bool(hud_probe.get("indicator_left_button").visible) or _as_bool(hud_probe.get("indicator_right_button").visible):
