@@ -41,6 +41,9 @@ func _fail(message: String) -> void:
 	call_deferred("_quit_with_code", 1)
 
 func _quit_with_code(exit_code: int) -> void:
+	# Give the audio mixer several frames to retire playback handles after teardown.
+	for frame_index in range(8):
+		await get_tree().process_frame
 	get_tree().quit(exit_code)
 
 func _verify_world() -> void:
@@ -72,6 +75,14 @@ func _verify_world() -> void:
 		return
 	GameSave.settings["graphics_mode"] = previous_graphics_mode
 	GameSave.save_settings()
+	var engine_stream_a := AudioSystem.create_engine_stream()
+	var engine_stream_b := AudioSystem.create_engine_stream()
+	if engine_stream_a != engine_stream_b:
+		_fail("Generated vehicle engine streams are not shared by the audio cache.")
+		return
+	if AudioSystem.get_cached_stream_count() > AudioSystem.MAX_CACHED_STREAMS:
+		_fail("Procedural audio stream cache exceeded its configured memory limit.")
+		return
 	var siren_stream := AudioSystem.create_siren_stream()
 	if siren_stream.data.size() < AudioSystem.MIX_RATE * 3 or siren_stream.loop_mode != AudioStreamWAV.LOOP_FORWARD or siren_stream.loop_end != AudioSystem.MIX_RATE * 1.6:
 		_fail("Procedural police siren is missing its layered loop or valid sample length.")
@@ -1521,7 +1532,7 @@ func _verify_world() -> void:
 	if has_node("/root/AudioSystem"):
 		AudioSystem.stop_transient_players()
 	# Let the audio server release stopped WAV playback instances before quitting.
-	for frame_index in range(4):
+	for frame_index in range(8):
 		await get_tree().process_frame
 	print("CI CHECKPOINT: mobile HUD and navigation checks complete")
 	print("WORLD SMOKE TEST: passed world systems, boat persistence, repair, refuelling, marina affordability, interiors and story migration.")
