@@ -753,10 +753,18 @@ func set_nitro_charge(value: float) -> void:
 		nitro_enabled = false
 
 
+func _notify_nearby_pedestrians_of_honk() -> void:
+	for pedestrian in get_tree().get_nodes_in_group("pedestrians"):
+		if not is_instance_valid(pedestrian) or not pedestrian.has_method("react_to_vehicle_horn"):
+			continue
+		pedestrian.call("react_to_vehicle_horn", global_position)
+
+
 func honk() -> bool:
 	if _horn_cooldown > 0.0 or not has_node("/root/AudioSystem"):
 		return false
 	_horn_cooldown = 1.0
+	_notify_nearby_pedestrians_of_honk()
 	var horn := AudioStreamPlayer3D.new()
 	horn.name = "VehicleHorn"
 	horn.stream = AudioSystem.create_horn_stream()
