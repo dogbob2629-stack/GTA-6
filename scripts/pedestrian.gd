@@ -302,7 +302,9 @@ func _update_idle_animation(delta: float) -> void:
 	_visual.position.y = move_toward(_visual.position.y, 0.0, delta * 0.12)
 	if is_instance_valid(_head_node):
 		var look_sway := sin(_idle_clock * 1.15 + float(get_instance_id() % 17)) * 0.025
+		var head_tilt := _get_startled_head_tilt(_idle_clock) if _animation_state == "startled" else 0.0
 		_head_node.rotation.y = lerp_angle(_head_node.rotation.y, look_sway, delta * 2.0)
+		_head_node.rotation.z = lerpf(_head_node.rotation.z, head_tilt, delta * 5.0)
 	for index in range(_arm_nodes.size()):
 		var arm := _arm_nodes[index]
 		var side := -1.0 if index == 0 else 1.0
@@ -318,6 +320,10 @@ func _update_idle_animation(delta: float) -> void:
 
 func _get_greeting_arm_swing(clock: float) -> float:
 	return sin(clock * 7.0) * 0.38
+
+
+func _get_startled_head_tilt(clock: float) -> float:
+	return sin(clock * 11.0) * 0.055
 
 func _add_face_details(skin_material: StandardMaterial3D) -> void:
 	var eye_material := StandardMaterial3D.new()
@@ -410,7 +416,13 @@ func _update_mouth_animation(delta: float) -> void:
 	var target_opening := 1.0
 	if _animation_state == "talk":
 		target_opening = 1.0 + absf(sin(_idle_clock * 8.5)) * 1.8
+	elif _animation_state == "startled":
+		target_opening = _get_startled_mouth_opening(_idle_clock)
 	_mouth_node.scale.y = lerpf(_mouth_node.scale.y, target_opening, minf(1.0, delta * 14.0))
+
+
+func _get_startled_mouth_opening(clock: float) -> float:
+	return 1.7 + absf(sin(clock * 9.0)) * 0.9
 
 func _update_daily_schedule() -> void:
 	if _weather_controller == null and get_parent():
