@@ -226,3 +226,7 @@ func create_siren_stream() -> AudioStreamWAV:
 
 func create_engine_stream() -> AudioStreamWAV:
 	return _make_tone(62.0, 1.2, 0.12, "saw", 0.12, true)
+
+
+func create_tire_squeal_stream() -> AudioStreamWAV:
+	return _make_tone(520.0, 1.0, 0.18, "saw", 0.62, true)
