@@ -7,6 +7,7 @@ const UI_DURATION := 0.10
 const IMPACT_DURATION := 0.24
 const ALERT_DURATION := 0.72
 var _ambience_parent: Node3D
+var _stream_cache: Dictionary = {}
 
 func _ready() -> void:
 	_ensure_bus("Music")
@@ -60,6 +61,14 @@ func _add_ambient_emitter(parent: Node3D, node_name: String, emitter_position: V
 	emitter.play()
 
 func _make_tone(frequency: float, duration: float, volume: float, waveform: String = "sine", noise_amount: float = 0.0, looped: bool = false) -> AudioStreamWAV:
+	var cache_key := "tone|%s|%s|%s|%s|%s|%s" % [str(frequency), str(duration), str(volume), waveform, str(noise_amount), str(looped)]
+	if _stream_cache.has(cache_key):
+		return _stream_cache[cache_key] as AudioStreamWAV
+	var stream := _build_tone(frequency, duration, volume, waveform, noise_amount, looped)
+	_stream_cache[cache_key] = stream
+	return stream
+
+func _build_tone(frequency: float, duration: float, volume: float, waveform: String = "sine", noise_amount: float = 0.0, looped: bool = false) -> AudioStreamWAV:
 	var count := maxi(1, int(MIX_RATE * duration))
 	var bytes := PackedByteArray()
 	bytes.resize(count * 2)
@@ -161,6 +170,9 @@ func create_rain_stream() -> AudioStreamWAV:
 	return _make_tone(118.0, 3.0, 0.16, "noise", 0.94, true)
 
 func create_siren_stream() -> AudioStreamWAV:
+	const CACHE_KEY := "siren|layered-loop-v1"
+	if _stream_cache.has(CACHE_KEY):
+		return _stream_cache[CACHE_KEY] as AudioStreamWAV
 	var duration := 1.6
 	var count := int(MIX_RATE * duration)
 	var bytes := PackedByteArray()
@@ -186,6 +198,7 @@ func create_siren_stream() -> AudioStreamWAV:
 	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	stream.loop_begin = 0
 	stream.loop_end = count
+	_stream_cache[CACHE_KEY] = stream
 	return stream
 
 func create_engine_stream() -> AudioStreamWAV:
