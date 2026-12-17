@@ -140,6 +140,7 @@ func _show_settings() -> void:
 	_clear_menu()
 	_add_section_label("НАСТРОЙКИ")
 	var graphics := OptionButton.new()
+	graphics.name = "GraphicsProfileSelector"
 	graphics.add_item("Обычная графика", 0)
 	graphics.add_item("Реалистичная графика", 1)
 	graphics.select(1 if str(GameSave.settings.get("graphics_mode", "standard")) == "realistic" else 0)
@@ -149,6 +150,14 @@ func _show_settings() -> void:
 			_show_message("Не удалось сохранить настройки.")
 	)
 	root_box.add_child(graphics)
+	var graphics_warning := Label.new()
+	graphics_warning.name = "RealisticGraphicsWarning"
+	graphics_warning.text = "РЕАЛИСТИЧНЫЙ РЕЖИМ: максимальное доступное качество может снизить FPS, увеличить нагрев и расход батареи. Выбирай его осознанно."
+	graphics_warning.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	graphics_warning.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	graphics_warning.add_theme_font_size_override("font_size", 12)
+	graphics_warning.add_theme_color_override("font_color", Color(1.0, 0.72, 0.42))
+	root_box.add_child(graphics_warning)
 	_add_toggle("Субтитры", "subtitles")
 	_add_toggle("Подсказки обучения", "tutorial_hints")
 	_add_slider("Общая громкость", "master_volume")
