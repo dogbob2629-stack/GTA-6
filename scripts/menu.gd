@@ -190,7 +190,22 @@ func _show_statistics() -> void:
 	_add_stat_line("ЗАРАБОТАНО", "$%d" % maxi(0, int(stats.get("money_earned", 0))))
 	_add_stat_line("ПОТРАЧЕНО", "$%d" % maxi(0, int(stats.get("money_spent", 0))))
 	_add_stat_line("ТРАНЗАКЦИЙ", "%d" % maxi(0, int(stats.get("transactions_count", 0))))
+	_add_stat_line("ЗАДАНИЙ ВЫПОЛНЕНО", "%d" % _saved_entry_count(state.get("mission_history", [])))
+	_add_stat_line("ОТКРЫТИЙ", "%d" % _saved_entry_count(state.get("discovery_history", [])))
+	_add_stat_line("ДОСТИЖЕНИЙ", "%d" % _saved_entry_count(state.get("achievement_history", [])))
+	_add_stat_line("ПОБОЧНЫХ ДЕЛ", "%d" % _saved_entry_count(state.get("completed_activities", [])))
 	_add_button("НАЗАД", _show_main_actions)
+
+func _saved_entry_count(value: Variant) -> int:
+	if value is Array:
+		return value.size()
+	if value is Dictionary:
+		var count := 0
+		for entry in value.values():
+			if bool(entry) or str(entry) == "completed":
+				count += 1
+		return count
+	return 0
 
 func _add_stat_line(caption: String, value: String) -> void:
 	var line := HBoxContainer.new()
