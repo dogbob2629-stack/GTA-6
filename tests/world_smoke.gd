@@ -93,19 +93,16 @@ func _verify_world() -> void:
 		_fail("First-launch onboarding must explain touch movement and camera controls.")
 		return
 	menu_probe.call("_advance_onboarding")
-	await get_tree().process_frame
 	var second_lesson := menu_probe.find_child("OnboardingLessonBody", true, false) as Label
 	if second_lesson == null or not second_lesson.text.contains("ПРЫЖОК"):
 		_fail("Onboarding progression failed. step=%s body=%s" % [str(menu_probe.get("onboarding_step")), second_lesson.text if second_lesson != null else "NULL"])
 		return
 	menu_probe.call("_advance_onboarding")
-	await get_tree().process_frame
 	var third_lesson := menu_probe.find_child("OnboardingLessonBody", true, false) as Label
 	if third_lesson == null or not third_lesson.text.contains("аварийки"):
 		_fail("Onboarding did not explain vehicle controls.")
 		return
 	menu_probe.call("_advance_onboarding")
-	await get_tree().process_frame
 	var fourth_lesson := menu_probe.find_child("OnboardingLessonBody", true, false) as Label
 	if fourth_lesson == null or not fourth_lesson.text.contains("КАРТУ"):
 		_fail("Onboarding did not explain navigation and saving.")
