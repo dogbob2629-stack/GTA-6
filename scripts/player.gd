@@ -31,6 +31,9 @@ var _animation_clock := 0.0
 var _landing_blend := 0.0
 var _body_mesh: MeshInstance3D
 var _head_node: Node3D
+var _collision_shape: CollisionShape3D
+var mobile_crouching := false
+var _crouch_blend := 0.0
 var _arm_nodes: Array[Node3D] = []
 var _leg_nodes: Array[Node3D] = []
 var last_safe_position := Vector3(0, 1.2, 30)
@@ -58,13 +61,17 @@ func _physics_process(delta: float) -> void:
 		direction = (right * direction.x + forward * direction.z)
 		direction.y = 0
 		direction = direction.normalized()
-	var wants_sprint := (Input.is_action_pressed("sprint") or mobile_sprinting) and direction.length() > 0.1 and stamina > 1.0
+	var crouch_requested := mobile_crouching or (InputMap.has_action("crouch") and Input.is_action_pressed("crouch"))
+	_update_crouch_state(delta, crouch_requested)
+	var wants_sprint := (Input.is_action_pressed("sprint") or mobile_sprinting) and not _is_crouching() and direction.length() > 0.1 and stamina > 1.0
 	var is_sprinting := wants_sprint
 	if is_sprinting:
 		stamina = maxf(0.0, stamina - stamina_drain * delta)
 	else:
 		stamina = minf(max_stamina, stamina + stamina_regeneration * delta)
 	var speed := sprint_speed if is_sprinting else walk_speed
+	if _is_crouching():
+		speed *= _get_crouch_speed_multiplier()
 	velocity.x = move_toward(velocity.x, direction.x * speed, acceleration * delta)
 	velocity.z = move_toward(velocity.z, direction.z * speed, acceleration * delta)
 	var jump_started := false
@@ -138,13 +145,13 @@ func _make_character() -> void:
 	_arm_nodes.append(_make_limb("RightArm", Vector3(0.49, 1.52, 0.0), 0.14, 0.76, outfit))
 	_leg_nodes.append(_make_limb("LeftLeg", Vector3(-0.22, 0.72, 0.0), 0.17, 0.82, outfit))
 	_leg_nodes.append(_make_limb("RightLeg", Vector3(0.22, 0.72, 0.0), 0.17, 0.82, outfit))
-	var collision := CollisionShape3D.new()
+	_collision_shape = CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
 	shape.radius = 0.42
 	shape.height = 1.8
-	collision.shape = shape
-	collision.position.y = 0.9
-	add_child(collision)
+	_collision_shape.shape = shape
+	_collision_shape.position.y = 0.9
+	add_child(_collision_shape)
 
 
 func _make_limb(limb_name: String, pivot_position: Vector3, radius: float, height: float, material: Material) -> Node3D:
@@ -246,6 +253,31 @@ func interact_nearby() -> void:
 
 func set_mobile_sprint(enabled: bool) -> void:
 	mobile_sprinting = enabled
+
+func set_mobile_crouch(enabled: bool) -> void:
+	mobile_crouching = enabled
+	if enabled:
+		mobile_sprinting = false
+
+func _is_crouching() -> bool:
+	return _crouch_blend > 0.5
+
+func _get_crouch_speed_multiplier() -> float:
+	return 0.52
+
+func _get_crouch_capsule_height() -> float:
+	return 1.15
+
+func _update_crouch_state(delta: float, requested: bool) -> void:
+	_crouch_blend = move_toward(_crouch_blend, 1.0 if requested else 0.0, maxf(delta, 0.0) * 7.0)
+	if _collision_shape and _collision_shape.shape is CapsuleShape3D:
+		var capsule := _collision_shape.shape as CapsuleShape3D
+		capsule.height = lerpf(1.8, _get_crouch_capsule_height(), _crouch_blend)
+		_collision_shape.position.y = capsule.height * 0.5
+	if visual:
+		visual.position.y = lerpf(0.0, -0.30, _crouch_blend)
+	if camera_pivot:
+		camera_pivot.position.y = lerpf(2.4, 1.65, _crouch_blend)
 
 func request_jump() -> void:
 	if current_vehicle == null:
