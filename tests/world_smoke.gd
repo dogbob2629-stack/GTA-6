@@ -88,7 +88,7 @@ func _verify_world() -> void:
 		_fail("Realistic graphics settings must warn about performance, heat and battery impact.")
 		return
 	menu_probe.call("_show_first_launch")
-	var first_lesson := menu_probe.find_child("OnboardingLessonBody", true, false) as Label
+	var first_lesson := menu_probe.get("onboarding_body") as Label
 	if first_lesson == null or not first_lesson.text.contains("джойстиком"):
 		_fail("First-launch onboarding must explain touch movement and camera controls.")
 		return
