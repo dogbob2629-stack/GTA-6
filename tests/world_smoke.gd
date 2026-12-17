@@ -149,6 +149,19 @@ func _verify_world() -> void:
 		_fail("Vehicle chassis pitch/roll does not respond correctly to acceleration, steering, and wet grip.")
 		return
 	chassis_probe.free()
+	var impact_visual_probe := CharacterBody3D.new()
+	impact_visual_probe.set_script(VEHICLE_SCRIPT)
+	var no_impact_kick: Vector2 = impact_visual_probe.call("_get_impact_visual_kick", Vector3.RIGHT, 4.9)
+	var side_impact_kick: Vector2 = impact_visual_probe.call("_get_impact_visual_kick", Vector3.RIGHT, 18.0)
+	var front_impact_kick: Vector2 = impact_visual_probe.call("_get_impact_visual_kick", Vector3.FORWARD, 18.0)
+	if no_impact_kick.length() > 0.001 or absf(side_impact_kick.y) < 0.04 or absf(front_impact_kick.x) < 0.02:
+		_fail("Vehicle collision visual kick does not respond to impact direction and strength.")
+		return
+	impact_visual_probe.call("_apply_impact_visual_kick", Vector3.RIGHT, 18.0)
+	if absf(float(impact_visual_probe.get("_impact_roll"))) < 0.04:
+		_fail("Vehicle side impact did not add a recoverable chassis roll impulse.")
+		return
+	impact_visual_probe.free()
 	var damage_probe := CharacterBody3D.new()
 	damage_probe.set_script(VEHICLE_SCRIPT)
 	var pristine_performance := float(damage_probe.call("_get_damage_performance_factor", 100.0))
