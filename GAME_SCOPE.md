@@ -156,3 +156,10 @@ These are first-pass systems using procedural blockout geometry and synthesized 
 - Hazard mode flashes both indicator sides together and remains active while the vehicle is parked; switching it off restores normal indicator control.
 - Selecting an individual left/right turn signal exits hazard mode. Traffic-controlled vehicles reject manual hazard toggles.
 - Open-world smoke assertions cover hazard activation, both lamp states, deactivation, interaction with turn signals, and mobile HUD control presence/visibility.
+
+
+## Player crouch controls — 2026-12-17
+
+- Added a mobile crouch toggle and a keyboard crouch action bound to C.
+- Crouching blends the character pose, lowers the camera and collision capsule, and reduces movement speed; activating crouch cancels sprint.
+- Automated world smoke checks verify the keyboard binding and crouch/stand transitions. Physical-device touch usability and collision behaviour still require iPhone 11 and iPhone 13 testing.
