@@ -5,7 +5,9 @@ var root_box: VBoxContainer
 var scroll: ScrollContainer
 var message_label: Label
 var onboarding_step := 0
+var onboarding_title: Label
 var onboarding_body: Label
+var onboarding_next_button: Button
 const ONBOARDING_LESSONS := [
 	{"title": "ДВИЖЕНИЕ И КАМЕРА", "body": "На телефоне веди персонажа виртуальным джойстиком слева. Проводи пальцем по правой части экрана, чтобы осмотреться. На компьютере используй WASD и мышь."},
 	{"title": "ДЕЙСТВИЯ И ПРЫЖОК", "body": "Подходи к отмеченным объектам и нажимай ДЕЙСТВИЕ. Кнопки БЕГ и ПРЫЖОК помогают перемещаться по городу. Следи за запасом выносливости."},
@@ -69,31 +71,34 @@ func _build_shell() -> void:
 func _show_first_launch() -> void:
 	_clear_menu()
 	_add_section_label("ЗНАКОМСТВО С VICE COAST")
-	var lesson: Dictionary = ONBOARDING_LESSONS[clampi(onboarding_step, 0, ONBOARDING_LESSONS.size() - 1)]
-	var lesson_title := Label.new()
-	lesson_title.name = "OnboardingLessonTitle"
-	lesson_title.text = str(lesson["title"])
-	lesson_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lesson_title.add_theme_font_size_override("font_size", 20)
-	lesson_title.add_theme_color_override("font_color", Color(0.55, 0.88, 1.0))
-	root_box.add_child(lesson_title)
-	var lesson_body := Label.new()
-	onboarding_body = lesson_body
-	lesson_body.name = "OnboardingLessonBody"
-	lesson_body.text = str(lesson["body"])
-	lesson_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lesson_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lesson_body.add_theme_font_size_override("font_size", 17)
-	root_box.add_child(lesson_body)
-	_add_button("ДАЛЕЕ  •  %d/4" % (onboarding_step + 1), _advance_onboarding)
+	onboarding_title = Label.new()
+	onboarding_title.name = "OnboardingLessonTitle"
+	onboarding_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	onboarding_title.add_theme_font_size_override("font_size", 20)
+	onboarding_title.add_theme_color_override("font_color", Color(0.55, 0.88, 1.0))
+	root_box.add_child(onboarding_title)
+	onboarding_body = Label.new()
+	onboarding_body.name = "OnboardingLessonBody"
+	onboarding_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	onboarding_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	onboarding_body.add_theme_font_size_override("font_size", 17)
+	root_box.add_child(onboarding_body)
+	onboarding_next_button = _add_button("ДАЛЕЕ  •  1/4", _advance_onboarding)
 	_add_button("ПРОПУСТИТЬ ЗНАКОМСТВО", _skip_onboarding)
+	_refresh_onboarding_lesson()
+
+func _refresh_onboarding_lesson() -> void:
+	var lesson: Dictionary = ONBOARDING_LESSONS[clampi(onboarding_step, 0, ONBOARDING_LESSONS.size() - 1)]
+	onboarding_title.text = str(lesson["title"])
+	onboarding_body.text = str(lesson["body"])
+	onboarding_next_button.text = "ДАЛЕЕ  •  %d/4" % (onboarding_step + 1)
 
 func _advance_onboarding() -> void:
 	onboarding_step += 1
 	if onboarding_step >= ONBOARDING_LESSONS.size():
 		_finish_onboarding()
 		return
-	_show_first_launch()
+	_refresh_onboarding_lesson()
 
 func _skip_onboarding() -> void:
 	_finish_onboarding()
@@ -235,7 +240,7 @@ func _add_section_label(caption: String) -> void:
 	label.add_theme_color_override("font_color", Color(0.91, 0.86, 0.72))
 	root_box.add_child(label)
 
-func _add_button(caption: String, callback: Callable) -> void:
+func _add_button(caption: String, callback: Callable) -> Button:
 	var button := Button.new()
 	button.text = caption
 	button.custom_minimum_size = Vector2(0, 52)
@@ -243,6 +248,7 @@ func _add_button(caption: String, callback: Callable) -> void:
 	button.add_theme_font_size_override("font_size", 16)
 	button.pressed.connect(callback)
 	root_box.add_child(button)
+	return button
 
 func _show_message(message: String) -> void:
 	message_label.text = message
