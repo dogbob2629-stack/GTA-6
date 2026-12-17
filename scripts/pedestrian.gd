@@ -219,6 +219,11 @@ func _update_idle_animation(delta: float) -> void:
 			target_rotation += sin(_idle_clock * 4.2 + float(index) * PI) * 0.10
 		arm.rotation.x = lerpf(arm.rotation.x, target_rotation, delta * 3.0)
 		arm.rotation.z = lerpf(arm.rotation.z, side * -0.10, delta * 3.0)
+		var greeting_swing := _get_greeting_arm_swing(_idle_clock) if _animation_state == "talk" and index == 1 else 0.0
+		arm.rotation.y = lerpf(arm.rotation.y, greeting_swing, delta * 5.0)
+
+func _get_greeting_arm_swing(clock: float) -> float:
+	return sin(clock * 7.0) * 0.38
 
 func _add_face_details(skin_material: StandardMaterial3D) -> void:
 	var eye_material := StandardMaterial3D.new()
