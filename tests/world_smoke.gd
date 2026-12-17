@@ -96,7 +96,7 @@ func _verify_world() -> void:
 		return
 	menu_probe.call("_advance_onboarding")
 	var second_lesson := menu_probe.get("onboarding_body") as Label
-	if second_lesson == null or not second_lesson.text.contains("ПРЫЖОК"):
+	if second_lesson == null or not second_lesson.text.contains("ПРЫЖОК") or not second_lesson.text.contains("ПРИСЕСТЬ") or not second_lesson.text.contains("C, чтобы присесть"):
 		_fail("Onboarding progression failed. step=%s body=%s" % [str(menu_probe.get("onboarding_step")), second_lesson.text if second_lesson != null else "NULL"])
 		return
 	menu_probe.call("_advance_onboarding")
