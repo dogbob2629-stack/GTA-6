@@ -27,12 +27,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          grep -Fq 'config/name="GTA VI"' project.godot
+          grep -Fq 'config/name="Vice Coast"' project.godot
           grep -Fq 'config/icon="res://assets/app_icon.svg"' project.godot
           grep -Fq 'renderer/rendering_method.mobile="gl_compatibility"' project.godot
           grep -Fq 'iPhone 11 and iPhone 13' GAME_SCOPE.md
           grep -Fq 'iPhone 11 и iPhone 13' README.md
-          echo "iPhone 11 and iPhone 13 targets, app identity, original icon and mobile renderer verified."
+          grep -Fq 'Original open-world action-adventure' project.godot
+          echo "Vice Coast identity, iPhone 11 and iPhone 13 targets, original icon and mobile renderer verified."
       - name: Import and parse project
         shell: bash
         run: |
