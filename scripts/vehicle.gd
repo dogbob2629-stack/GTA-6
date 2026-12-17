@@ -846,6 +846,20 @@ func _get_damage_visual_intensity(condition: float) -> float:
 	return clampf((100.0 - clampf(condition, 0.0, 100.0)) / 100.0, 0.0, 1.0)
 
 
+func _get_impact_visual_kick(local_normal: Vector3, impact_speed: float) -> Vector2:
+	var strength := clampf(inverse_lerp(5.0, 24.0, impact_speed), 0.0, 1.0)
+	if strength <= 0.0:
+		return Vector2.ZERO
+	var normal := local_normal.normalized()
+	return Vector2(clampf(normal.z * 0.085 * strength, -0.085, 0.085), clampf(-normal.x * 0.12 * strength, -0.12, 0.12))
+
+
+func _apply_impact_visual_kick(local_normal: Vector3, impact_speed: float) -> void:
+	var kick := _get_impact_visual_kick(local_normal, impact_speed)
+	_impact_pitch = clampf(_impact_pitch + kick.x, -0.16, 0.16)
+	_impact_roll = clampf(_impact_roll + kick.y, -0.20, 0.20)
+
+
 func _get_chassis_tilt(throttle: float, steering: float, grip: float, condition: float, speed_ratio: float = 1.0, clock: float = 0.0) -> Vector2:
 	var safe_grip := clampf(grip, 0.35, 1.25)
 	var speed_factor := clampf(absf(speed_ratio), 0.0, 1.4)
