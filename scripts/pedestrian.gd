@@ -36,6 +36,8 @@ var _animation_state := "idle"
 var _idle_clock := 0.0
 var _horn_reaction_timer := 0.0
 var _horn_reaction_source := Vector3.ZERO
+var _vehicle_avoidance_timer := 0.0
+var _vehicle_avoidance_direction := Vector3.ZERO
 var _emergency_yield_timer := 0.0
 var _emergency_yield_direction := Vector3.ZERO
 var _emergency_scan_timer := 0.0
@@ -77,6 +79,8 @@ func _physics_process(delta: float) -> void:
 	if _reaction_scan <= 0.0:
 		_reaction_scan = 0.48
 		_check_player_proximity()
+	if _update_vehicle_avoidance_reaction(delta):
+		return
 	if _update_horn_reaction(delta):
 		return
 	if _update_emergency_yield(delta):
@@ -206,6 +210,55 @@ func _update_emergency_yield(delta: float) -> bool:
 
 func get_animation_state() -> String:
 	return _animation_state
+
+
+func react_to_vehicle_approach(vehicle_position: Vector3, travel_direction: Vector3, vehicle_speed: float) -> bool:
+	if absf(vehicle_speed) < 8.0:
+		return false
+	var forward := travel_direction
+	forward.y = 0.0
+	if forward.length_squared() < 0.01:
+		return false
+	forward = forward.normalized()
+	var offset := global_position - vehicle_position
+	offset.y = 0.0
+	var forward_distance := offset.dot(forward)
+	if forward_distance < 0.5 or forward_distance > 9.0:
+		return false
+	var lateral := offset - forward * forward_distance
+	if lateral.length() > 3.8:
+		return false
+	if lateral.length_squared() < 0.04:
+		lateral = Vector3(forward.z, 0.0, -forward.x)
+	_vehicle_avoidance_direction = lateral.normalized()
+	_vehicle_avoidance_timer = 0.85
+	_horn_reaction_source = vehicle_position
+	_animation_state = "startled"
+	return true
+
+
+func _update_vehicle_avoidance_reaction(delta: float) -> bool:
+	if _vehicle_avoidance_timer <= 0.0:
+		return false
+	_vehicle_avoidance_timer = maxf(0.0, _vehicle_avoidance_timer - delta)
+	_animation_state = "startled"
+	var sidestep_speed := 2.25
+	velocity.x = move_toward(velocity.x, _vehicle_avoidance_direction.x * sidestep_speed, 8.0 * delta)
+	velocity.z = move_toward(velocity.z, _vehicle_avoidance_direction.z * sidestep_speed, 8.0 * delta)
+	if is_instance_valid(_visual):
+		var toward_vehicle := _horn_reaction_source - global_position
+		toward_vehicle.y = 0.0
+		if toward_vehicle.length_squared() > 0.01:
+			_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(-toward_vehicle.x, -toward_vehicle.z), delta * 6.0)
+		_walk_clock += delta * sidestep_speed * 4.0
+		_visual.position.y = absf(sin(_walk_clock)) * 0.025
+	_update_idle_animation(delta)
+	if not is_on_floor():
+		velocity.y -= 18.0 * delta
+	else:
+		velocity.y = -0.15
+	move_and_slide()
+	return true
 
 
 func react_to_vehicle_horn(source_position: Vector3) -> bool:
