@@ -832,6 +832,25 @@ func _verify_world() -> void:
 		_fail("Traffic unnecessarily treated a pedestrian walking parallel along the sidewalk as crossing its path.")
 		traffic_vehicle_probe.free()
 		return
+	traffic_vehicle_probe.global_position = Vector3.ZERO
+	var nearby_pedestrian_probe := CharacterBody3D.new()
+	nearby_pedestrian_probe.global_position = Vector3(0.0, 0.0, 9.5)
+	var distant_pedestrian_probe := CharacterBody3D.new()
+	distant_pedestrian_probe.global_position = Vector3(0.0, 0.0, 10.5)
+	if not _as_bool(traffic_vehicle_probe.call("_is_pedestrian_near_fast_vehicle", nearby_pedestrian_probe)):
+		_fail("Fast-vehicle pedestrian scan ignored a nearby pedestrian inside its broadphase radius.")
+		traffic_vehicle_probe.free()
+		nearby_pedestrian_probe.free()
+		distant_pedestrian_probe.free()
+		return
+	if _as_bool(traffic_vehicle_probe.call("_is_pedestrian_near_fast_vehicle", distant_pedestrian_probe)):
+		_fail("Fast-vehicle pedestrian scan included a distant pedestrian outside its broadphase radius.")
+		traffic_vehicle_probe.free()
+		nearby_pedestrian_probe.free()
+		distant_pedestrian_probe.free()
+		return
+	nearby_pedestrian_probe.free()
+	distant_pedestrian_probe.free()
 	if not _as_bool(traffic_vehicle_probe.call("_is_pedestrian_in_vehicle_path", crossing_offset, Vector3.FORWARD, Vector3.RIGHT)):
 		_fail("Traffic did not yield to a pedestrian moving across its path.")
 		traffic_vehicle_probe.free()
