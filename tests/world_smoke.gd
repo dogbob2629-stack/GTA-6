@@ -130,6 +130,16 @@ func _verify_world() -> void:
 		_fail("Vehicle impact sparks threshold is inconsistent.")
 		return
 	impact_probe.free()
+	if not InputMap.has_action("crouch") or InputMap.action_get_events("crouch").is_empty():
+		_fail("Keyboard crouch action is missing from the project input map.")
+		return
+	var crouch_key_found := false
+	for crouch_event in InputMap.action_get_events("crouch"):
+		if crouch_event is InputEventKey and crouch_event.physical_keycode == KEY_C:
+			crouch_key_found = true
+	if not crouch_key_found:
+		_fail("Keyboard crouch action is not bound to the C key.")
+		return
 	var crouch_probe := CharacterBody3D.new()
 	crouch_probe.set_script(load("res://scripts/player.gd"))
 	if not is_equal_approx(float(crouch_probe.call("_get_crouch_speed_multiplier")), 0.52) or not is_equal_approx(float(crouch_probe.call("_get_crouch_capsule_height")), 1.15):
