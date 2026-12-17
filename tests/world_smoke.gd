@@ -417,6 +417,12 @@ func _verify_world() -> void:
 		_fail("Pedestrian fast-vehicle response did not choose a sidestep direction.")
 		stagger_probe.queue_free()
 		return
+	var startled_mouth_opening := float(stagger_probe.call("_get_startled_mouth_opening", 0.5))
+	var startled_head_tilt := float(stagger_probe.call("_get_startled_head_tilt", 0.5))
+	if startled_mouth_opening <= 1.0 or absf(startled_head_tilt) > 0.056:
+		_fail("Pedestrian startled facial and head animation is missing or outside its subtle motion range.")
+		stagger_probe.queue_free()
+		return
 	if bool(stagger_probe.call("react_to_vehicle_approach", Vector3(100, 0, 0), Vector3(0, 0, -1), 12.0)):
 		_fail("Pedestrian reacted to a fast vehicle outside its approach zone.")
 		stagger_probe.queue_free()
