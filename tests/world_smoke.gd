@@ -161,6 +161,8 @@ func _verify_world() -> void:
 		return
 	crouch_probe.position = Vector3(500.0, 0.1, 500.0)
 	add_child(crouch_probe)
+	await get_tree().process_frame
+	crouch_probe.call("_update_crouch_state", 0.2, true)
 	var low_ceiling := StaticBody3D.new()
 	low_ceiling.position = crouch_probe.global_position + Vector3(0.0, 1.6, 0.0)
 	var ceiling_shape := CollisionShape3D.new()
