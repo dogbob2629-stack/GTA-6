@@ -111,13 +111,16 @@ func _verify_world() -> void:
 	if not _contains_label_text(menu_probe, "СТАТИСТИКА ПРОХОЖДЕНИЯ"):
 		_fail("Main menu statistics screen is missing its title.")
 		return
-	for statistic_name in ["ВРЕМЯ В ИГРЕ", "ПЕШКОМ", "ЗА РУЛЁМ", "ВСЕГО ПРОЙДЕНО", "ЗАРАБОТАНО", "ПОТРАЧЕНО", "ТРАНЗАКЦИЙ"]:
+	for statistic_name in ["ВРЕМЯ В ИГРЕ", "ПЕШКОМ", "ЗА РУЛЁМ", "ВСЕГО ПРОЙДЕНО", "ЗАРАБОТАНО", "ПОТРАЧЕНО", "ТРАНЗАКЦИЙ", "ЗАДАНИЙ ВЫПОЛНЕНО", "ОТКРЫТИЙ", "ДОСТИЖЕНИЙ", "ПОБОЧНЫХ ДЕЛ"]:
 		if not _contains_label_text(menu_probe, statistic_name):
 			_fail("Statistics screen is missing metric: " + statistic_name)
 			return
 	var play_time_value := menu_probe.find_child("Stat_ВРЕМЯ_В_ИГРЕ", true, false) as Label
 	if play_time_value == null or play_time_value.text.is_empty():
 		_fail("Statistics screen did not format the saved play-time value.")
+		return
+	if menu_probe.call("_saved_entry_count", ["mission_a", "mission_b"]) != 2 or menu_probe.call("_saved_entry_count", {"a": true, "b": false, "c": "completed"}) != 2:
+		_fail("Statistics progress counters did not count saved entries correctly.")
 		return
 	menu_probe.free()
 	var engine_stream_a := AudioSystem.create_engine_stream()
