@@ -24,6 +24,7 @@ var map_clear_button: Button
 var inventory_button: Button
 var journal_button: Button
 var sprint_button: Button
+var crouch_button: Button
 var jump_button: Button
 var horn_button: Button
 var indicator_left_button: Button
@@ -65,6 +66,11 @@ func _process(delta: float) -> void:
 		var in_car: bool = active_vehicle is Node3D and is_instance_valid(active_vehicle) and active_vehicle.has_method("honk")
 		if jump_button:
 			jump_button.visible = not in_car
+		if crouch_button:
+			crouch_button.visible = not in_car
+			if in_car and crouch_button.button_pressed:
+				crouch_button.set_pressed_no_signal(false)
+				_on_crouch_toggled(false)
 		horn_button.visible = in_car
 		indicator_left_button.visible = in_car
 		indicator_right_button.visible = in_car
@@ -308,6 +314,13 @@ func _build_ui() -> void:
 	sprint_button.custom_minimum_size = Vector2(126, 42)
 	sprint_button.toggled.connect(_on_sprint_toggled)
 	root.add_child(sprint_button)
+	crouch_button = Button.new()
+	crouch_button.name = "CrouchButton"
+	crouch_button.text = "ПРИСЕСТЬ"
+	crouch_button.toggle_mode = true
+	crouch_button.custom_minimum_size = Vector2(126, 42)
+	crouch_button.toggled.connect(_on_crouch_toggled)
+	root.add_child(crouch_button)
 	jump_button = Button.new()
 	jump_button.name = "JumpButton"
 	jump_button.text = "ПРЫЖОК"
@@ -484,6 +497,8 @@ func _layout_ui() -> void:
 		pause_button.position = Vector2(size.x - 112, 154)
 	if sprint_button:
 		sprint_button.position = Vector2(size.x - 158, size.y - 164)
+	if crouch_button:
+		crouch_button.position = Vector2(size.x - 158, size.y - 264)
 	if jump_button:
 		jump_button.position = Vector2(size.x - 158, size.y - 214)
 	if horn_button:
@@ -982,6 +997,10 @@ func _use_inventory_item(index: int) -> void:
 func _on_sprint_toggled(enabled: bool) -> void:
 	if target_player and target_player.has_method("set_mobile_sprint"):
 		target_player.set_mobile_sprint(enabled)
+
+func _on_crouch_toggled(enabled: bool) -> void:
+	if target_player and target_player.has_method("set_mobile_crouch"):
+		target_player.set_mobile_crouch(enabled)
 
 func _on_jump_pressed() -> void:
 	if target_player and target_player.has_method("request_jump"):
