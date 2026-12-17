@@ -49,6 +49,7 @@ var nitro_active := false
 var _paint_material: StandardMaterial3D
 var _chassis_body: MeshInstance3D
 var _chassis_cabin: MeshInstance3D
+var _steering_wheel: MeshInstance3D
 var _chassis_clock := 0.0
 var paint_id := "factory_red"
 var _wheel_nodes: Array[MeshInstance3D] = []
@@ -844,6 +845,10 @@ func _get_chassis_tilt(throttle: float, steering: float, grip: float, condition:
 	return Vector2(pitch, roll)
 
 
+func _get_steering_wheel_angle(steering: float) -> float:
+	return clampf(steering, -1.0, 1.0) * 2.35
+
+
 func _update_chassis_dynamics(delta: float, throttle: float, steering: float, grip: float) -> void:
 	if not is_instance_valid(_chassis_body):
 		return
@@ -853,6 +858,9 @@ func _update_chassis_dynamics(delta: float, throttle: float, steering: float, gr
 	var blend := 1.0 - exp(-7.5 * delta)
 	_chassis_body.rotation.x = lerpf(_chassis_body.rotation.x, tilt.x, blend)
 	_chassis_body.rotation.z = lerpf(_chassis_body.rotation.z, tilt.y, blend)
+	if is_instance_valid(_steering_wheel):
+		var steering_angle := _get_steering_wheel_angle(steering) if entered else 0.0
+		_steering_wheel.rotation.z = lerpf(_steering_wheel.rotation.z, steering_angle, 1.0 - exp(-10.0 * delta))
 	if is_instance_valid(_chassis_cabin):
 		_chassis_cabin.rotation.x = lerpf(_chassis_cabin.rotation.x, tilt.x * 0.82, blend)
 		_chassis_cabin.rotation.z = lerpf(_chassis_cabin.rotation.z, tilt.y * 0.82, blend)
@@ -1160,6 +1168,7 @@ func _build_coupe_cockpit() -> void:
 	_add_detail_box("CockpitGearLever", Vector3(0.08, 0.28, 0.08), Vector3(0.28, 1.15, 0.22), trim)
 	var steering_wheel := MeshInstance3D.new()
 	steering_wheel.name = "CockpitSteeringWheel"
+	_steering_wheel = steering_wheel
 	var steering_mesh := TorusMesh.new()
 	steering_mesh.inner_radius = 0.16
 	steering_mesh.outer_radius = 0.205
