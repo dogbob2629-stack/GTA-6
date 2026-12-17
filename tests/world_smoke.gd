@@ -96,7 +96,7 @@ func _verify_world() -> void:
 	await get_tree().process_frame
 	var second_lesson := menu_probe.find_child("OnboardingLessonBody", true, false) as Label
 	if second_lesson == null or not second_lesson.text.contains("ПРЫЖОК"):
-		_fail("Onboarding progression did not advance to the action and jump lesson.")
+		_fail("Onboarding progression failed. step=%s body=%s" % [str(menu_probe.get("onboarding_step")), second_lesson.text if second_lesson != null else "NULL"])
 		return
 	menu_probe.call("_advance_onboarding")
 	await get_tree().process_frame
