@@ -158,7 +158,8 @@ func _verify_world() -> void:
 		_fail("Vehicle collision visual kick does not respond to impact direction and strength.")
 		return
 	impact_visual_probe.call("_apply_impact_visual_kick", Vector3.RIGHT, 18.0)
-	if absf(float(impact_visual_probe.get("_impact_roll"))) < 0.04:
+	impact_visual_probe.call("_apply_impact_visual_kick", Vector3.FORWARD, 18.0)
+	if absf(float(impact_visual_probe.get("_impact_roll"))) < 0.04 or absf(float(impact_visual_probe.get("_impact_pitch"))) < 0.02:
 		_fail("Vehicle side impact did not add a recoverable chassis roll impulse.")
 		return
 	var pitch_before_decay := float(impact_visual_probe.get("_impact_pitch"))
