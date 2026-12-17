@@ -421,7 +421,20 @@ func _verify_world() -> void:
 		_fail("Pedestrian reacted to a fast vehicle outside its approach zone.")
 		stagger_probe.queue_free()
 		return
-	stagger_probe.queue_free()
+	if bool(stagger_probe.call("react_to_vehicle_approach", Vector3.ZERO, Vector3(0, 0, -1), 7.9)):
+		_fail("Pedestrian avoided a vehicle moving below the fast-approach threshold.")
+		stagger_probe.queue_free()
+		return
+	stagger_probe.global_position = Vector3(5.0, 0.0, -4.0)
+	if bool(stagger_probe.call("react_to_vehicle_approach", Vector3.ZERO, Vector3(0, 0, -1), 12.0)):
+		_fail("Pedestrian reacted to a vehicle outside the lateral avoidance corridor.")
+		stagger_probe.queue_free()
+		return
+	stagger_probe.global_position = Vector3(0.0, 0.0, 4.0)
+	if bool(stagger_probe.call("react_to_vehicle_approach", Vector3.ZERO, Vector3(0, 0, -1), 12.0)):
+		_fail("Pedestrian reacted to a vehicle approaching from behind.")
+		stagger_probe.queue_free()
+		return
 	var near_visual_interval := float(stagger_probe.call("_get_visual_animation_interval_for_distance", 12.0))
 	var mid_visual_interval := float(stagger_probe.call("_get_visual_animation_interval_for_distance", 42.0))
 	var far_visual_interval := float(stagger_probe.call("_get_visual_animation_interval_for_distance", 90.0))
