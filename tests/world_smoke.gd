@@ -302,22 +302,28 @@ func _verify_world() -> void:
 	var greeting_pose_b := float(stagger_probe.call("_get_greeting_arm_swing", 0.224399))
 	if absf(greeting_pose_a) > 0.001 or greeting_pose_b < 0.30:
 		_fail("Pedestrian greeting gesture does not animate through a visible wave.")
+		stagger_probe.queue_free()
+		return
 	var horn_pose_left := float(stagger_probe.call("_get_horn_startle_arm_pose", 0.0, -1.0))
 	var horn_pose_right := float(stagger_probe.call("_get_horn_startle_arm_pose", 0.0, 1.0))
 	if horn_pose_left >= -0.5 or horn_pose_right <= 0.5:
 		_fail("Pedestrian horn startle pose does not raise both arms symmetrically.")
+		stagger_probe.queue_free()
 		return
-	if not bool(stagger_probe.call("react_to_vehicle_horn", Vector3(0, 0, 0))):
+	stagger_probe.global_position = Vector3(2.0, 0.0, 0.0)
+	if not bool(stagger_probe.call("react_to_vehicle_horn", Vector3.ZERO)):
 		_fail("Pedestrian did not react to a nearby vehicle horn.")
+		stagger_probe.queue_free()
 		return
 	if str(stagger_probe.get("_animation_state")) != "startled":
 		_fail("Pedestrian horn reaction did not enter its startled animation state.")
+		stagger_probe.queue_free()
 		return
 	if bool(stagger_probe.call("react_to_vehicle_horn", Vector3(100, 0, 0))):
 		_fail("Pedestrian reacted to a vehicle horn outside the audible reaction radius.")
-		return
 		stagger_probe.queue_free()
 		return
+	stagger_probe.queue_free()
 	var near_visual_interval := float(stagger_probe.call("_get_visual_animation_interval_for_distance", 12.0))
 	var mid_visual_interval := float(stagger_probe.call("_get_visual_animation_interval_for_distance", 42.0))
 	var far_visual_interval := float(stagger_probe.call("_get_visual_animation_interval_for_distance", 90.0))
