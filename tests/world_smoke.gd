@@ -6,6 +6,7 @@ const MOBILE_HUD_SCRIPT = preload("res://scripts/mobile_hud.gd")
 const MENU_SCRIPT = preload("res://scripts/menu.gd")
 const PEDESTRIAN_SCRIPT = preload("res://scripts/pedestrian.gd")
 const VEHICLE_SCRIPT = preload("res://scripts/vehicle.gd")
+const POLICE_SCRIPT = preload("res://scripts/police_unit.gd")
 
 var world: Node3D
 
@@ -434,7 +435,7 @@ func _verify_world() -> void:
 	var test_police := CharacterBody3D.new()
 	test_police.name = "EmergencyYieldTestPolice"
 	test_police.add_to_group("police_units")
-	test_police.set_script(load("res://scripts/police_unit.gd"))
+	test_police.set_script(POLICE_SCRIPT)
 	world.add_child(test_police)
 	test_police.global_position = traffic_car.global_position - test_direction * 8.0
 	test_police.rotation.y = traffic_car.rotation.y
@@ -443,6 +444,14 @@ func _verify_world() -> void:
 		test_police.queue_free()
 		return
 	var emergency_distance := float(traffic_car.call("_get_emergency_vehicle_behind_distance", test_direction))
+	var initial_search_radius := float(test_police.call("_get_search_radius", 0.0))
+	var mid_search_radius := float(test_police.call("_get_search_radius", 8.0))
+	var final_search_radius := float(test_police.call("_get_search_radius", 16.0))
+	var extended_search_radius := float(test_police.call("_get_search_radius", 40.0))
+	if not is_equal_approx(initial_search_radius, 7.0) or mid_search_radius <= initial_search_radius or not is_equal_approx(final_search_radius, 22.0) or not is_equal_approx(extended_search_radius, 22.0):
+		_fail("Police search area did not expand progressively or exceeded its safe radius.")
+		test_police.queue_free()
+		return
 	var distant_siren_mix: Vector2 = test_police.call("_get_siren_mix", 80.0, -8.0)
 	var nearby_siren_mix: Vector2 = test_police.call("_get_siren_mix", 12.0, 8.0)
 	var receding_siren_mix: Vector2 = test_police.call("_get_siren_mix", 12.0, -8.0)

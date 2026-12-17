@@ -21,6 +21,7 @@ var _spawn_position := Vector3.ZERO
 var _last_seen_timer := 0.0
 var _returning := false
 var _previous_siren_distance := -1.0
+var _search_elapsed := 0.0
 
 func _ready() -> void:
 	_spawn_position = global_position
@@ -70,8 +71,10 @@ func _physics_process(delta: float) -> void:
 			destination = player_position
 		"SEARCH":
 			_search_clock += delta
+			_search_elapsed += delta
 			_search_angle += delta * 0.58
-			destination += Vector3(cos(_search_angle) * 9.0, 0.0, sin(_search_angle) * 9.0)
+			var search_radius := _get_search_radius(_search_elapsed)
+			destination += Vector3(cos(_search_angle) * search_radius, 0.0, sin(_search_angle) * search_radius)
 			desired_speed *= 0.58
 		"RETURN":
 			destination = _spawn_position
@@ -103,6 +106,10 @@ func _physics_process(delta: float) -> void:
 	_try_safe_stop(distance, delta)
 
 
+func _get_search_radius(elapsed: float) -> float:
+	return lerpf(7.0, 22.0, clampf(maxf(0.0, elapsed) / 16.0, 0.0, 1.0))
+
+
 func _get_siren_mix(distance: float, closing_rate: float) -> Vector2:
 	var proximity := 1.0 - clampf(distance / 85.0, 0.0, 1.0)
 	var volume_db := lerpf(-19.0, -7.0, proximity * proximity * (3.0 - 2.0 * proximity))
@@ -131,6 +138,9 @@ func _set_response_state(next_state: String) -> void:
 	if _response_state == next_state:
 		return
 	_response_state = next_state
+	if next_state == "SEARCH":
+		_search_elapsed = 0.0
+		_search_clock = 0.0
 	if _siren and is_instance_valid(_siren):
 		if next_state == "PURSUIT":
 			if not _siren.playing:
