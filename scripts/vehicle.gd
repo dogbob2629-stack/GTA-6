@@ -73,6 +73,8 @@ var _weather_controller: Node
 var _engine_audio: AudioStreamPlayer3D
 var _nitro_flame_nodes: Array[CPUParticles3D] = []
 var _nitro_light: OmniLight3D
+var _skid_mark_timer := 0.0
+var _skid_mark_nodes: Array[Node3D] = []
 
 func _ready() -> void:
 	_base_max_speed = max_speed
@@ -177,6 +179,8 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	_process_impact_damage()
 	_rotate_wheels(delta)
+	var braking_intensity := clampf((absf(previous_speed) - absf(speed)) / maxf(braking * delta, 0.001), 0.0, 1.0)
+	_update_skid_marks(delta, steering, braking_intensity)
 	driver.global_position = global_position + Vector3(0, 1.4, 0)
 	_update_engine_audio()
 
@@ -540,6 +544,53 @@ func _rotate_wheels(delta: float) -> void:
 	for wheel in _wheel_nodes:
 		if is_instance_valid(wheel):
 			wheel.rotate_object_local(Vector3.RIGHT, speed * visual_delta / 0.38)
+
+
+func _should_emit_skid_marks(current_speed: float, steering: float, braking_intensity: float) -> bool:
+	if traffic_mode or traffic_vehicle_type == "bus" or absf(current_speed) < 8.0:
+		return false
+	return absf(steering) >= 0.72 or braking_intensity >= 0.62
+
+
+func _update_skid_marks(delta: float, steering: float, braking_intensity: float) -> void:
+	_skid_mark_timer = maxf(0.0, _skid_mark_timer - delta)
+	if not _should_emit_skid_marks(speed, steering, braking_intensity) or _skid_mark_timer > 0.0:
+		return
+	_skid_mark_timer = 0.16
+	for side in [-1.0, 1.0]:
+		_spawn_skid_mark(side)
+
+
+func _spawn_skid_mark(side: float) -> void:
+	var mark := Node3D.new()
+	mark.name = "TireSkidMark"
+	var parent: Node = get_tree().current_scene if get_tree().current_scene != null else get_parent()
+	if not is_instance_valid(parent):
+		return
+	parent.add_child(mark)
+	mark.global_position = global_position + global_basis.x * side * 0.76 + global_basis.z * 1.30
+	mark.global_position.y = maxf(0.035, global_position.y + 0.035)
+	mark.global_rotation = Vector3(0.0, global_rotation.y, 0.0)
+	var stripe := MeshInstance3D.new()
+	var stripe_mesh := BoxMesh.new()
+	stripe_mesh.size = Vector3(0.14, 0.012, 0.72)
+	stripe.mesh = stripe_mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.018, 0.020, 0.022, 0.42)
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.roughness = 1.0
+	stripe.material_override = material
+	mark.add_child(stripe)
+	_skid_mark_nodes.append(mark)
+	while _skid_mark_nodes.size() > 80:
+		var oldest: Node3D = _skid_mark_nodes.pop_front()
+		if is_instance_valid(oldest):
+			oldest.queue_free()
+	var fade := mark.create_tween()
+	fade.tween_interval(7.0)
+	fade.tween_property(material, "albedo_color", Color(0.018, 0.020, 0.022, 0.0), 2.0)
+	fade.tween_callback(mark.queue_free)
+
 
 func _process_impact_damage() -> void:
 	if _collision_cooldown > 0.0 or get_slide_collision_count() == 0:
