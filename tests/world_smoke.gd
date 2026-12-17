@@ -130,6 +130,15 @@ func _verify_world() -> void:
 		_fail("Vehicle impact sparks threshold is inconsistent.")
 		return
 	impact_probe.free()
+	var steering_probe := CharacterBody3D.new()
+	steering_probe.set_script(VEHICLE_SCRIPT)
+	var centered_steering := float(steering_probe.call("_get_steering_wheel_angle", 0.0))
+	var left_steering := float(steering_probe.call("_get_steering_wheel_angle", -1.0))
+	var half_steering := float(steering_probe.call("_get_steering_wheel_angle", 0.5))
+	if not is_equal_approx(centered_steering, 0.0) or not is_equal_approx(left_steering, -2.35) or not is_equal_approx(half_steering, 1.175):
+		_fail("Cockpit steering wheel angle does not follow driver steering input.")
+		return
+	steering_probe.free()
 	var chassis_probe := CharacterBody3D.new()
 	chassis_probe.set_script(VEHICLE_SCRIPT)
 	var straight_tilt: Vector2 = chassis_probe.call("_get_chassis_tilt", 0.0, 0.0, 1.0, 100.0)
