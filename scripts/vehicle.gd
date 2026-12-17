@@ -200,8 +200,10 @@ func _physics_process(delta: float) -> void:
 		nitro_charge = minf(100.0, nitro_charge + 10.0 * delta)
 		if traffic_mode and patrol_points.size() > 1:
 			_drive_traffic(delta)
+			_update_chassis_dynamics(delta, 0.0, 0.0, _get_weather_grip())
 			_update_engine_audio()
 		else:
+			_update_chassis_dynamics(delta, 0.0, 0.0, _get_weather_grip())
 			if _hazard_lights_active:
 				_update_turn_signals(true, true, delta)
 			else:
@@ -860,6 +862,12 @@ func _apply_impact_visual_kick(local_normal: Vector3, impact_speed: float) -> vo
 	_impact_roll = clampf(_impact_roll + kick.y, -0.20, 0.20)
 
 
+func _decay_impact_visual_kick(delta: float) -> void:
+	var safe_delta := maxf(0.0, delta)
+	_impact_pitch = move_toward(_impact_pitch, 0.0, safe_delta * 0.72)
+	_impact_roll = move_toward(_impact_roll, 0.0, safe_delta * 0.88)
+
+
 func _get_chassis_tilt(throttle: float, steering: float, grip: float, condition: float, speed_ratio: float = 1.0, clock: float = 0.0) -> Vector2:
 	var safe_grip := clampf(grip, 0.35, 1.25)
 	var speed_factor := clampf(absf(speed_ratio), 0.0, 1.4)
@@ -881,8 +889,7 @@ func _update_chassis_dynamics(delta: float, throttle: float, steering: float, gr
 	_chassis_clock += delta
 	var speed_ratio := absf(speed) / maxf(1.0, max_speed)
 	var tilt := _get_chassis_tilt(throttle, steering, grip, durability, speed_ratio, _chassis_clock)
-	_impact_pitch = move_toward(_impact_pitch, 0.0, delta * 0.72)
-	_impact_roll = move_toward(_impact_roll, 0.0, delta * 0.88)
+	_decay_impact_visual_kick(delta)
 	tilt.x = clampf(tilt.x + _impact_pitch, -0.16, 0.16)
 	tilt.y = clampf(tilt.y + _impact_roll, -0.20, 0.20)
 	var blend := 1.0 - exp(-7.5 * delta)
