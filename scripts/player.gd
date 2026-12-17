@@ -183,7 +183,7 @@ func _update_character_animation(delta: float, is_sprinting: bool) -> void:
 	if _body_mesh:
 		var breathing := sin(_animation_clock * 2.1) * 0.018
 		_body_mesh.position.y = 0.95 + breathing + absf(gait) * gait_amount * 0.025
-		_body_mesh.rotation.x = (-0.08 if is_sprinting and moving else 0.0) + clampf(-velocity.y * 0.008, -0.12, 0.12) * _landing_blend
+		_body_mesh.rotation.x = (-0.08 if is_sprinting and moving else 0.0) + 0.16 * _crouch_blend + clampf(-velocity.y * 0.008, -0.12, 0.12) * _landing_blend
 	if _head_node:
 		_head_node.rotation.z = sin(_animation_clock * 1.4) * 0.018
 		_head_node.rotation.x = lerpf(_head_node.rotation.x, -0.08 if airborne and velocity.y < 0.0 else 0.0, delta * 5.0)
@@ -194,11 +194,15 @@ func _update_character_animation(delta: float, is_sprinting: bool) -> void:
 			target_arm = sin(_animation_clock * 1.7 + float(index)) * 0.025
 		if airborne:
 			target_arm = -0.42 if side < 0.0 else -0.30
+		if _crouch_blend > 0.05:
+			target_arm = lerpf(target_arm, 0.48, _crouch_blend)
 		_arm_nodes[index].rotation.x = lerpf(_arm_nodes[index].rotation.x, target_arm, delta * 11.0)
 	for index in range(_leg_nodes.size()):
 		var target_leg := gait * 0.72 * gait_amount * (-1.0 if index == 0 else 1.0)
 		if airborne:
 			target_leg = 0.22 if index == 0 else -0.18
+		if _crouch_blend > 0.05:
+			target_leg = lerpf(target_leg, 0.62, _crouch_blend)
 		_leg_nodes[index].rotation.x = lerpf(_leg_nodes[index].rotation.x, target_leg, delta * 12.0)
 
 func _make_camera() -> void:
