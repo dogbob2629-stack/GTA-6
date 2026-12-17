@@ -129,6 +129,15 @@ func _verify_world() -> void:
 		_fail("Vehicle impact sparks threshold is inconsistent.")
 		return
 	impact_probe.free()
+	var damage_probe := CharacterBody3D.new()
+	damage_probe.set_script(VEHICLE_SCRIPT)
+	var undamaged_visual := float(damage_probe.call("_get_damage_visual_intensity", 100.0))
+	var half_damage_visual := float(damage_probe.call("_get_damage_visual_intensity", 50.0))
+	var destroyed_visual := float(damage_probe.call("_get_damage_visual_intensity", 0.0))
+	if not is_equal_approx(undamaged_visual, 0.0) or not is_equal_approx(half_damage_visual, 0.5) or not is_equal_approx(destroyed_visual, 1.0):
+		_fail("Vehicle visual damage intensity does not map condition to damage correctly.")
+		return
+	damage_probe.free()
 	var spray_probe := CharacterBody3D.new()
 	spray_probe.set_script(VEHICLE_SCRIPT)
 	if not bool(spray_probe.call("_should_emit_tire_spray", 8.0, "rain")) or not bool(spray_probe.call("_should_emit_tire_spray", 8.0, "storm")):
