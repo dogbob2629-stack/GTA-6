@@ -768,9 +768,18 @@ func _notify_pedestrians_of_fast_approach() -> void:
 	_pedestrian_reaction_scan_timer = 0.24
 	var travel_direction := -global_basis.z * signf(speed)
 	for pedestrian in get_tree().get_nodes_in_group("pedestrians"):
-		if not is_instance_valid(pedestrian) or not pedestrian.has_method("react_to_vehicle_approach"):
+		if not _is_pedestrian_near_fast_vehicle(pedestrian):
+			continue
+		if not pedestrian.has_method("react_to_vehicle_approach"):
 			continue
 		pedestrian.call("react_to_vehicle_approach", global_position, travel_direction, absf(speed))
+
+
+func _is_pedestrian_near_fast_vehicle(pedestrian: Node, max_distance: float = 10.0) -> bool:
+	if not is_instance_valid(pedestrian) or not pedestrian is Node3D:
+		return false
+	var distance_squared := global_position.distance_squared_to((pedestrian as Node3D).global_position)
+	return distance_squared <= maxf(0.0, max_distance) * maxf(0.0, max_distance)
 
 
 func _notify_nearby_pedestrians_of_honk() -> void:
