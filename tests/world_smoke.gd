@@ -881,6 +881,14 @@ func _verify_world() -> void:
 	if player == null:
 		_fail("Player character is missing from the world.")
 		return
+	if not InputMap.has_action("jump") or not player.has_method("request_jump"):
+		_fail("Keyboard or mobile jump input is not registered.")
+		return
+	player.call("request_jump")
+	if not _as_bool(player.get("_jump_requested")):
+		_fail("Mobile jump input did not queue a jump for the player.")
+		return
+	player.set("_jump_requested", false)
 	var expected_camera_sensitivity := 0.0035 * clampf(float(GameSave.settings.get("camera_sensitivity", 1.0)), 0.3, 2.0)
 	if not is_equal_approx(float(player.get("look_sensitivity")), expected_camera_sensitivity):
 		_fail("Saved camera sensitivity was not applied to the player controls.")
@@ -1482,11 +1490,11 @@ func _verify_world() -> void:
 	print("CI CHECKPOINT: vehicle systems checks complete")
 	var hud_probe := MOBILE_HUD_SCRIPT.new() as CanvasLayer
 	add_child(hud_probe)
-	if hud_probe.find_child("HazardButton", true, false) == null or hud_probe.get("hazard_button") == null or hud_probe.get("indicator_left_button") == null or hud_probe.get("indicator_right_button") == null:
-		_fail("Mobile driving HUD is missing the hazard or turn-indicator controls.")
+	if hud_probe.find_child("HazardButton", true, false) == null or hud_probe.find_child("JumpButton", true, false) == null or hud_probe.get("jump_button") == null or hud_probe.get("hazard_button") == null or hud_probe.get("indicator_left_button") == null or hud_probe.get("indicator_right_button") == null:
+		_fail("Mobile HUD is missing jump, hazard or turn-indicator controls.")
 		return
-	if _as_bool(hud_probe.get("hazard_button").visible) or _as_bool(hud_probe.get("indicator_left_button").visible) or _as_bool(hud_probe.get("indicator_right_button").visible):
-		_fail("Vehicle lighting controls should stay hidden when the player is on foot.")
+	if not _as_bool(hud_probe.get("jump_button").visible) or _as_bool(hud_probe.get("hazard_button").visible) or _as_bool(hud_probe.get("indicator_left_button").visible) or _as_bool(hud_probe.get("indicator_right_button").visible):
+		_fail("On-foot jump control or vehicle-only lighting visibility is incorrect.")
 		return
 	var previous_active_state: Dictionary = GameSave.active_state.duplicate(true)
 	GameSave.active_state = {"map_waypoint": null, "active_activity": {"id": "smoke_contract", "stage": 0, "checkpoint": Vector3(3, 0, 4), "destination": Vector3(30, 0, 20)}, "active_city_event": {}}
