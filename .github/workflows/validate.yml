@@ -84,3 +84,7 @@ jobs:
             echo "Open-world systems smoke test did not report its success marker."
             exit 1
           fi
+          if grep -E 'ObjectDB instances leaked|Leaked instance:|Orphan StringName:' "$log_file"; then
+            echo "Open-world smoke test reported leaked Godot objects or orphan StringNames."
+            exit 1
+          fi
