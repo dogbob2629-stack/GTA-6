@@ -91,6 +91,7 @@ func _ready() -> void:
 	if not weather_nodes.is_empty():
 		_weather_controller = weather_nodes[0]
 	_build_car()
+	_apply_condition_effects()
 	_build_tire_spray_effects()
 	if has_node("/root/AudioSystem"):
 		_engine_audio = AudioStreamPlayer3D.new()
