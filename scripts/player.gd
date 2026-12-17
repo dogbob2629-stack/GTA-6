@@ -27,6 +27,12 @@ var _jump_requested := false
 var _bus_passenger_mode := false
 var _fall_speed := 0.0
 var _footstep_timer := 0.0
+var _animation_clock := 0.0
+var _landing_blend := 0.0
+var _body_mesh: MeshInstance3D
+var _head_node: Node3D
+var _arm_nodes: Array[Node3D] = []
+var _leg_nodes: Array[Node3D] = []
 var last_safe_position := Vector3(0, 1.2, 30)
 
 func _ready() -> void:
@@ -84,6 +90,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		_footstep_timer = 0.0
 	move_and_slide()
+	_update_character_animation(delta, is_sprinting)
 	if is_on_floor() and global_position.y > -1.0 and global_position.y < 240.0 and absf(global_position.x) <= 145.0 and absf(global_position.z) <= 145.0:
 		last_safe_position = global_position
 	if global_position.y < -12.0:
@@ -104,6 +111,7 @@ func _make_character() -> void:
 	capsule.radius = 0.42
 	capsule.height = 1.65
 	body_mesh.mesh = capsule
+	_body_mesh = body_mesh
 	body_mesh.position.y = 0.95
 	var body_mat := StandardMaterial3D.new()
 	body_mat.albedo_color = Color(0.10, 0.22, 0.36)
@@ -115,11 +123,21 @@ func _make_character() -> void:
 	sphere.radius = 0.28
 	sphere.height = 0.56
 	head.mesh = sphere
+	_head_node = head
 	head.position.y = 2.0
 	var skin := StandardMaterial3D.new()
 	skin.albedo_color = Color(0.72, 0.52, 0.38)
 	head.material_override = skin
 	visual.add_child(head)
+	var outfit := StandardMaterial3D.new()
+	outfit.albedo_color = Color(0.075, 0.13, 0.20)
+	outfit.roughness = 0.82
+	_arm_nodes.clear()
+	_leg_nodes.clear()
+	_arm_nodes.append(_make_limb("LeftArm", Vector3(-0.49, 1.52, 0.0), 0.14, 0.76, outfit))
+	_arm_nodes.append(_make_limb("RightArm", Vector3(0.49, 1.52, 0.0), 0.14, 0.76, outfit))
+	_leg_nodes.append(_make_limb("LeftLeg", Vector3(-0.22, 0.72, 0.0), 0.17, 0.82, outfit))
+	_leg_nodes.append(_make_limb("RightLeg", Vector3(0.22, 0.72, 0.0), 0.17, 0.82, outfit))
 	var collision := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
 	shape.radius = 0.42
@@ -127,6 +145,54 @@ func _make_character() -> void:
 	collision.shape = shape
 	collision.position.y = 0.9
 	add_child(collision)
+
+
+func _make_limb(limb_name: String, pivot_position: Vector3, radius: float, height: float, material: Material) -> Node3D:
+	var pivot := Node3D.new()
+	pivot.name = limb_name
+	pivot.position = pivot_position
+	var mesh_node := MeshInstance3D.new()
+	var limb_mesh := CapsuleMesh.new()
+	limb_mesh.radius = radius
+	limb_mesh.height = height
+	mesh_node.mesh = limb_mesh
+	mesh_node.position.y = -height * 0.40
+	mesh_node.material_override = material
+	pivot.add_child(mesh_node)
+	visual.add_child(pivot)
+	return pivot
+
+func _update_character_animation(delta: float, is_sprinting: bool) -> void:
+	if visual == null or current_vehicle != null:
+		return
+	_animation_clock += delta
+	var horizontal_speed := Vector2(velocity.x, velocity.z).length()
+	var moving := horizontal_speed > 0.45 and is_on_floor()
+	var gait_speed := 10.5 if is_sprinting and moving else 7.0
+	var gait_amount := clampf(horizontal_speed / maxf(sprint_speed, 0.1), 0.0, 1.0) if moving else 0.0
+	var gait := sin(_animation_clock * gait_speed)
+	var airborne := not is_on_floor()
+	_landing_blend = move_toward(_landing_blend, 1.0 if airborne else 0.0, delta * (5.0 if airborne else 8.0))
+	if _body_mesh:
+		var breathing := sin(_animation_clock * 2.1) * 0.018
+		_body_mesh.position.y = 0.95 + breathing + absf(gait) * gait_amount * 0.025
+		_body_mesh.rotation.x = (-0.08 if is_sprinting and moving else 0.0) + clampf(-velocity.y * 0.008, -0.12, 0.12) * _landing_blend
+	if _head_node:
+		_head_node.rotation.z = sin(_animation_clock * 1.4) * 0.018
+		_head_node.rotation.x = lerpf(_head_node.rotation.x, -0.08 if airborne and velocity.y < 0.0 else 0.0, delta * 5.0)
+	for index in range(_arm_nodes.size()):
+		var side := -1.0 if index == 0 else 1.0
+		var target_arm := gait * 0.62 * gait_amount * -side
+		if not moving:
+			target_arm = sin(_animation_clock * 1.7 + float(index)) * 0.025
+		if airborne:
+			target_arm = -0.42 if side < 0.0 else -0.30
+		_arm_nodes[index].rotation.x = lerpf(_arm_nodes[index].rotation.x, target_arm, delta * 11.0)
+	for index in range(_leg_nodes.size()):
+		var target_leg := gait * 0.72 * gait_amount * (-1.0 if index == 0 else 1.0)
+		if airborne:
+			target_leg = 0.22 if index == 0 else -0.18
+		_leg_nodes[index].rotation.x = lerpf(_leg_nodes[index].rotation.x, target_leg, delta * 12.0)
 
 func _make_camera() -> void:
 	camera_pivot = Node3D.new()
