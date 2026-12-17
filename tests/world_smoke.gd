@@ -161,6 +161,16 @@ func _verify_world() -> void:
 	if absf(float(impact_visual_probe.get("_impact_roll"))) < 0.04:
 		_fail("Vehicle side impact did not add a recoverable chassis roll impulse.")
 		return
+	var pitch_before_decay := float(impact_visual_probe.get("_impact_pitch"))
+	var roll_before_decay := float(impact_visual_probe.get("_impact_roll"))
+	impact_visual_probe.call("_decay_impact_visual_kick", 0.1)
+	if not (absf(float(impact_visual_probe.get("_impact_pitch"))) < absf(pitch_before_decay)) or not (absf(float(impact_visual_probe.get("_impact_roll"))) < absf(roll_before_decay)):
+		_fail("Vehicle collision chassis impulses did not recover smoothly over time.")
+		return
+	impact_visual_probe.call("_decay_impact_visual_kick", -1.0)
+	if absf(float(impact_visual_probe.get("_impact_pitch"))) > absf(pitch_before_decay) or absf(float(impact_visual_probe.get("_impact_roll"))) > absf(roll_before_decay):
+		_fail("Vehicle collision chassis recovery accepted a negative time step.")
+		return
 	impact_visual_probe.free()
 	var damage_probe := CharacterBody3D.new()
 	damage_probe.set_script(VEHICLE_SCRIPT)
