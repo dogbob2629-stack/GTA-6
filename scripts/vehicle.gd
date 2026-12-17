@@ -83,6 +83,8 @@ var _skid_mark_timer := 0.0
 var _skid_mark_nodes: Array[Node3D] = []
 var _skid_audio: AudioStreamPlayer3D
 var _tire_spray_nodes: Array[CPUParticles3D] = []
+var _impact_pitch := 0.0
+var _impact_roll := 0.0
 
 func _ready() -> void:
 	_base_max_speed = max_speed
@@ -721,6 +723,8 @@ func _process_impact_damage() -> void:
 		return
 	if _should_emit_impact_sparks(impact_speed):
 		_spawn_impact_sparks(collision.get_position(), collision.get_normal(), clampf(impact_speed / 20.0, 0.45, 1.8))
+	var local_impact_normal := global_basis.inverse() * collision.get_normal()
+	_apply_impact_visual_kick(local_impact_normal, impact_speed)
 	var damage := clampf((impact_speed - 4.0) * 1.15, 1.0, 24.0)
 	durability = maxf(0.0, durability - damage)
 	if has_node("/root/AudioSystem"):
@@ -863,6 +867,10 @@ func _update_chassis_dynamics(delta: float, throttle: float, steering: float, gr
 	_chassis_clock += delta
 	var speed_ratio := absf(speed) / maxf(1.0, max_speed)
 	var tilt := _get_chassis_tilt(throttle, steering, grip, durability, speed_ratio, _chassis_clock)
+	_impact_pitch = move_toward(_impact_pitch, 0.0, delta * 0.72)
+	_impact_roll = move_toward(_impact_roll, 0.0, delta * 0.88)
+	tilt.x = clampf(tilt.x + _impact_pitch, -0.16, 0.16)
+	tilt.y = clampf(tilt.y + _impact_roll, -0.20, 0.20)
 	var blend := 1.0 - exp(-7.5 * delta)
 	_chassis_body.rotation.x = lerpf(_chassis_body.rotation.x, tilt.x, blend)
 	_chassis_body.rotation.z = lerpf(_chassis_body.rotation.z, tilt.y, blend)
