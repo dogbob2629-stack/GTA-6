@@ -829,9 +829,17 @@ func _get_damage_visual_intensity(condition: float) -> float:
 	return clampf((100.0 - clampf(condition, 0.0, 100.0)) / 100.0, 0.0, 1.0)
 
 
+func _get_damage_performance_factor(condition: float) -> float:
+	return lerpf(0.55, 1.0, clampf(condition, 0.0, 100.0) / 100.0)
+
+
 func _apply_condition_effects() -> void:
+	var damage_factor := _get_damage_performance_factor(durability)
 	var upgraded_speed := _base_max_speed + float(_engine_upgrade_level) * 2.2
-	max_speed = minf(upgraded_speed, 12.0) if durability < 30.0 else upgraded_speed
+	max_speed = minf(upgraded_speed * damage_factor, 12.0) if durability < 30.0 else upgraded_speed * damage_factor
+	acceleration = (_base_acceleration + float(_engine_upgrade_level) * 1.6) * damage_factor
+	braking = (_base_braking + float(_brake_upgrade_level) * 3.0) * lerpf(0.68, 1.0, clampf(durability, 0.0, 100.0) / 100.0)
+	steering_speed = (_base_steering_speed + float(_handling_upgrade_level) * 0.15) * lerpf(0.72, 1.0, clampf(durability, 0.0, 100.0) / 100.0)
 	var damage_intensity := _get_damage_visual_intensity(durability)
 	if _paint_material:
 		_paint_material.albedo_color = vehicle_color.darkened(damage_intensity * 0.48)
