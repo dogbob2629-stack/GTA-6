@@ -131,6 +131,12 @@ func _verify_world() -> void:
 	impact_probe.free()
 	var damage_probe := CharacterBody3D.new()
 	damage_probe.set_script(VEHICLE_SCRIPT)
+	var pristine_performance := float(damage_probe.call("_get_damage_performance_factor", 100.0))
+	var worn_performance := float(damage_probe.call("_get_damage_performance_factor", 50.0))
+	var critical_performance := float(damage_probe.call("_get_damage_performance_factor", 0.0))
+	if not is_equal_approx(pristine_performance, 1.0) or not (worn_performance < pristine_performance and worn_performance > critical_performance) or not is_equal_approx(critical_performance, 0.55):
+		_fail("Vehicle engine performance does not degrade progressively with condition.")
+		return
 	var undamaged_visual := float(damage_probe.call("_get_damage_visual_intensity", 100.0))
 	var half_damage_visual := float(damage_probe.call("_get_damage_visual_intensity", 50.0))
 	var destroyed_visual := float(damage_probe.call("_get_damage_visual_intensity", 0.0))
