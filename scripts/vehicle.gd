@@ -31,6 +31,7 @@ var _brake_upgrade_level := 0
 var _tire_upgrade_level := 0
 var _collision_cooldown := 0.0
 var _pedestrian_scan_timer := 0.0
+var _pedestrian_reaction_scan_timer := 0.0
 var _cached_pedestrian_ahead := false
 var _cached_pedestrian_direction := Vector3.ZERO
 var _cached_pedestrian_forward_distance := INF
@@ -189,6 +190,7 @@ func _physics_process(delta: float) -> void:
 		_refresh_visual_lod_distance()
 	_collision_cooldown = maxf(0.0, _collision_cooldown - delta)
 	_pedestrian_scan_timer = maxf(0.0, _pedestrian_scan_timer - delta)
+	_pedestrian_reaction_scan_timer = maxf(0.0, _pedestrian_reaction_scan_timer - delta)
 	_vehicle_scan_timer = maxf(0.0, _vehicle_scan_timer - delta)
 	_traffic_signal_scan_timer = maxf(0.0, _traffic_signal_scan_timer - delta)
 	_horn_cooldown = maxf(0.0, _horn_cooldown - delta)
@@ -248,6 +250,7 @@ func _physics_process(delta: float) -> void:
 	velocity.y -= 18.0 * delta
 	move_and_slide()
 	_process_impact_damage()
+	_notify_pedestrians_of_fast_approach()
 	_rotate_wheels(delta)
 	var braking_intensity := clampf((absf(previous_speed) - absf(speed)) / maxf(braking * delta, 0.001), 0.0, 1.0)
 	_update_skid_marks(delta, steering, braking_intensity)
@@ -757,6 +760,17 @@ func set_nitro_charge(value: float) -> void:
 	if nitro_charge <= 0.0:
 		nitro_active = false
 		nitro_enabled = false
+
+
+func _notify_pedestrians_of_fast_approach() -> void:
+	if _pedestrian_reaction_scan_timer > 0.0 or absf(speed) < 8.0:
+		return
+	_pedestrian_reaction_scan_timer = 0.24
+	var travel_direction := -global_basis.z * signf(speed)
+	for pedestrian in get_tree().get_nodes_in_group("pedestrians"):
+		if not is_instance_valid(pedestrian) or not pedestrian.has_method("react_to_vehicle_approach"):
+			continue
+		pedestrian.call("react_to_vehicle_approach", global_position, travel_direction, absf(speed))
 
 
 func _notify_nearby_pedestrians_of_honk() -> void:
