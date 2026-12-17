@@ -4,6 +4,13 @@ const WORLD_SCENE := "res://scenes/main.tscn"
 var root_box: VBoxContainer
 var scroll: ScrollContainer
 var message_label: Label
+var onboarding_step := 0
+const ONBOARDING_LESSONS := [
+	{"title": "ДВИЖЕНИЕ И КАМЕРА", "body": "На телефоне веди персонажа виртуальным джойстиком слева. Проводи пальцем по правой части экрана, чтобы осмотреться. На компьютере используй WASD и мышь."},
+	{"title": "ДЕЙСТВИЯ И ПРЫЖОК", "body": "Подходи к отмеченным объектам и нажимай ДЕЙСТВИЕ. Кнопки БЕГ и ПРЫЖОК помогают перемещаться по городу. Следи за запасом выносливости."},
+	{"title": "ТРАНСПОРТ", "body": "Подойди к доступной машине или катеру и нажми ДЕЙСТВИЕ. В транспорте появятся отдельные кнопки управления, поворотников, аварийки и сигнала."},
+	{"title": "КАРТА И СОХРАНЕНИЕ", "body": "Открой КАРТУ, чтобы поставить маршрутную метку, а ЖУРНАЛ — чтобы посмотреть задания и открытия. Игра периодически сохраняется автоматически; через ПАУЗА можно сохранить её вручную."}
+]
 
 func _ready() -> void:
 	_build_shell()
@@ -60,19 +67,40 @@ func _build_shell() -> void:
 
 func _show_first_launch() -> void:
 	_clear_menu()
-	_add_section_label("ДОБРО ПОЖАЛОВАТЬ")
-	var intro := Label.new()
-	intro.text = "Vice Coast — самостоятельный открытый мир. Исследуй районы, знакомься с жителями, выполняй задания и открывай секреты. Прогресс хранится отдельно от временного кэша."
-	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	intro.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	intro.add_theme_font_size_override("font_size", 17)
-	root_box.add_child(intro)
-	_add_button("НАЧАТЬ ПРИКЛЮЧЕНИЕ", _on_first_launch_continue)
+	_add_section_label("ЗНАКОМСТВО С VICE COAST")
+	var lesson: Dictionary = ONBOARDING_LESSONS[clampi(onboarding_step, 0, ONBOARDING_LESSONS.size() - 1)]
+	var lesson_title := Label.new()
+	lesson_title.name = "OnboardingLessonTitle"
+	lesson_title.text = str(lesson["title"])
+	lesson_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lesson_title.add_theme_font_size_override("font_size", 20)
+	lesson_title.add_theme_color_override("font_color", Color(0.55, 0.88, 1.0))
+	root_box.add_child(lesson_title)
+	var lesson_body := Label.new()
+	lesson_body.name = "OnboardingLessonBody"
+	lesson_body.text = str(lesson["body"])
+	lesson_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lesson_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lesson_body.add_theme_font_size_override("font_size", 17)
+	root_box.add_child(lesson_body)
+	_add_button("ДАЛЕЕ  •  %d/4" % (onboarding_step + 1), _advance_onboarding)
+	_add_button("ПРОПУСТИТЬ ЗНАКОМСТВО", _skip_onboarding)
 
-func _on_first_launch_continue() -> void:
+func _advance_onboarding() -> void:
+	onboarding_step += 1
+	if onboarding_step >= ONBOARDING_LESSONS.size():
+		_finish_onboarding()
+		return
+	_show_first_launch()
+
+func _skip_onboarding() -> void:
+	_finish_onboarding()
+
+func _finish_onboarding() -> void:
 	if not GameSave.complete_onboarding():
 		_show_message("Не удалось сохранить профиль. Проверь свободное место.")
 		return
+	onboarding_step = 0
 	_show_main_actions()
 
 func _show_main_actions() -> void:
