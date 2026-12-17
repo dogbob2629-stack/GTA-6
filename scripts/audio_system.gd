@@ -75,7 +75,7 @@ func _remember_stream(cache_key: String, stream: AudioStreamWAV) -> void:
 		_stream_cache_order.append(cache_key)
 	_stream_cache[cache_key] = stream
 	while _stream_cache_order.size() > MAX_CACHED_STREAMS:
-		var expired_key := _stream_cache_order.pop_front()
+		var expired_key: String = _stream_cache_order.pop_front()
 		_stream_cache.erase(expired_key)
 
 func get_cached_stream_count() -> int:
