@@ -34,6 +34,8 @@ var _blink_timer := 0.0
 var _blink_remaining := 0.0
 var _animation_state := "idle"
 var _idle_clock := 0.0
+var _horn_reaction_timer := 0.0
+var _horn_reaction_source := Vector3.ZERO
 var _emergency_yield_timer := 0.0
 var _emergency_yield_direction := Vector3.ZERO
 var _emergency_scan_timer := 0.0
@@ -75,6 +77,8 @@ func _physics_process(delta: float) -> void:
 	if _reaction_scan <= 0.0:
 		_reaction_scan = 0.48
 		_check_player_proximity()
+	if _update_horn_reaction(delta):
+		return
 	if _update_emergency_yield(delta):
 		return
 	if _pause > 0.0:
@@ -203,6 +207,41 @@ func _update_emergency_yield(delta: float) -> bool:
 func get_animation_state() -> String:
 	return _animation_state
 
+
+func react_to_vehicle_horn(source_position: Vector3) -> bool:
+	var offset := global_position - source_position
+	offset.y = 0.0
+	if offset.length() > 18.0 or offset.length() < 0.1:
+		return false
+	_horn_reaction_source = source_position
+	_horn_reaction_timer = 1.15
+	_animation_state = "startled"
+	return true
+
+
+func _update_horn_reaction(delta: float) -> bool:
+	if _horn_reaction_timer <= 0.0:
+		return false
+	_horn_reaction_timer = maxf(0.0, _horn_reaction_timer - delta)
+	_animation_state = "startled"
+	var away := global_position - _horn_reaction_source
+	away.y = 0.0
+	if away.length_squared() > 0.01 and is_instance_valid(_visual):
+		_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(-away.x, -away.z), delta * 7.0)
+	velocity.x = move_toward(velocity.x, 0.0, walk_speed * 5.0 * delta)
+	velocity.z = move_toward(velocity.z, 0.0, walk_speed * 5.0 * delta)
+	if not is_on_floor():
+		velocity.y -= 18.0 * delta
+	else:
+		velocity.y = -0.15
+	_update_idle_animation(delta)
+	move_and_slide()
+	return true
+
+
+func _get_horn_startle_arm_pose(clock: float, side: float) -> float:
+	return side * (0.62 + sin(clock * 10.0) * 0.08)
+
 func _update_idle_animation(delta: float) -> void:
 	_idle_clock += delta
 	if not is_instance_valid(_visual):
@@ -215,6 +254,8 @@ func _update_idle_animation(delta: float) -> void:
 		var arm := _arm_nodes[index]
 		var side := -1.0 if index == 0 else 1.0
 		var target_rotation := side * 0.12
+		if _animation_state == "startled":
+			target_rotation = _get_horn_startle_arm_pose(_idle_clock, side)
 		if _animation_state == "talk":
 			target_rotation += sin(_idle_clock * 4.2 + float(index) * PI) * 0.10
 		arm.rotation.x = lerpf(arm.rotation.x, target_rotation, delta * 3.0)
