@@ -272,8 +272,28 @@ func _get_crouch_speed_multiplier() -> float:
 func _get_crouch_capsule_height() -> float:
 	return 1.15
 
+func _has_standing_clearance() -> bool:
+	if _collision_shape == null or not (_collision_shape.shape is CapsuleShape3D):
+		return true
+	if not is_inside_tree() or get_world_3d() == null:
+		return true
+	var current_capsule := _collision_shape.shape as CapsuleShape3D
+	var standing_capsule := CapsuleShape3D.new()
+	standing_capsule.radius = current_capsule.radius
+	standing_capsule.height = 1.8
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = standing_capsule
+	query.transform = global_transform * Transform3D(Basis(), Vector3(0.0, 0.9, 0.0))
+	query.exclude = [get_rid()]
+	query.collide_with_areas = false
+	return get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
+
+
 func _update_crouch_state(delta: float, requested: bool) -> void:
-	_crouch_blend = move_toward(_crouch_blend, 1.0 if requested else 0.0, maxf(delta, 0.0) * 7.0)
+	var target_blend := 1.0 if requested else 0.0
+	if not requested and _crouch_blend > 0.0 and not _has_standing_clearance():
+		target_blend = 1.0
+	_crouch_blend = move_toward(_crouch_blend, target_blend, maxf(delta, 0.0) * 7.0)
 	if _collision_shape and _collision_shape.shape is CapsuleShape3D:
 		var capsule := _collision_shape.shape as CapsuleShape3D
 		capsule.height = lerpf(1.8, _get_crouch_capsule_height(), _crouch_blend)
