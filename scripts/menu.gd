@@ -202,7 +202,7 @@ func _saved_entry_count(value: Variant) -> int:
 	if value is Dictionary:
 		var count := 0
 		for entry in value.values():
-			if bool(entry) or str(entry) == "completed":
+			if entry == true or str(entry) == "completed":
 				count += 1
 		return count
 	return 0
