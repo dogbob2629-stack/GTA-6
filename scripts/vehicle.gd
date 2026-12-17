@@ -778,8 +778,12 @@ func _notify_pedestrians_of_fast_approach() -> void:
 func _is_pedestrian_near_fast_vehicle(pedestrian: Node, max_distance: float = 10.0) -> bool:
 	if not is_instance_valid(pedestrian) or not pedestrian is Node3D:
 		return false
-	var distance_squared := global_position.distance_squared_to((pedestrian as Node3D).global_position)
-	return distance_squared <= maxf(0.0, max_distance) * maxf(0.0, max_distance)
+	var vehicle_position := global_position if is_inside_tree() else position
+	var pedestrian_node := pedestrian as Node3D
+	var pedestrian_position := pedestrian_node.global_position if pedestrian_node.is_inside_tree() else pedestrian_node.position
+	var distance_squared := vehicle_position.distance_squared_to(pedestrian_position)
+	var safe_radius := maxf(0.0, max_distance)
+	return distance_squared <= safe_radius * safe_radius
 
 
 func _notify_nearby_pedestrians_of_honk() -> void:
