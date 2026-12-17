@@ -512,10 +512,15 @@ func _refresh_visual_lod_distance() -> void:
 
 
 func _update_engine_audio() -> void:
-	if _engine_audio and not _engine_audio.playing:
-		_engine_audio.play()
 	if not _engine_audio:
 		return
+	# Distant traffic does not need a continuously running engine playback.
+	if traffic_mode and _visual_lod_player_distance > 70.0:
+		if _engine_audio.playing:
+			_engine_audio.stop()
+		return
+	if _engine_audio and not _engine_audio.playing:
+		_engine_audio.play()
 	if _audio_pitch_refresh_timer > 0.0:
 		return
 	_audio_pitch_refresh_timer = 0.08 if _visual_lod_player_distance <= 80.0 else 0.18
