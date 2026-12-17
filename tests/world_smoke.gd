@@ -87,6 +87,26 @@ func _verify_world() -> void:
 	if graphics_warning == null or not graphics_warning.text.contains("FPS") or not graphics_warning.text.contains("батареи"):
 		_fail("Realistic graphics settings must warn about performance, heat and battery impact.")
 		return
+	menu_probe.call("_show_first_launch")
+	var first_lesson := menu_probe.find_child("OnboardingLessonBody", true, false) as Label
+	if first_lesson == null or not first_lesson.text.contains("джойстиком"):
+		_fail("First-launch onboarding must explain touch movement and camera controls.")
+		return
+	menu_probe.call("_advance_onboarding")
+	var second_lesson := menu_probe.find_child("OnboardingLessonBody", true, false) as Label
+	if second_lesson == null or not second_lesson.text.contains("ПРЫЖОК"):
+		_fail("Onboarding progression did not advance to the action and jump lesson.")
+		return
+	menu_probe.call("_advance_onboarding")
+	var third_lesson := menu_probe.find_child("OnboardingLessonBody", true, false) as Label
+	if third_lesson == null or not third_lesson.text.contains("аварийки"):
+		_fail("Onboarding did not explain vehicle controls.")
+		return
+	menu_probe.call("_advance_onboarding")
+	var fourth_lesson := menu_probe.find_child("OnboardingLessonBody", true, false) as Label
+	if fourth_lesson == null or not fourth_lesson.text.contains("КАРТУ"):
+		_fail("Onboarding did not explain navigation and saving.")
+		return
 	menu_probe.free()
 	var engine_stream_a := AudioSystem.create_engine_stream()
 	var engine_stream_b := AudioSystem.create_engine_stream()
