@@ -129,6 +129,16 @@ func _verify_world() -> void:
 		_fail("Vehicle impact sparks threshold is inconsistent.")
 		return
 	impact_probe.free()
+	var chassis_probe := CharacterBody3D.new()
+	chassis_probe.set_script(VEHICLE_SCRIPT)
+	var straight_tilt: Vector2 = chassis_probe.call("_get_chassis_tilt", 0.0, 0.0, 1.0, 100.0)
+	var accelerating_tilt: Vector2 = chassis_probe.call("_get_chassis_tilt", 1.0, 0.0, 1.0, 100.0)
+	var cornering_tilt: Vector2 = chassis_probe.call("_get_chassis_tilt", 0.0, 1.0, 1.0, 100.0, 1.0)
+	var wet_cornering_tilt: Vector2 = chassis_probe.call("_get_chassis_tilt", 0.0, 1.0, 0.5, 100.0, 1.0)
+	if absf(straight_tilt.x) > 0.001 or absf(straight_tilt.y) > 0.001 or accelerating_tilt.x >= 0.0 or cornering_tilt.y >= 0.0 or absf(wet_cornering_tilt.y) <= absf(cornering_tilt.y):
+		_fail("Vehicle chassis pitch/roll does not respond correctly to acceleration, steering, and wet grip.")
+		return
+	chassis_probe.free()
 	var damage_probe := CharacterBody3D.new()
 	damage_probe.set_script(VEHICLE_SCRIPT)
 	var pristine_performance := float(damage_probe.call("_get_damage_performance_factor", 100.0))

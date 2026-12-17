@@ -47,6 +47,9 @@ var nitro_charge := 100.0
 var nitro_enabled := false
 var nitro_active := false
 var _paint_material: StandardMaterial3D
+var _chassis_body: MeshInstance3D
+var _chassis_cabin: MeshInstance3D
+var _chassis_clock := 0.0
 var paint_id := "factory_red"
 var _wheel_nodes: Array[MeshInstance3D] = []
 var _wheel_hub_nodes: Array[MeshInstance3D] = []
@@ -221,6 +224,7 @@ func _physics_process(delta: float) -> void:
 	if throttle > 0.05:
 		fuel = maxf(0.0, fuel - fuel_consumption * throttle * delta)
 	var grip := _get_weather_grip()
+	_update_chassis_dynamics(delta, throttle, steering, grip)
 	nitro_active = nitro_enabled and nitro_charge > 0.0 and throttle > 0.35 and not traffic_mode and traffic_vehicle_type != "bus"
 	if nitro_active:
 		nitro_charge = maxf(0.0, nitro_charge - 34.0 * delta)
@@ -829,6 +833,31 @@ func _get_damage_visual_intensity(condition: float) -> float:
 	return clampf((100.0 - clampf(condition, 0.0, 100.0)) / 100.0, 0.0, 1.0)
 
 
+func _get_chassis_tilt(throttle: float, steering: float, grip: float, condition: float, speed_ratio: float = 1.0, clock: float = 0.0) -> Vector2:
+	var safe_grip := clampf(grip, 0.35, 1.25)
+	var speed_factor := clampf(absf(speed_ratio), 0.0, 1.4)
+	var damage_wobble := (1.0 - clampf(condition, 0.0, 100.0) / 100.0) * speed_factor
+	var pitch := clampf(-throttle * 0.052, -0.075, 0.075)
+	var roll := clampf(-steering * speed_factor * (0.062 / safe_grip), -0.12, 0.12)
+	roll += sin(clock * 5.2) * damage_wobble * 0.018
+	pitch += sin(clock * 3.7) * damage_wobble * 0.009
+	return Vector2(pitch, roll)
+
+
+func _update_chassis_dynamics(delta: float, throttle: float, steering: float, grip: float) -> void:
+	if not is_instance_valid(_chassis_body):
+		return
+	_chassis_clock += delta
+	var speed_ratio := absf(speed) / maxf(1.0, max_speed)
+	var tilt := _get_chassis_tilt(throttle, steering, grip, durability, speed_ratio, _chassis_clock)
+	var blend := 1.0 - exp(-7.5 * delta)
+	_chassis_body.rotation.x = lerpf(_chassis_body.rotation.x, tilt.x, blend)
+	_chassis_body.rotation.z = lerpf(_chassis_body.rotation.z, tilt.y, blend)
+	if is_instance_valid(_chassis_cabin):
+		_chassis_cabin.rotation.x = lerpf(_chassis_cabin.rotation.x, tilt.x * 0.82, blend)
+		_chassis_cabin.rotation.z = lerpf(_chassis_cabin.rotation.z, tilt.y * 0.82, blend)
+
+
 func _get_damage_performance_factor(condition: float) -> float:
 	return lerpf(0.55, 1.0, clampf(condition, 0.0, 100.0) / 100.0)
 
@@ -931,6 +960,7 @@ func _build_car() -> void:
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3(2.35, 1.15, 7.0) if is_bus else Vector3(2.0, 0.72, 4.2)
 	body.mesh = mesh
+	_chassis_body = body
 	_paint_material = StandardMaterial3D.new()
 	_paint_material.albedo_color = vehicle_color
 	_paint_material.metallic = 0.38 if is_bus else 0.55
@@ -982,6 +1012,7 @@ func _build_car() -> void:
 	var cabin_mesh := BoxMesh.new()
 	cabin_mesh.size = Vector3(2.18, 1.0, 6.45) if is_bus else Vector3(1.65, 0.68, 1.8)
 	cabin.mesh = cabin_mesh
+	_chassis_cabin = cabin
 	cabin.position = Vector3(0, 2.15, -0.05) if is_bus else Vector3(0, 1.45, -0.25)
 	var glass := StandardMaterial3D.new()
 	glass.albedo_color = Color(0.07, 0.20, 0.26, 0.82)
