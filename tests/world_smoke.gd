@@ -401,6 +401,24 @@ func _verify_world() -> void:
 		_fail("Pedestrian reacted to a vehicle horn outside the audible reaction radius.")
 		stagger_probe.queue_free()
 		return
+	if not stagger_probe.has_method("react_to_vehicle_approach"):
+		_fail("Pedestrian fast-vehicle avoidance response is missing.")
+		stagger_probe.queue_free()
+		return
+	stagger_probe.global_position = Vector3(1.5, 0.0, -4.0)
+	if not bool(stagger_probe.call("react_to_vehicle_approach", Vector3.ZERO, Vector3(0, 0, -1), 12.0)):
+		_fail("Pedestrian did not step aside from a fast vehicle approaching in its path.")
+		stagger_probe.queue_free()
+		return
+	var sidestep_direction: Vector3 = stagger_probe.get("_vehicle_avoidance_direction")
+	if sidestep_direction.length() < 0.9 or float(stagger_probe.get("_vehicle_avoidance_timer")) <= 0.0:
+		_fail("Pedestrian fast-vehicle response did not choose a sidestep direction.")
+		stagger_probe.queue_free()
+		return
+	if bool(stagger_probe.call("react_to_vehicle_approach", Vector3(100, 0, 0), Vector3(0, 0, -1), 12.0)):
+		_fail("Pedestrian reacted to a fast vehicle outside its approach zone.")
+		stagger_probe.queue_free()
+		return
 	stagger_probe.queue_free()
 	var near_visual_interval := float(stagger_probe.call("_get_visual_animation_interval_for_distance", 12.0))
 	var mid_visual_interval := float(stagger_probe.call("_get_visual_animation_interval_for_distance", 42.0))
