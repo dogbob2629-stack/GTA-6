@@ -6,8 +6,10 @@ const FOOTSTEP_DURATION := 0.13
 const UI_DURATION := 0.10
 const IMPACT_DURATION := 0.24
 const ALERT_DURATION := 0.72
+const MAX_CACHED_STREAMS := 48
 var _ambience_parent: Node3D
 var _stream_cache: Dictionary = {}
+var _stream_cache_order: Array[String] = []
 
 func _ready() -> void:
 	_ensure_bus("Music")
@@ -65,8 +67,19 @@ func _make_tone(frequency: float, duration: float, volume: float, waveform: Stri
 	if _stream_cache.has(cache_key):
 		return _stream_cache[cache_key] as AudioStreamWAV
 	var stream := _build_tone(frequency, duration, volume, waveform, noise_amount, looped)
-	_stream_cache[cache_key] = stream
+	_remember_stream(cache_key, stream)
 	return stream
+
+func _remember_stream(cache_key: String, stream: AudioStreamWAV) -> void:
+	if not _stream_cache.has(cache_key):
+		_stream_cache_order.append(cache_key)
+	_stream_cache[cache_key] = stream
+	while _stream_cache_order.size() > MAX_CACHED_STREAMS:
+		var expired_key := _stream_cache_order.pop_front()
+		_stream_cache.erase(expired_key)
+
+func get_cached_stream_count() -> int:
+	return _stream_cache.size()
 
 func _build_tone(frequency: float, duration: float, volume: float, waveform: String = "sine", noise_amount: float = 0.0, looped: bool = false) -> AudioStreamWAV:
 	var count := maxi(1, int(MIX_RATE * duration))
@@ -198,7 +211,7 @@ func create_siren_stream() -> AudioStreamWAV:
 	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	stream.loop_begin = 0
 	stream.loop_end = count
-	_stream_cache[CACHE_KEY] = stream
+	_remember_stream(CACHE_KEY, stream)
 	return stream
 
 func create_engine_stream() -> AudioStreamWAV:
