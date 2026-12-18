@@ -155,7 +155,8 @@ func _sanitize_resident_contacts(value: Variant) -> Array:
 		contact["conversations"] = int(clampf(_finite_number(contact.get("conversations", 1), 1.0), 1.0, 2147483647.0))
 		var first_met := int(clampf(_finite_number(contact.get("first_met_unix", 0), 0.0), 0.0, 9000000000000000.0))
 		contact["first_met_unix"] = first_met
-		contact["last_rapport_unix"] = int(clampf(_finite_number(contact.get("last_rapport_unix", first_met), float(first_met)), 0.0, 9000000000000000.0))
+		var last_rapport := int(clampf(_finite_number(contact.get("last_rapport_unix", first_met), float(first_met)), 0.0, 9000000000000000.0))
+		contact["last_rapport_unix"] = maxi(first_met, last_rapport)
 		for field in field_fallbacks:
 			var clean_value := str(contact.get(field, field_fallbacks[field])).strip_edges()
 			contact[field] = clean_value if not clean_value.is_empty() else str(field_fallbacks[field])
