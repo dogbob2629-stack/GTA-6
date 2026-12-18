@@ -6,6 +6,8 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: '17 6 * * *' # Daily UTC; GitHub may delay scheduled starts.
 
 concurrency:
   group: godot-validation-${{ github.ref }}
