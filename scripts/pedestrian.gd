@@ -685,11 +685,25 @@ func get_dialogue_lines() -> Array[String]:
 					lines.append("Рад снова тебя видеть. Ты уже стал своим в этом районе.")
 				break
 	if is_instance_valid(_weather_controller):
-		if _weather_controller.has_method("is_night") and bool(_weather_controller.call("is_night")):
-			lines.append("Ночью город совсем другой: набережная светится, а улицы становятся тише.")
-		if _weather_controller.has_method("get_weather_text") and str(_weather_controller.call("get_weather_text")).begins_with("Дождь"):
-			lines.append("Сегодня дождь. На мокрых дорогах водителям лучше быть внимательнее.")
+		var is_night := _weather_controller.has_method("is_night") and bool(_weather_controller.call("is_night"))
+		var weather_text := str(_weather_controller.call("get_weather_text")) if _weather_controller.has_method("get_weather_text") else ""
+		var contextual_line := _get_contextual_greeting(is_night, weather_text)
+		if not contextual_line.is_empty():
+			lines.append(contextual_line)
 	return lines
+
+
+func _get_contextual_greeting(is_night: bool, weather_text: String) -> String:
+	var weather := weather_text.to_lower()
+	if weather.contains("гроза") or weather.contains("шторм"):
+		return "Небо сегодня неспокойное. Лучше держаться подальше от открытого побережья."
+	if weather.contains("дожд"):
+		return "После дождя набережная особенно красиво отражает огни. Только на дорогах скользко."
+	if weather.contains("туман"):
+		return "Сегодня туман скрывает дальние огни. На улицах и у воды будь внимательнее."
+	if is_night:
+		return "Вечером город замедляется: у кафе ещё шумно, а у воды уже спокойно."
+	return "Погода сегодня располагает к прогулке. Вдоль побережья есть несколько красивых маршрутов."
 
 
 func _build_visual() -> void:

@@ -441,6 +441,23 @@ func _verify_world() -> void:
 		_fail("Pedestrian reacted to a vehicle approaching from behind.")
 		stagger_probe.queue_free()
 		return
+	if not stagger_probe.has_method("_get_contextual_greeting"):
+		_fail("Pedestrian contextual dialogue helper is missing.")
+		stagger_probe.queue_free()
+		return
+	var storm_greeting := str(stagger_probe.call("_get_contextual_greeting", false, "Гроза"))
+	var rain_greeting := str(stagger_probe.call("_get_contextual_greeting", false, "Дождь"))
+	var fog_greeting := str(stagger_probe.call("_get_contextual_greeting", false, "Туман"))
+	var night_greeting := str(stagger_probe.call("_get_contextual_greeting", true, "Ясно"))
+	var day_greeting := str(stagger_probe.call("_get_contextual_greeting", false, "Ясно"))
+	if not storm_greeting.contains("побережья") or not rain_greeting.contains("скользко") or not fog_greeting.contains("туман") or not night_greeting.contains("Вечером") or not day_greeting.contains("прогулки"):
+		_fail("Pedestrian dialogue did not react correctly to storm, rain, fog, night and clear daytime conditions.")
+		stagger_probe.queue_free()
+		return
+	if storm_greeting == rain_greeting or night_greeting == day_greeting:
+		_fail("Pedestrian contextual dialogue collapsed distinct weather or time-of-day states.")
+		stagger_probe.queue_free()
+		return
 	var near_visual_interval := float(stagger_probe.call("_get_visual_animation_interval_for_distance", 12.0))
 	var mid_visual_interval := float(stagger_probe.call("_get_visual_animation_interval_for_distance", 42.0))
 	var far_visual_interval := float(stagger_probe.call("_get_visual_animation_interval_for_distance", 90.0))
