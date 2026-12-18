@@ -1,11 +1,33 @@
 name: Validate Godot project
+run-name: ${{ inputs.request_id && format('GTA Dev Controller · {0}', inputs.request_id) || 'Vice Coast validation' }}
 
 on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: Task context from GTA Dev Controller
+        required: false
+        type: string
+        default: Run the Vice Coast validation suite.
+      cycle:
+        description: Sequential controller cycle number
+        required: false
+        type: string
+        default: '1'
+      total_cycles:
+        description: Total requested controller cycles
+        required: false
+        type: string
+        default: '1'
+      request_id:
+        description: Unique controller request identifier
+        required: false
+        type: string
+        default: manual
   push:
     branches: [main]
   pull_request:
     branches: [main]
-  workflow_dispatch:
   schedule:
     - cron: '17 6 * * *' # Daily UTC; GitHub may delay scheduled starts.
 
@@ -18,6 +40,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      - name: Show controller request context
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.task != '' }}
+        env:
+          TASK: ${{ inputs.task }}
+          CYCLE: ${{ inputs.cycle }}
+          TOTAL_CYCLES: ${{ inputs.total_cycles }}
+          REQUEST_ID: ${{ inputs.request_id }}
+        run: |
+          printf 'Controller request: %s\\nCycle: %s/%s\\nTask:\\n%s\\n' "$REQUEST_ID" "$CYCLE" "$TOTAL_CYCLES" "$TASK"
       - name: Checkout
         uses: actions/checkout@v5
       - name: Install Godot
