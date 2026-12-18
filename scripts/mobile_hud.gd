@@ -36,6 +36,8 @@ var pause_button: Button
 var pause_overlay: Control
 var pause_status_label: Label
 var stats_label: Label
+var stamina_bar: ProgressBar
+var _stamina_fill_style: StyleBoxFlat
 var map_expanded := false
 const MAP_SCRIPT = preload("res://scripts/minimap.gd")
 
@@ -93,6 +95,7 @@ func _process(delta: float) -> void:
 	if stats_label and target_player:
 		var stamina_status := str(target_player.call("get_stamina_status_text")) if target_player.has_method("get_stamina_status_text") else ""
 		stats_label.text = "ЗДОРОВЬЕ %d%%   •   ВЫНОСЛИВОСТЬ %d%%%s   •   РЕПУТАЦИЯ %d" % [int(round(target_player.health)), int(round(target_player.stamina)), stamina_status, int(GameSave.active_state.get("reputation", 0)) if has_node("/root/GameSave") else 0]
+	_update_stamina_bar()
 	if money_label and has_node("/root/GameSave"):
 		money_label.text = "$%d" % int(GameSave.active_state.get("money", 0))
 	if weather_label and target_player:
@@ -239,6 +242,22 @@ func _on_wanted_message_changed(message: String) -> void:
 		target_player.status_message = message
 		target_player.message_time = 4.0
 
+func _update_stamina_bar() -> void:
+	if stamina_bar == null or target_player == null:
+		return
+	var stamina_max := maxf(1.0, float(target_player.get("max_stamina")))
+	var stamina_value := clampf(float(target_player.get("stamina")), 0.0, stamina_max)
+	stamina_bar.max_value = stamina_max
+	stamina_bar.value = stamina_value
+	if _stamina_fill_style:
+		if stamina_value <= stamina_max * 0.20:
+			_stamina_fill_style.bg_color = Color(1.0, 0.25, 0.20, 0.98)
+		elif stamina_value <= stamina_max * 0.45:
+			_stamina_fill_style.bg_color = Color(1.0, 0.68, 0.20, 0.98)
+		else:
+			_stamina_fill_style.bg_color = Color(0.12, 0.82, 0.92, 0.98)
+
+
 func _build_ui() -> void:
 	var root := Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -299,6 +318,32 @@ func _build_ui() -> void:
 	stats_label.add_theme_font_size_override("font_size", 12)
 	stats_label.add_theme_color_override("font_color", Color(0.78, 0.91, 0.98))
 	root.add_child(stats_label)
+	stamina_bar = ProgressBar.new()
+	stamina_bar.name = "StaminaBar"
+	stamina_bar.min_value = 0.0
+	stamina_bar.max_value = 100.0
+	stamina_bar.value = 100.0
+	stamina_bar.show_percentage = false
+	stamina_bar.custom_minimum_size = Vector2(190, 10)
+	stamina_bar.size = Vector2(190, 10)
+	stamina_bar.position = Vector2(24, 236)
+	stamina_bar.tooltip_text = "Запас выносливости"
+	stamina_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var stamina_background := StyleBoxFlat.new()
+	stamina_background.bg_color = Color(0.035, 0.075, 0.11, 0.92)
+	stamina_background.corner_radius_top_left = 5
+	stamina_background.corner_radius_top_right = 5
+	stamina_background.corner_radius_bottom_left = 5
+	stamina_background.corner_radius_bottom_right = 5
+	stamina_bar.add_theme_stylebox_override("background", stamina_background)
+	_stamina_fill_style = StyleBoxFlat.new()
+	_stamina_fill_style.bg_color = Color(0.12, 0.82, 0.92, 0.98)
+	_stamina_fill_style.corner_radius_top_left = 5
+	_stamina_fill_style.corner_radius_top_right = 5
+	_stamina_fill_style.corner_radius_bottom_left = 5
+	_stamina_fill_style.corner_radius_bottom_right = 5
+	stamina_bar.add_theme_stylebox_override("fill", _stamina_fill_style)
+	root.add_child(stamina_bar)
 	inventory_button = Button.new()
 	inventory_button.text = "СУМКА"
 	inventory_button.custom_minimum_size = Vector2(96, 38)

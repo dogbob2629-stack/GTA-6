@@ -1861,6 +1861,24 @@ func _verify_world() -> void:
 	print("CI CHECKPOINT: vehicle systems checks complete")
 	var hud_probe := MOBILE_HUD_SCRIPT.new() as CanvasLayer
 	add_child(hud_probe)
+	var hud_stamina_probe := CharacterBody3D.new()
+	hud_stamina_probe.set_script(load("res://scripts/player.gd"))
+	hud_stamina_probe.set("stamina", 37.5)
+	hud_probe.set("target_player", hud_stamina_probe)
+	var stamina_bar_probe := hud_probe.get("stamina_bar") as ProgressBar
+	if stamina_bar_probe == null or hud_probe.find_child("StaminaBar", true, false) == null:
+		_fail("Mobile HUD is missing the visual stamina bar.")
+		return
+	hud_probe.call("_update_stamina_bar")
+	if not is_equal_approx(float(stamina_bar_probe.value), 37.5) or not is_equal_approx(float(stamina_bar_probe.max_value), 100.0):
+		_fail("Visual stamina bar did not reflect the player's current stamina.")
+		return
+	hud_stamina_probe.set("stamina", 12.0)
+	hud_probe.call("_update_stamina_bar")
+	if stamina_bar_probe.value != 12.0 or hud_probe.get("_stamina_fill_style").bg_color != Color(1.0, 0.25, 0.20, 0.98):
+		_fail("Low stamina did not switch the visual bar to its warning color.")
+		return
+	hud_stamina_probe.free()
 	if hud_probe.find_child("HazardButton", true, false) == null or hud_probe.find_child("JumpButton", true, false) == null or hud_probe.find_child("CrouchButton", true, false) == null or hud_probe.get("jump_button") == null or hud_probe.get("crouch_button") == null or hud_probe.get("hazard_button") == null or hud_probe.get("indicator_left_button") == null or hud_probe.get("indicator_right_button") == null:
 		_fail("Mobile HUD is missing jump, hazard or turn-indicator controls.")
 		return

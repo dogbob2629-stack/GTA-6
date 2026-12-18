@@ -171,3 +171,10 @@ These are first-pass systems using procedural blockout geometry and synthesized 
 - Reaching exhaustion locks sprint until the player releases the sprint input, preventing an always-held mobile toggle or keyboard key from repeatedly restarting sprint as stamina refills.
 - Walking and crouching remain available during recovery; sprint is also rejected while stationary or crouched.
 - The on-screen player status distinguishes the recovery cooldown from full sprint exhaustion; automated world smoke checks cover both HUD states alongside drain rate, recovery delay, post-delay regeneration, exhaustion lockout and release-to-rearm behaviour.
+
+
+## Visual sprint stamina meter — 2026-12-18
+
+- Added a compact on-foot HUD progress bar that tracks the player's live stamina value independently of the text status.
+- The bar changes from cool blue to amber and then red as stamina drops, making low reserve immediately visible on mobile screens.
+- Automated world smoke checks verify the bar exists, mirrors the stamina value, and switches to its low-stamina warning state.
