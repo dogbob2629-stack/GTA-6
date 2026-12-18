@@ -457,6 +457,7 @@ func _verify_world() -> void:
 	if stagger_reaction <= 0.0 or stagger_reaction > 0.49 or stagger_weather <= 0.0 or stagger_weather > 8.0 or stagger_avoidance <= 0.0 or stagger_avoidance > 0.19 or stagger_emergency <= 0.0 or stagger_emergency > 0.17:
 		_fail("Pedestrian periodic AI timers were not initialized with safe staggered offsets.")
 		return
+	stagger_probe.set("resident_id", "resident_relationship_probe")
 	var relationship_state := {
 		"known_residents": ["resident_relationship_probe"],
 		"resident_contacts": [{"id": "resident_relationship_probe", "rapport": 1, "conversations": 2, "first_met_unix": 800, "last_rapport_unix": 900}],
