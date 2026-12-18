@@ -4,7 +4,7 @@ extends Node
 const SETTINGS_PATH := "user://vice_coast_settings.cfg"
 const PROFILE_PATH := "user://vice_coast_profile.cfg"
 const SAVE_DIR := "user://saves"
-const SAVE_VERSION := 3
+const SAVE_VERSION := 4
 const SLOT_IDS := ["slot_1", "slot_2", "slot_3"]
 var settings: Dictionary = {}
 var profile: Dictionary = {}
@@ -115,6 +115,8 @@ func _default_state() -> Dictionary:
 		"player_position": Vector3(0, 1.2, 30),
 		"player_health": 100.0,
 		"player_stamina": 100.0,
+		"player_hunger": 100.0,
+		"player_thirst": 100.0,
 		"map_waypoint": null,
 		"wanted_state": {},
 		"watercraft_state": {},
@@ -164,6 +166,8 @@ func _normalize_state(raw_state: Dictionary) -> Dictionary:
 	state["reputation"] = clampi(int(_finite_number(state.get("reputation", 0), 0.0)), 0, 100)
 	state["player_health"] = clampf(_finite_number(state.get("player_health", 100.0), 100.0), 0.0, 100.0)
 	state["player_stamina"] = clampf(_finite_number(state.get("player_stamina", 100.0), 100.0), 0.0, 100.0)
+	state["player_hunger"] = clampf(_finite_number(state.get("player_hunger", 100.0), 100.0), 0.0, 100.0)
+	state["player_thirst"] = clampf(_finite_number(state.get("player_thirst", 100.0), 100.0), 0.0, 100.0)
 	var position: Variant = state.get("player_position", Vector3(0, 1.2, 30))
 	if not position is Vector3 or not is_finite(position.x) or not is_finite(position.y) or not is_finite(position.z):
 		state["player_position"] = Vector3(0, 1.2, 30)

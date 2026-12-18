@@ -45,6 +45,7 @@ Vice Coast is an original open-world action-adventure for iPhone, inspired by th
 ### Economy and customization
 - Cash and purchases, shops, clothing, safehouses, garages, dealerships, vehicle upgrades, property progression.
 - Inventory, phone/menu interface, map, contacts, settings and accessibility.
+- Player needs: persistent hunger and hydration, gradual gameplay-time drain, food/drink restoration, low-needs warnings and a bounded stamina-recovery modifier. No health drain or forced failure is attached to these needs.
 
 ### Secrets and Easter eggs
 - Multi-step environmental clues, hidden collectibles, unusual landmarks, callbacks to this game's own characters and places, rare ambient events.
@@ -68,6 +69,12 @@ Vice Coast is an original open-world action-adventure for iPhone, inspired by th
 4. Add traffic, pedestrians, shops, economy, weather, and more districts.
 5. Expand missions, interiors, vehicles, secrets, audio, and polish.
 6. Profile on target hardware and prepare signed iOS builds.
+
+## AI-assisted design review
+- The connected AI Game Maker planning service was used to review optional NPC dialogue, adaptive difficulty, seeded procedural content, quest variation, hints and player-style statistics.
+- Accepted architecture: core gameplay remains local-first and playable offline; deterministic rules and authored dialogue are the fallback. No API key is shipped in the client.
+- The generated NPC sample was not copied verbatim because its sample output mixed English with Russian setting text. The generated island map was reviewed as a procedural-design reference only and was not inserted into the existing city layout.
+- Open-ended generated NPC chat is not part of the current production build. Any future generated text must be server-mediated, filtered, rate-limited and optional.
 
 ## Definition of done
 A feature is not marked complete merely because it appears in this catalogue. It must be implemented, tested, integrated into the running scene, and checked on the target device where practical. The current repository is an early blockout, not a finished realistic game.

@@ -1667,6 +1667,8 @@ func _restore_saved_state() -> void:
 		player.global_position = saved_position
 	player.health = clampf(float(state.get("player_health", 100.0)), 1.0, player.max_health)
 	player.stamina = clampf(float(state.get("player_stamina", 100.0)), 0.0, player.max_stamina)
+	player.hunger = clampf(float(state.get("player_hunger", 100.0)), 0.0, 100.0)
+	player.thirst = clampf(float(state.get("player_thirst", 100.0)), 0.0, 100.0)
 	if state.has("wanted_state") and has_node("/root/WantedSystem"):
 		WantedSystem.load_save_data(state.get("wanted_state", {}))
 	var saved_boat: Variant = state.get("watercraft_state", {})
@@ -1730,6 +1732,8 @@ func _save_current_state() -> bool:
 	state["player_position"] = player.global_position
 	state["player_health"] = player.health
 	state["player_stamina"] = player.stamina
+	state["player_hunger"] = player.hunger
+	state["player_thirst"] = player.thirst
 	state["world_stats"] = _runtime_stats.duplicate(true)
 	var owned_vehicle_states: Array[Dictionary] = []
 	for vehicle in get_tree().get_nodes_in_group("vehicles"):

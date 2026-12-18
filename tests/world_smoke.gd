@@ -7,6 +7,7 @@ const MENU_SCRIPT = preload("res://scripts/menu.gd")
 const PEDESTRIAN_SCRIPT = preload("res://scripts/pedestrian.gd")
 const VEHICLE_SCRIPT = preload("res://scripts/vehicle.gd")
 const POLICE_SCRIPT = preload("res://scripts/police_unit.gd")
+const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 
 var world: Node3D
 
@@ -53,6 +54,34 @@ func _verify_world() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	print("CI CHECKPOINT: world initialization frames complete")
+	var needs_probe := PLAYER_SCRIPT.new() as CharacterBody3D
+	needs_probe.hunger = 100.0
+	needs_probe.thirst = 100.0
+	needs_probe.call("_update_needs", 60.0)
+	if float(needs_probe.get("hunger")) >= 100.0 or float(needs_probe.get("thirst")) >= 100.0:
+		_fail("Player hunger and thirst must decrease during active gameplay.")
+		needs_probe.free()
+		return
+	if not is_equal_approx(float(needs_probe.call("_get_needs_stamina_regeneration_multiplier")), 1.0):
+		_fail("Normal nutrition and hydration must preserve full stamina recovery.")
+		needs_probe.free()
+		return
+	needs_probe.hunger = 10.0
+	if not is_equal_approx(float(needs_probe.call("_get_needs_stamina_regeneration_multiplier")), 0.65) or not str(needs_probe.call("get_needs_status_text")).contains("ПОЕСТЬ"):
+		_fail("Critical hunger must show a clear warning and reduce stamina recovery.")
+		needs_probe.free()
+		return
+	needs_probe.hunger = 100.0
+	needs_probe.thirst = 25.0
+	if not is_equal_approx(float(needs_probe.call("_get_needs_stamina_regeneration_multiplier")), 0.85) or not str(needs_probe.call("get_needs_status_text")).contains("НИЗКИЕ"):
+		_fail("Low hydration must show a warning and mildly reduce stamina recovery.")
+		needs_probe.free()
+		return
+	needs_probe.free()
+	var normalized_needs: Dictionary = GameSave.call("_normalize_state", {"player_hunger": -20.0, "player_thirst": 140.0})
+	if float(normalized_needs.get("player_hunger", -1.0)) != 0.0 or float(normalized_needs.get("player_thirst", -1.0)) != 100.0:
+		_fail("Save migration must clamp hunger and thirst to valid ranges.")
+		return
 	var player_vehicle := world.get_node_or_null("Coastal Coupe") as CharacterBody3D
 	if player_vehicle == null:
 		_fail("The main player vehicle is missing from the world.")
@@ -1898,6 +1927,9 @@ func _verify_world() -> void:
 		_fail("Low stamina did not switch the visual bar to its warning color.")
 		return
 	hud_stamina_probe.free()
+	if hud_probe.find_child("PlayerNeedsLabel", true, false) == null or hud_probe.get("needs_label") == null:
+		_fail("Mobile HUD is missing the persistent hunger and hydration indicators.")
+		return
 	if hud_probe.find_child("HazardButton", true, false) == null or hud_probe.find_child("JumpButton", true, false) == null or hud_probe.find_child("CrouchButton", true, false) == null or hud_probe.get("jump_button") == null or hud_probe.get("crouch_button") == null or hud_probe.get("hazard_button") == null or hud_probe.get("indicator_left_button") == null or hud_probe.get("indicator_right_button") == null:
 		_fail("Mobile HUD is missing jump, hazard or turn-indicator controls.")
 		return

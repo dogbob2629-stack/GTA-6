@@ -22,6 +22,8 @@ var status_message := "VICE COAST • Добро пожаловать"
 var message_time := 0.0
 var health := 100.0
 var stamina := 100.0
+var hunger := 100.0
+var thirst := 100.0
 var mobile_sprinting := false
 var _stamina_recovery_timer := 0.0
 var _sprint_exhausted := false
@@ -51,6 +53,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if message_time > 0.0:
 		message_time -= delta
+	_update_needs(delta)
 	if current_vehicle != null:
 		return
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
@@ -254,6 +257,42 @@ func interact_nearby() -> void:
 	message_time = 4.0
 
 
+func _update_needs(delta: float) -> void:
+	var elapsed := maxf(delta, 0.0)
+	if elapsed <= 0.0:
+		return
+	hunger = clampf(hunger - _get_hunger_decay_per_second() * elapsed, 0.0, 100.0)
+	thirst = clampf(thirst - _get_thirst_decay_per_second() * elapsed, 0.0, 100.0)
+
+
+func _get_hunger_decay_per_second() -> float:
+	return 0.018
+
+
+func _get_thirst_decay_per_second() -> float:
+	return 0.024
+
+
+func _get_needs_stamina_regeneration_multiplier() -> float:
+	if hunger <= 15.0 or thirst <= 15.0:
+		return 0.65
+	if hunger <= 30.0 or thirst <= 30.0:
+		return 0.85
+	return 1.0
+
+
+func get_needs_status_text() -> String:
+	if hunger <= 15.0 and thirst <= 15.0:
+		return " • ГОЛОД И ЖАЖДА"
+	if hunger <= 15.0:
+		return " • НУЖНО ПОЕСТЬ"
+	if thirst <= 15.0:
+		return " • НУЖНО ПОПИТЬ"
+	if hunger <= 30.0 or thirst <= 30.0:
+		return " • ЗАПАСЫ НИЗКИЕ"
+	return ""
+
+
 func _get_stamina_recovery_delay() -> float:
 	return 1.15
 
@@ -276,7 +315,7 @@ func _update_stamina(delta: float, _sprint_requested: bool, is_sprinting: bool) 
 	if _stamina_recovery_timer > 0.0:
 		_stamina_recovery_timer = maxf(0.0, _stamina_recovery_timer - maxf(delta, 0.0))
 		return
-	stamina = minf(max_stamina, stamina + stamina_regeneration * maxf(delta, 0.0))
+	stamina = minf(max_stamina, stamina + stamina_regeneration * _get_needs_stamina_regeneration_multiplier() * maxf(delta, 0.0))
 
 
 func get_stamina_status_text() -> String:
@@ -366,6 +405,8 @@ func use_inventory_item(item_index: int) -> String:
 	var item_id := str(item.get("id", ""))
 	var health_gain := 0.0
 	var stamina_gain := 0.0
+	var hunger_gain := 0.0
+	var thirst_gain := 0.0
 	var repair_vehicle := false
 	var refuel_vehicle := false
 	match item_id:
@@ -373,13 +414,18 @@ func use_inventory_item(item_index: int) -> String:
 			health_gain = 45.0
 		"water":
 			stamina_gain = 30.0
+			thirst_gain = 45.0
 		"snack":
 			stamina_gain = 20.0
+			hunger_gain = 25.0
 		"coffee":
 			stamina_gain = 40.0
+			thirst_gain = 12.0
 		"sandwich":
 			health_gain = 8.0
 			stamina_gain = 25.0
+			hunger_gain = 35.0
+			thirst_gain = 10.0
 		"beach_kit":
 			stamina_gain = 15.0
 		"repair_kit":
@@ -392,12 +438,16 @@ func use_inventory_item(item_index: int) -> String:
 			refuel_vehicle = true
 		_:
 			return "Этот предмет нельзя использовать."
-	if health_gain <= 0.0 and stamina_gain <= 0.0 and not repair_vehicle and not refuel_vehicle:
+	if health_gain <= 0.0 and stamina_gain <= 0.0 and hunger_gain <= 0.0 and thirst_gain <= 0.0 and not repair_vehicle and not refuel_vehicle:
 		return "Предмет нельзя использовать сейчас."
-	if health_gain > 0.0 and health >= max_health and stamina_gain <= 0.0:
+	if health_gain > 0.0 and health >= max_health and stamina_gain <= 0.0 and hunger_gain <= 0.0 and thirst_gain <= 0.0:
 		return "Здоровье уже полностью восстановлено."
-	if stamina_gain > 0.0 and stamina >= max_stamina and health_gain <= 0.0:
+	if stamina_gain > 0.0 and stamina >= max_stamina and health_gain <= 0.0 and hunger_gain <= 0.0 and thirst_gain <= 0.0:
 		return "Выносливость уже полностью восстановлена."
+	if hunger_gain > 0.0 and hunger >= 99.5 and health_gain <= 0.0 and stamina_gain <= 0.0 and thirst_gain <= 0.0:
+		return "Ты сейчас не голоден."
+	if thirst_gain > 0.0 and thirst >= 99.5 and health_gain <= 0.0 and stamina_gain <= 0.0 and hunger_gain <= 0.0:
+		return "Жажда уже утолена."
 	if repair_vehicle and float(current_vehicle.get("durability")) >= 99.5:
 		return "Транспорт не нуждается в ремонте."
 	if refuel_vehicle and float(current_vehicle.get("fuel")) >= 99.5:
@@ -406,21 +456,29 @@ func use_inventory_item(item_index: int) -> String:
 	state["inventory"] = inventory
 	var previous_health := health
 	var previous_stamina := stamina
+	var previous_hunger := hunger
+	var previous_thirst := thirst
 	var previous_durability := float(current_vehicle.get("durability")) if repair_vehicle else 100.0
 	var previous_fuel := float(current_vehicle.get("fuel")) if refuel_vehicle else 100.0
 	health = minf(max_health, health + health_gain)
 	stamina = minf(max_stamina, stamina + stamina_gain)
+	hunger = minf(100.0, hunger + hunger_gain)
+	thirst = minf(100.0, thirst + thirst_gain)
 	if repair_vehicle and current_vehicle.has_method("repair"):
 		current_vehicle.repair()
 	if refuel_vehicle:
 		current_vehicle.set("fuel", minf(100.0, float(current_vehicle.get("fuel")) + 40.0))
 	state["player_health"] = health
 	state["player_stamina"] = stamina
+	state["player_hunger"] = hunger
+	state["player_thirst"] = thirst
 	if is_instance_valid(current_vehicle) and current_vehicle.is_in_group("watercraft") and current_vehicle.has_method("get_save_data"):
 		state["watercraft_state"] = current_vehicle.call("get_save_data")
 	if not GameSave.save_game_state(state):
 		health = previous_health
 		stamina = previous_stamina
+		hunger = previous_hunger
+		thirst = previous_thirst
 		if repair_vehicle and is_instance_valid(current_vehicle):
 			if current_vehicle.has_method("set_durability"):
 				current_vehicle.call("set_durability", previous_durability)
@@ -430,6 +488,10 @@ func use_inventory_item(item_index: int) -> String:
 			current_vehicle.set("fuel", previous_fuel)
 		return "Не удалось сохранить использование предмета."
 	status_message = "Использовано: " + str(item.get("name", "предмет"))
+	if hunger_gain > 0.0:
+		status_message += " • СЫТОСТЬ %d%%" % int(round(hunger))
+	if thirst_gain > 0.0:
+		status_message += " • ВОДА %d%%" % int(round(thirst))
 	message_time = 3.5
 	return status_message
 

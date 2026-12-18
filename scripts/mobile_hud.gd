@@ -36,6 +36,7 @@ var pause_button: Button
 var pause_overlay: Control
 var pause_status_label: Label
 var stats_label: Label
+var needs_label: Label
 var stamina_bar: ProgressBar
 var _stamina_fill_style: StyleBoxFlat
 var map_expanded := false
@@ -95,6 +96,9 @@ func _process(delta: float) -> void:
 	if stats_label and target_player:
 		var stamina_status := str(target_player.call("get_stamina_status_text")) if target_player.has_method("get_stamina_status_text") else ""
 		stats_label.text = "ЗДОРОВЬЕ %d%%   •   ВЫНОСЛИВОСТЬ %d%%%s   •   РЕПУТАЦИЯ %d" % [int(round(target_player.health)), int(round(target_player.stamina)), stamina_status, int(GameSave.active_state.get("reputation", 0)) if has_node("/root/GameSave") else 0]
+		if needs_label:
+			var needs_status := str(target_player.call("get_needs_status_text")) if target_player.has_method("get_needs_status_text") else ""
+			needs_label.text = "СЫТОСТЬ %d%%   •   ВОДА %d%%%s" % [int(round(target_player.get("hunger"))), int(round(target_player.get("thirst"))), needs_status]
 	_update_stamina_bar()
 	if money_label and has_node("/root/GameSave"):
 		money_label.text = "$%d" % int(GameSave.active_state.get("money", 0))
@@ -344,6 +348,12 @@ func _build_ui() -> void:
 	_stamina_fill_style.corner_radius_bottom_right = 5
 	stamina_bar.add_theme_stylebox_override("fill", _stamina_fill_style)
 	root.add_child(stamina_bar)
+	needs_label = Label.new()
+	needs_label.name = "PlayerNeedsLabel"
+	needs_label.position = Vector2(24, 255)
+	needs_label.add_theme_font_size_override("font_size", 11)
+	needs_label.add_theme_color_override("font_color", Color(0.78, 0.91, 0.98))
+	root.add_child(needs_label)
 	inventory_button = Button.new()
 	inventory_button.text = "СУМКА"
 	inventory_button.custom_minimum_size = Vector2(96, 38)
