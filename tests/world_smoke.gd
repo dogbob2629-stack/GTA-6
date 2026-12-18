@@ -365,105 +365,85 @@ func _verify_world() -> void:
 	var stagger_emergency := float(stagger_probe.get("_emergency_scan_timer"))
 	if stagger_reaction <= 0.0 or stagger_reaction > 0.49 or stagger_weather <= 0.0 or stagger_weather > 8.0 or stagger_avoidance <= 0.0 or stagger_avoidance > 0.19 or stagger_emergency <= 0.0 or stagger_emergency > 0.17:
 		_fail("Pedestrian periodic AI timers were not initialized with safe staggered offsets.")
-		stagger_probe.queue_free()
 		return
 	var near_avoidance_interval := float(stagger_probe.call("_get_avoidance_interval_for_distance", 12.0))
 	var mid_avoidance_interval := float(stagger_probe.call("_get_avoidance_interval_for_distance", 42.0))
 	var far_avoidance_interval := float(stagger_probe.call("_get_avoidance_interval_for_distance", 90.0))
 	if not is_equal_approx(near_avoidance_interval, 0.18) or not is_equal_approx(mid_avoidance_interval, 0.34) or not is_equal_approx(far_avoidance_interval, 0.62) or not (near_avoidance_interval < mid_avoidance_interval and mid_avoidance_interval < far_avoidance_interval):
 		_fail("Pedestrian crowd-avoidance LOD did not increase its refresh interval with distance.")
-		stagger_probe.queue_free()
 		return
 	if not stagger_probe.has_method("_get_greeting_arm_swing") or not stagger_probe.has_method("react_to_vehicle_horn") or not stagger_probe.has_method("_get_horn_startle_arm_pose"):
 		_fail("Pedestrian greeting animation helper is missing.")
-		stagger_probe.queue_free()
 		return
 	var greeting_pose_a := float(stagger_probe.call("_get_greeting_arm_swing", 0.0))
 	var greeting_pose_b := float(stagger_probe.call("_get_greeting_arm_swing", 0.224399))
 	if absf(greeting_pose_a) > 0.001 or greeting_pose_b < 0.30:
 		_fail("Pedestrian greeting gesture does not animate through a visible wave.")
-		stagger_probe.queue_free()
 		return
 	var horn_pose_left := float(stagger_probe.call("_get_horn_startle_arm_pose", 0.0, -1.0))
 	var horn_pose_right := float(stagger_probe.call("_get_horn_startle_arm_pose", 0.0, 1.0))
 	if horn_pose_left >= -0.5 or horn_pose_right <= 0.5:
 		_fail("Pedestrian horn startle pose does not raise both arms symmetrically.")
-		stagger_probe.queue_free()
 		return
 	stagger_probe.global_position = Vector3(2.0, 0.0, 0.0)
 	if not bool(stagger_probe.call("react_to_vehicle_horn", Vector3.ZERO)):
 		_fail("Pedestrian did not react to a nearby vehicle horn.")
-		stagger_probe.queue_free()
 		return
 	if str(stagger_probe.get("_animation_state")) != "startled":
 		_fail("Pedestrian horn reaction did not enter its startled animation state.")
-		stagger_probe.queue_free()
 		return
 	if bool(stagger_probe.call("react_to_vehicle_horn", Vector3(100, 0, 0))):
 		_fail("Pedestrian reacted to a vehicle horn outside the audible reaction radius.")
-		stagger_probe.queue_free()
 		return
 	if not stagger_probe.has_method("react_to_vehicle_approach"):
 		_fail("Pedestrian fast-vehicle avoidance response is missing.")
-		stagger_probe.queue_free()
 		return
 	stagger_probe.global_position = Vector3(1.5, 0.0, -4.0)
 	if not bool(stagger_probe.call("react_to_vehicle_approach", Vector3.ZERO, Vector3(0, 0, -1), 12.0)):
 		_fail("Pedestrian did not step aside from a fast vehicle approaching in its path.")
-		stagger_probe.queue_free()
 		return
 	var sidestep_direction: Vector3 = stagger_probe.get("_vehicle_avoidance_direction")
 	if sidestep_direction.length() < 0.9 or float(stagger_probe.get("_vehicle_avoidance_timer")) <= 0.0:
 		_fail("Pedestrian fast-vehicle response did not choose a sidestep direction.")
-		stagger_probe.queue_free()
 		return
 	var startled_mouth_opening := float(stagger_probe.call("_get_startled_mouth_opening", 0.5))
 	var startled_head_tilt := float(stagger_probe.call("_get_startled_head_tilt", 0.5))
 	if startled_mouth_opening <= 1.0 or absf(startled_head_tilt) > 0.056:
 		_fail("Pedestrian startled facial and head animation is missing or outside its subtle motion range.")
-		stagger_probe.queue_free()
 		return
 	if bool(stagger_probe.call("react_to_vehicle_approach", Vector3(100, 0, 0), Vector3(0, 0, -1), 12.0)):
 		_fail("Pedestrian reacted to a fast vehicle outside its approach zone.")
-		stagger_probe.queue_free()
 		return
 	if bool(stagger_probe.call("react_to_vehicle_approach", Vector3.ZERO, Vector3(0, 0, -1), 7.9)):
 		_fail("Pedestrian avoided a vehicle moving below the fast-approach threshold.")
-		stagger_probe.queue_free()
 		return
 	stagger_probe.global_position = Vector3(5.0, 0.0, -4.0)
 	if bool(stagger_probe.call("react_to_vehicle_approach", Vector3.ZERO, Vector3(0, 0, -1), 12.0)):
 		_fail("Pedestrian reacted to a vehicle outside the lateral avoidance corridor.")
-		stagger_probe.queue_free()
 		return
 	stagger_probe.global_position = Vector3(0.0, 0.0, 4.0)
 	if bool(stagger_probe.call("react_to_vehicle_approach", Vector3.ZERO, Vector3(0, 0, -1), 12.0)):
 		_fail("Pedestrian reacted to a vehicle approaching from behind.")
-		stagger_probe.queue_free()
 		return
 	if not stagger_probe.has_method("_get_contextual_greeting"):
 		_fail("Pedestrian contextual dialogue helper is missing.")
-		stagger_probe.queue_free()
 		return
 	var storm_greeting := str(stagger_probe.call("_get_contextual_greeting", false, "Гроза"))
 	var rain_greeting := str(stagger_probe.call("_get_contextual_greeting", false, "Дождь"))
 	var fog_greeting := str(stagger_probe.call("_get_contextual_greeting", false, "Туман"))
 	var night_greeting := str(stagger_probe.call("_get_contextual_greeting", true, "Ясно"))
 	var day_greeting := str(stagger_probe.call("_get_contextual_greeting", false, "Ясно"))
-	if not storm_greeting.contains("побережья") or not rain_greeting.contains("скользко") or not fog_greeting.contains("туман") or not night_greeting.contains("Вечером") or not day_greeting.contains("прогулки"):
+	if not storm_greeting.contains("побережья") or not rain_greeting.contains("скользко") or not fog_greeting.contains("туман") or not night_greeting.contains("Вечером") or not day_greeting.contains("прогулке"):
 		_fail("Pedestrian dialogue did not react correctly to storm, rain, fog, night and clear daytime conditions.")
-		stagger_probe.queue_free()
 		return
 	if storm_greeting == rain_greeting or night_greeting == day_greeting:
 		_fail("Pedestrian contextual dialogue collapsed distinct weather or time-of-day states.")
-		stagger_probe.queue_free()
 		return
 	var near_visual_interval := float(stagger_probe.call("_get_visual_animation_interval_for_distance", 12.0))
 	var mid_visual_interval := float(stagger_probe.call("_get_visual_animation_interval_for_distance", 42.0))
 	var far_visual_interval := float(stagger_probe.call("_get_visual_animation_interval_for_distance", 90.0))
 	if not is_equal_approx(near_visual_interval, 0.0) or not is_equal_approx(mid_visual_interval, 0.08) or not is_equal_approx(far_visual_interval, 0.16):
 		_fail("Pedestrian facial animation LOD did not preserve close-up updates and reduce distant refreshes.")
-		stagger_probe.queue_free()
 		return
 	stagger_probe.queue_free()
 	if get_tree().get_nodes_in_group("side_activities").size() < 23:
