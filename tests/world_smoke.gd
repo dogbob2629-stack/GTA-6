@@ -530,6 +530,50 @@ func _verify_world() -> void:
 	if storm_greeting == rain_greeting or night_greeting == day_greeting:
 		_fail("Pedestrian contextual dialogue collapsed distinct weather or time-of-day states.")
 		return
+
+	var context_player := PLAYER_SCRIPT.new() as CharacterBody3D
+	context_player.hunger = 100.0
+	context_player.thirst = 10.0
+	context_player.health = 100.0
+	var thirst_line := str(stagger_probe.call("_get_player_contextual_line", context_player))
+	if not thirst_line.contains("возьми воды"):
+		_fail("Pedestrian dialogue did not react to critical thirst.")
+		context_player.free()
+		return
+	var integrated_thirst_lines: Array[String] = stagger_probe.call("get_dialogue_lines", context_player)
+	if not integrated_thirst_lines.has(thirst_line):
+		_fail("Player-aware dialogue helper output was not included in the resident conversation.")
+		context_player.free()
+		return
+	context_player.thirst = 100.0
+	context_player.hunger = 10.0
+	var hunger_line := str(stagger_probe.call("_get_player_contextual_line", context_player))
+	if not hunger_line.contains("перекусить"):
+		_fail("Pedestrian dialogue did not react to critical hunger.")
+		context_player.free()
+		return
+	context_player.hunger = 100.0
+	context_player.health = 20.0
+	var health_line := str(stagger_probe.call("_get_player_contextual_line", context_player))
+	if not health_line.contains("восстановиться"):
+		_fail("Pedestrian dialogue did not react to low player health.")
+		context_player.free()
+		return
+	context_player.health = 100.0
+	if has_node("/root/WantedSystem"):
+		var previous_wanted_level := int(WantedSystem.wanted_level)
+		WantedSystem.wanted_level = 1
+		var wanted_line := str(stagger_probe.call("_get_player_contextual_line", context_player))
+		WantedSystem.wanted_level = previous_wanted_level
+		if not wanted_line.contains("лишнего внимания"):
+			_fail("Pedestrian dialogue did not react to an active wanted level.")
+			context_player.free()
+			return
+	if not str(stagger_probe.call("_get_player_contextual_line", context_player)).is_empty():
+		_fail("Pedestrian dialogue produced a critical-status line for a healthy player with no wanted level.")
+		context_player.free()
+		return
+	context_player.free()
 	var near_visual_interval := float(stagger_probe.call("_get_visual_animation_interval_for_distance", 12.0))
 	var mid_visual_interval := float(stagger_probe.call("_get_visual_animation_interval_for_distance", 42.0))
 	var far_visual_interval := float(stagger_probe.call("_get_visual_animation_interval_for_distance", 90.0))
