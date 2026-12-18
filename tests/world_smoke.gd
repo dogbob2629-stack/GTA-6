@@ -53,6 +53,25 @@ func _verify_world() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	print("CI CHECKPOINT: world initialization frames complete")
+	var player_vehicle := world.get_node_or_null("Coastal Coupe") as CharacterBody3D
+	if player_vehicle == null:
+		_fail("The main player vehicle is missing from the world.")
+		return
+	var sport_model := player_vehicle.get_node_or_null("VehicleBody/CoastalSportCoupe") as Node3D
+	if sport_model == null or sport_model.get_child_count() < 30:
+		_fail("The original detailed Coastal Sport Coupe scene was not integrated into the player vehicle.")
+		return
+	var paint_probe := sport_model.get_node_or_null("Paint_MainBody") as MeshInstance3D
+	if paint_probe == null or paint_probe.material_override != player_vehicle.get("_paint_material"):
+		_fail("The imported coupe paint does not use the vehicle condition and paint material.")
+		return
+	var traffic_model_probe := CharacterBody3D.new()
+	traffic_model_probe.set_script(VEHICLE_SCRIPT)
+	if _as_bool(traffic_model_probe.call("_should_use_coastal_sport_model", false, true, "Coastal Coupe")) or _as_bool(traffic_model_probe.call("_should_use_coastal_sport_model", true, false, "Coastal Coupe")) or _as_bool(traffic_model_probe.call("_should_use_coastal_sport_model", false, false, "GarageVehicle_01")):
+		_fail("The detailed player coupe model must not replace traffic, buses or unrelated garage vehicles.")
+		traffic_model_probe.free()
+		return
+	traffic_model_probe.free()
 	var ocean := get_node_or_null("Main/AnimatedOcean") as MeshInstance3D
 	if ocean == null or not ocean.material_override is ShaderMaterial:
 		_fail("Animated ocean surface or shader material is missing.")

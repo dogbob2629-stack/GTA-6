@@ -29,6 +29,7 @@ Vice Coast is an original open-world action-adventure for iPhone, inspired by th
 - Vehicle entry/exit, camera, acceleration, braking, steering, suspension feel, collisions, damage states, repair, paint and customization.
 - Traffic rules, parked vehicles, garages, dealerships, fuel/charging only if it supports gameplay.
 - Vehicle handling and effects tuned for touch controls.
+- First original player-car asset: `scenes/vehicles/coastal_sport_coupe.tscn`, a layered Godot 3D scene with separate paint, glass, trim, LED, alloy and interior materials. It replaces only the main player coupe's blockout body/cabin; existing wheel animation, chassis response, collision, damage, lighting, repair and customization code remains in place. Traffic, buses and unrelated garage vehicles keep their existing visuals until their own assets are ready.
 
 ### People and simulation
 - Pedestrian schedules, reactions, conversations, ambient routines.

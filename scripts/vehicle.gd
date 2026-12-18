@@ -1025,6 +1025,17 @@ func _build_registration_plates(is_bus: bool) -> void:
 		add_child(lettering)
 
 
+func _should_use_coastal_sport_model(is_bus: bool, is_traffic: bool, vehicle_node_name: String) -> bool:
+	return not is_bus and not is_traffic and vehicle_node_name == "Coastal Coupe"
+
+
+func _apply_external_paint_materials(node: Node) -> void:
+	if node is MeshInstance3D and str(node.name).begins_with("Paint_"):
+		(node as MeshInstance3D).material_override = _paint_material
+	for child in node.get_children():
+		_apply_external_paint_materials(child)
+
+
 func _build_car() -> void:
 	var is_bus := traffic_vehicle_type == "bus"
 	var body := MeshInstance3D.new()
@@ -1091,6 +1102,19 @@ func _build_car() -> void:
 	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	cabin.material_override = glass
 	add_child(cabin)
+
+	if _should_use_coastal_sport_model(is_bus, traffic_mode, name):
+		var model_scene := load("res://scenes/vehicles/coastal_sport_coupe.tscn") as PackedScene
+		if model_scene != null:
+			var sport_model := model_scene.instantiate() as Node3D
+			sport_model.name = "CoastalSportCoupe"
+			sport_model.position.y = -body.position.y
+			body.mesh = null
+			cabin.visible = false
+			body.add_child(sport_model)
+			_apply_external_paint_materials(sport_model)
+		else:
+			push_warning("Vice Coast: original Coastal Sport Coupe scene could not be loaded; using fallback vehicle geometry.")
 
 	if is_bus:
 		for side in [-1.0, 1.0]:
