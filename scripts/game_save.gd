@@ -133,6 +133,44 @@ func _sanitize_dictionary_array(value: Variant) -> Array:
 	return result
 
 
+func _sanitize_resident_contacts(value: Variant) -> Array:
+	var contacts_by_id: Dictionary = {}
+	var ordered_ids: Array[String] = []
+	if not value is Array:
+		return []
+	var field_fallbacks := {
+		"name": "Житель",
+		"occupation": "горожанин",
+		"district": "Вайс-Коста"
+	}
+	for entry in value:
+		if not entry is Dictionary:
+			continue
+		var contact: Dictionary = entry.duplicate(true)
+		var resident_key := str(contact.get("id", "")).strip_edges()
+		if resident_key.is_empty():
+			continue
+		contact["id"] = resident_key
+		contact["rapport"] = int(clampf(_finite_number(contact.get("rapport", 1), 1.0), 1.0, 5.0))
+		contact["conversations"] = int(clampf(_finite_number(contact.get("conversations", 1), 1.0), 1.0, 2147483647.0))
+		var first_met := int(clampf(_finite_number(contact.get("first_met_unix", 0), 0.0), 0.0, 9000000000000000.0))
+		contact["first_met_unix"] = first_met
+		contact["last_rapport_unix"] = int(clampf(_finite_number(contact.get("last_rapport_unix", first_met), float(first_met)), 0.0, 9000000000000000.0))
+		for field in field_fallbacks:
+			var clean_value := str(contact.get(field, field_fallbacks[field])).strip_edges()
+			contact[field] = clean_value if not clean_value.is_empty() else str(field_fallbacks[field])
+		if not contacts_by_id.has(resident_key):
+			ordered_ids.append(resident_key)
+		contacts_by_id[resident_key] = contact
+	while ordered_ids.size() > 120:
+		var oldest_id: String = ordered_ids.pop_front()
+		contacts_by_id.erase(oldest_id)
+	var result: Array = []
+	for resident_key in ordered_ids:
+		result.append(contacts_by_id[resident_key])
+	return result
+
+
 func _sanitize_string_array(value: Variant) -> Array:
 	var result: Array = []
 	if not value is Array:
@@ -159,8 +197,9 @@ func _normalize_state(raw_state: Dictionary) -> Dictionary:
 			state[key] = _default_state()[key]
 	for key in ["owned_vehicles", "completed_activities", "known_residents"]:
 		state[key] = _sanitize_string_array(state.get(key, []))
-	for key in ["owned_vehicle_states", "inventory", "mission_history", "achievement_history", "discovery_history", "resident_contacts"]:
+	for key in ["owned_vehicle_states", "inventory", "mission_history", "achievement_history", "discovery_history"]:
 		state[key] = _sanitize_dictionary_array(state.get(key, []))
+	state["resident_contacts"] = _sanitize_resident_contacts(state.get("resident_contacts", []))
 
 	state["money"] = maxi(0, int(_finite_number(state.get("money", 0), 0.0)))
 	state["reputation"] = clampi(int(_finite_number(state.get("reputation", 0), 0.0)), 0, 100)

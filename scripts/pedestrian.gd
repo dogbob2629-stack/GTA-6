@@ -550,8 +550,10 @@ func _check_player_proximity() -> void:
 		_player_close = false
 
 func _update_resident_relationship(state: Dictionary, now: int) -> Dictionary:
-	var known: Array = state.get("known_residents", [])
-	var contacts: Array = state.get("resident_contacts", [])
+	var known_value: Variant = state.get("known_residents", [])
+	var known: Array = known_value if known_value is Array else []
+	var contacts_value: Variant = state.get("resident_contacts", [])
+	var contacts: Array = contacts_value if contacts_value is Array else []
 	var contact_index := -1
 	for index in range(contacts.size()):
 		if contacts[index] is Dictionary and str(contacts[index].get("id", "")) == resident_id:
@@ -578,10 +580,13 @@ func _update_resident_relationship(state: Dictionary, now: int) -> Dictionary:
 		reputation_gain = 1
 	else:
 		contact = contacts[contact_index].duplicate(true)
-		contact["conversations"] = maxi(1, int(contact.get("conversations", 1))) + 1
-		var last_rapport_unix := int(contact.get("last_rapport_unix", now))
-		if now >= last_rapport_unix + 120 and int(contact.get("rapport", 1)) < 5:
-			contact["rapport"] = clampi(int(contact.get("rapport", 1)) + 1, 1, 5)
+		var current_rapport := clampi(int(contact.get("rapport", 1)), 1, 5)
+		var conversations := clampi(int(contact.get("conversations", 1)), 1, 2147483646)
+		contact["rapport"] = current_rapport
+		contact["conversations"] = conversations + 1
+		var last_rapport_unix := maxi(0, int(contact.get("last_rapport_unix", now)))
+		if now >= last_rapport_unix + 120 and current_rapport < 5:
+			contact["rapport"] = current_rapport + 1
 			contact["last_rapport_unix"] = now
 			rapport_gained = true
 			reputation_gain = 1

@@ -457,6 +457,27 @@ func _verify_world() -> void:
 	if stagger_reaction <= 0.0 or stagger_reaction > 0.49 or stagger_weather <= 0.0 or stagger_weather > 8.0 or stagger_avoidance <= 0.0 or stagger_avoidance > 0.19 or stagger_emergency <= 0.0 or stagger_emergency > 0.17:
 		_fail("Pedestrian periodic AI timers were not initialized with safe staggered offsets.")
 		return
+	stagger_probe.set("resident_id", "resident_relationship_probe")
+	var relationship_state := {
+		"known_residents": ["resident_relationship_probe"],
+		"resident_contacts": [{"id": "resident_relationship_probe", "rapport": 1, "conversations": 2, "first_met_unix": 800, "last_rapport_unix": 900}],
+		"reputation": 10
+	}
+	var early_relationship: Dictionary = stagger_probe.call("_update_resident_relationship", relationship_state, 1019)
+	var early_contact: Dictionary = relationship_state["resident_contacts"][0]
+	if bool(early_relationship.get("rapport_gained", true)) or int(early_contact.get("rapport", -1)) != 1 or int(early_contact.get("conversations", -1)) != 3:
+		_fail("Resident rapport increased before its 120-second cooldown expired.")
+		return
+	var due_relationship: Dictionary = stagger_probe.call("_update_resident_relationship", relationship_state, 1020)
+	var due_contact: Dictionary = relationship_state["resident_contacts"][0]
+	if not bool(due_relationship.get("rapport_gained", false)) or int(due_contact.get("rapport", -1)) != 2 or int(due_contact.get("last_rapport_unix", -1)) != 1020 or int(relationship_state.get("reputation", -1)) != 11:
+		_fail("Resident rapport did not increase with reputation after the exact cooldown.")
+		return
+	var repeated_relationship: Dictionary = stagger_probe.call("_update_resident_relationship", relationship_state, 1021)
+	var repeated_contact: Dictionary = relationship_state["resident_contacts"][0]
+	if bool(repeated_relationship.get("rapport_gained", true)) or int(repeated_contact.get("rapport", -1)) != 2 or int(repeated_contact.get("conversations", -1)) != 5:
+		_fail("Resident rapport cooldown was not retained across consecutive conversations.")
+		return
 	var near_avoidance_interval := float(stagger_probe.call("_get_avoidance_interval_for_distance", 12.0))
 	var mid_avoidance_interval := float(stagger_probe.call("_get_avoidance_interval_for_distance", 42.0))
 	var far_avoidance_interval := float(stagger_probe.call("_get_avoidance_interval_for_distance", 90.0))
