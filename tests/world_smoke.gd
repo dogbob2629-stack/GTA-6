@@ -1460,6 +1460,26 @@ func _verify_world() -> void:
 	if resident == null:
 		_fail("No resident is available for the contact system test.")
 		return
+	var original_hunger := float(player.get("hunger"))
+	var original_thirst := float(player.get("thirst"))
+	var original_health := float(player.get("health"))
+	player.set("thirst", 10.0)
+	if not resident.call("get_dialogue_lines", player).has("Ты выглядишь уставшим. Загляни в магазин или кафе и возьми воды."):
+		_fail("Resident dialogue did not react to the player's low hydration.")
+		return
+	player.set("thirst", 100.0)
+	player.set("hunger", 10.0)
+	if not resident.call("get_dialogue_lines", player).has("Давно не ел? В кафе неподалёку можно перекусить."):
+		_fail("Resident dialogue did not react to the player's low hunger.")
+		return
+	player.set("hunger", 100.0)
+	player.set("health", 20.0)
+	if not resident.call("get_dialogue_lines", player).has("Побереги себя. После такой прогулки стоит найти безопасное место и восстановиться."):
+		_fail("Resident dialogue did not react to the player's low health.")
+		return
+	player.set("health", original_health)
+	player.set("hunger", original_hunger)
+	player.set("thirst", original_thirst)
 	resident.call("interact", player)
 	var contact_state: Dictionary = GameSave.load_game_state(migration_slot)
 	var first_contact_records: Array = contact_state.get("resident_contacts", [])

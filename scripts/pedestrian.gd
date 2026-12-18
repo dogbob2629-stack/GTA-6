@@ -634,7 +634,7 @@ func interact(actor: Node3D) -> String:
 	for achievement in unlocked_achievements:
 		if actor and actor.has_method("notify_discovery"):
 			actor.notify_discovery("ДОСТИЖЕНИЕ: " + str(achievement.get("title", "")), str(achievement.get("description", "")) + " Награда: $" + str(achievement.get("reward", 0)))
-	var lines: Array[String] = get_dialogue_lines()
+	var lines: Array[String] = get_dialogue_lines(actor)
 	var line: String = lines[_conversation_index % lines.size()]
 	_conversation_index += 1
 	if actor:
@@ -642,7 +642,7 @@ func interact(actor: Node3D) -> String:
 		actor.set("message_time", 5.0)
 	return "%s • %s, %s: %s%s" % [resident_name, occupation, district_name, line, contact_note]
 
-func get_dialogue_lines() -> Array[String]:
+func get_dialogue_lines(actor: Node3D = null) -> Array[String]:
 	var lines: Array[String] = [
 		"Привет! Хороший день, чтобы прогуляться по городу.",
 		"Я живу в районе %s. Тут всегда найдётся что-нибудь интересное." % district_name,
@@ -684,6 +684,9 @@ func get_dialogue_lines() -> Array[String]:
 				if rapport >= 5:
 					lines.append("Рад снова тебя видеть. Ты уже стал своим в этом районе.")
 				break
+	var player_context_line := _get_player_contextual_line(actor)
+	if not player_context_line.is_empty():
+		lines.append(player_context_line)
 	if is_instance_valid(_weather_controller):
 		var is_night := _weather_controller.has_method("is_night") and bool(_weather_controller.call("is_night"))
 		var weather_text := str(_weather_controller.call("get_weather_text")) if _weather_controller.has_method("get_weather_text") else ""
@@ -691,6 +694,23 @@ func get_dialogue_lines() -> Array[String]:
 		if not contextual_line.is_empty():
 			lines.append(contextual_line)
 	return lines
+
+
+func _get_player_contextual_line(actor: Node3D) -> String:
+	if not is_instance_valid(actor):
+		return ""
+	var hunger_value := clampf(float(actor.get("hunger")), 0.0, 100.0)
+	var thirst_value := clampf(float(actor.get("thirst")), 0.0, 100.0)
+	var health_value := clampf(float(actor.get("health")), 0.0, 100.0)
+	if thirst_value <= 15.0:
+		return "Ты выглядишь уставшим. Загляни в магазин или кафе и возьми воды."
+	if hunger_value <= 15.0:
+		return "Давно не ел? В кафе неподалёку можно перекусить."
+	if health_value <= 30.0:
+		return "Побереги себя. После такой прогулки стоит найти безопасное место и восстановиться."
+	if has_node("/root/WantedSystem") and int(WantedSystem.wanted_level) > 0:
+		return "По городу говорят о недавнем происшествии. Лучше пока не привлекать лишнего внимания."
+	return ""
 
 
 func _get_contextual_greeting(is_night: bool, weather_text: String) -> String:
