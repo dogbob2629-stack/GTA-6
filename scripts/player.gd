@@ -23,6 +23,8 @@ var message_time := 0.0
 var health := 100.0
 var stamina := 100.0
 var mobile_sprinting := false
+var _stamina_recovery_timer := 0.0
+var _sprint_exhausted := false
 var _jump_requested := false
 var _bus_passenger_mode := false
 var _fall_speed := 0.0
@@ -63,12 +65,9 @@ func _physics_process(delta: float) -> void:
 		direction = direction.normalized()
 	var crouch_requested := mobile_crouching or (InputMap.has_action("crouch") and Input.is_action_pressed("crouch"))
 	_update_crouch_state(delta, crouch_requested)
-	var wants_sprint := (Input.is_action_pressed("sprint") or mobile_sprinting) and not _is_crouching() and direction.length() > 0.1 and stamina > 1.0
-	var is_sprinting := wants_sprint
-	if is_sprinting:
-		stamina = maxf(0.0, stamina - stamina_drain * delta)
-	else:
-		stamina = minf(max_stamina, stamina + stamina_regeneration * delta)
+	var sprint_requested := Input.is_action_pressed("sprint") or mobile_sprinting
+	var is_sprinting := _can_sprint(sprint_requested, direction.length() > 0.1, _is_crouching())
+	_update_stamina(delta, sprint_requested, is_sprinting)
 	var speed := sprint_speed if is_sprinting else walk_speed
 	if _is_crouching():
 		speed *= _get_crouch_speed_multiplier()
@@ -253,6 +252,31 @@ func interact_nearby() -> void:
 	else:
 		status_message = "Подойди ближе к сюжетной цели, жителю, машине, магазину, зданию, доске работ или городскому событию."
 	message_time = 4.0
+
+
+func _get_stamina_recovery_delay() -> float:
+	return 1.15
+
+
+func _can_sprint(sprint_requested: bool, is_moving: bool, is_crouching: bool) -> bool:
+	if not sprint_requested:
+		_sprint_exhausted = false
+	elif stamina <= 1.0:
+		_sprint_exhausted = true
+	return sprint_requested and not _sprint_exhausted and is_moving and not is_crouching and stamina > 1.0
+
+
+func _update_stamina(delta: float, sprint_requested: bool, is_sprinting: bool) -> void:
+	if is_sprinting:
+		stamina = maxf(0.0, stamina - stamina_drain * maxf(delta, 0.0))
+		_stamina_recovery_timer = _get_stamina_recovery_delay()
+		if stamina <= 1.0:
+			_sprint_exhausted = true
+		return
+	if _stamina_recovery_timer > 0.0:
+		_stamina_recovery_timer = maxf(0.0, _stamina_recovery_timer - maxf(delta, 0.0))
+		return
+	stamina = minf(max_stamina, stamina + stamina_regeneration * maxf(delta, 0.0))
 
 
 func set_mobile_sprint(enabled: bool) -> void:

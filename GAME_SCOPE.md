@@ -163,3 +163,11 @@ These are first-pass systems using procedural blockout geometry and synthesized 
 - Added a mobile crouch toggle and a keyboard crouch action bound to C.
 - Crouching blends the character pose, lowers the camera and collision capsule, and reduces movement speed; activating crouch cancels sprint.
 - Automated world smoke checks verify the keyboard binding and crouch/stand transitions. Physical-device touch usability and collision behaviour still require iPhone 11 and iPhone 13 testing.
+
+
+## Sprint stamina recovery — 2026-12-18
+
+- Sprinting drains stamina at the configured rate; recovery begins only after a 1.15-second cooldown once sprinting stops.
+- Reaching exhaustion locks sprint until the player releases the sprint input, preventing an always-held mobile toggle or keyboard key from repeatedly restarting sprint as stamina refills.
+- Walking and crouching remain available during recovery; sprint is also rejected while stationary or crouched.
+- Automated world smoke checks cover drain rate, recovery delay, post-delay regeneration, exhaustion lockout and release-to-rearm behaviour.

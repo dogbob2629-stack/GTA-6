@@ -140,6 +140,42 @@ func _verify_world() -> void:
 	if not crouch_key_found:
 		_fail("Keyboard crouch action is not bound to the C key.")
 		return
+	var stamina_probe := CharacterBody3D.new()
+	stamina_probe.set_script(load("res://scripts/player.gd"))
+	if not is_equal_approx(float(stamina_probe.call("_get_stamina_recovery_delay")), 1.15):
+		_fail("Sprint stamina recovery delay is not configured correctly.")
+		return
+	stamina_probe.set("stamina", 100.0)
+	stamina_probe.call("_update_stamina", 0.5, true, true)
+	if not is_equal_approx(float(stamina_probe.get("stamina")), 89.0):
+		_fail("Sprint did not drain stamina at the configured rate.")
+		return
+	var stamina_after_sprint := float(stamina_probe.get("stamina"))
+	stamina_probe.call("_update_stamina", 0.5, false, false)
+	if not is_equal_approx(float(stamina_probe.get("stamina")), stamina_after_sprint):
+		_fail("Stamina regenerated before the post-sprint recovery delay.")
+		return
+	stamina_probe.call("_update_stamina", 0.7, false, false)
+	stamina_probe.call("_update_stamina", 0.1, false, false)
+	if float(stamina_probe.get("stamina")) <= stamina_after_sprint:
+		_fail("Stamina did not regenerate after the recovery delay.")
+		return
+	stamina_probe.set("stamina", 0.0)
+	if bool(stamina_probe.call("_can_sprint", true, true, false)):
+		_fail("An exhausted player was allowed to sprint.")
+		return
+	stamina_probe.set("stamina", 35.0)
+	if bool(stamina_probe.call("_can_sprint", true, true, false)):
+		_fail("Sprint exhaustion lockout ended without releasing the sprint input.")
+		return
+	stamina_probe.call("_can_sprint", false, true, false)
+	if not bool(stamina_probe.call("_can_sprint", true, true, false)):
+		_fail("Sprint did not become available after releasing the input.")
+		return
+	if bool(stamina_probe.call("_can_sprint", true, true, true)) or bool(stamina_probe.call("_can_sprint", true, false, false)):
+		_fail("Sprint was allowed while crouching or standing still.")
+		return
+	stamina_probe.free()
 	var crouch_probe := CharacterBody3D.new()
 	crouch_probe.set_script(load("res://scripts/player.gd"))
 	if not is_equal_approx(float(crouch_probe.call("_get_crouch_speed_multiplier")), 0.52) or not is_equal_approx(float(crouch_probe.call("_get_crouch_capsule_height")), 1.15):
