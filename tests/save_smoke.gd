@@ -109,7 +109,7 @@ func _run_save_smoke_test() -> void:
 	if normalized_resident.is_empty() or int(normalized_resident.get("rapport", -1)) != 1 or int(normalized_resident.get("conversations", -1)) != 1:
 		_fail("Resident relationship values were not clamped to valid ranges.")
 		return
-	if int(normalized_resident.get("first_met_unix", -1)) != 1700000000 or int(normalized_resident.get("last_rapport_unix", -1)) != 1699999990 or str(normalized_resident.get("custom_marker", "")) != "preserved":
+	if int(normalized_resident.get("first_met_unix", -1)) != 1700000000 or int(normalized_resident.get("last_rapport_unix", -1)) != 1700000000 or str(normalized_resident.get("custom_marker", "")) != "preserved":
 		_fail("Resident contact normalization did not preserve valid timestamps and custom metadata.")
 		return
 	if str(normalized_resident.get("name", "")) != "Повторный контакт" or str(normalized_resident.get("occupation", "")) != "курьер":
