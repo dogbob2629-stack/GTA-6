@@ -71,6 +71,12 @@ func _run_save_smoke_test() -> void:
 	malformed_state["owned_vehicles"] = ["coastal_coupe", "", "coastal_coupe"]
 	malformed_state["world_stats"] = {"play_seconds": -10.0, "walking_distance_m": -4.0, "money_earned": -90}
 	malformed_state["mission_history"] = []
+	malformed_state["resident_contacts"] = [
+		{"id": "resident_test", "rapport": 99, "conversations": -4, "first_met_unix": -50, "last_rapport_unix": -100, "name": "", "occupation": " ", "district": "Palm Grove"},
+		"malformed-contact-entry",
+		{"id": "resident_test", "rapport": -8, "conversations": 0, "first_met_unix": 1700000000, "last_rapport_unix": 1699999990, "name": "Повторный контакт", "occupation": "курьер", "district": "Palm Grove", "custom_marker": "preserved"},
+		{"id": "resident_other", "rapport": 3.5, "conversations": 2.5, "first_met_unix": 1700000100, "last_rapport_unix": 1700000100}
+	]
 	for history_index in range(105):
 		malformed_state["mission_history"].append({"id": "test_%d" % history_index})
 	if not GameSave.save_game_state(malformed_state, test_slot):
@@ -91,6 +97,30 @@ func _run_save_smoke_test() -> void:
 		return
 	if float(normalized_state.get("world_stats", {}).get("play_seconds", -1.0)) != 0.0 or int(normalized_state.get("world_stats", {}).get("money_earned", -1)) != 0:
 		_fail("Save normalization allowed negative lifetime statistics.")
+		return
+	var normalized_contacts: Array = normalized_state.get("resident_contacts", [])
+	if normalized_contacts.size() != 2:
+		_fail("Resident contact normalization did not remove malformed entries and duplicate IDs.")
+		return
+	var normalized_resident: Dictionary = {}
+	for resident_contact in normalized_contacts:
+		if str(resident_contact.get("id", "")) == "resident_test":
+			normalized_resident = resident_contact
+	if normalized_resident.is_empty() or int(normalized_resident.get("rapport", -1)) != 1 or int(normalized_resident.get("conversations", -1)) != 1:
+		_fail("Resident relationship values were not clamped to valid ranges.")
+		return
+	if int(normalized_resident.get("first_met_unix", -1)) != 1700000000 or int(normalized_resident.get("last_rapport_unix", -1)) != 1699999990 or str(normalized_resident.get("custom_marker", "")) != "preserved":
+		_fail("Resident contact normalization did not preserve valid timestamps and custom metadata.")
+		return
+	if str(normalized_resident.get("name", "")) != "Повторный контакт" or str(normalized_resident.get("occupation", "")) != "курьер":
+		_fail("Duplicate resident contacts did not retain the latest valid profile data.")
+		return
+	var other_resident: Dictionary = {}
+	for resident_contact in normalized_contacts:
+		if str(resident_contact.get("id", "")) == "resident_other":
+			other_resident = resident_contact
+	if int(other_resident.get("rapport", -1)) != 3 or int(other_resident.get("conversations", -1)) != 2:
+		_fail("Fractional resident relationship counters were not normalized consistently.")
 		return
 	for corrupt_path in [GameSave._slot_path(test_slot), GameSave._slot_path(test_slot) + ".bak"]:
 		var corrupt_file := FileAccess.open(corrupt_path, FileAccess.WRITE)
