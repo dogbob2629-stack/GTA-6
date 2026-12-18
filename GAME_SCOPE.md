@@ -170,4 +170,4 @@ These are first-pass systems using procedural blockout geometry and synthesized 
 - Sprinting drains stamina at the configured rate; recovery begins only after a 1.15-second cooldown once sprinting stops.
 - Reaching exhaustion locks sprint until the player releases the sprint input, preventing an always-held mobile toggle or keyboard key from repeatedly restarting sprint as stamina refills.
 - Walking and crouching remain available during recovery; sprint is also rejected while stationary or crouched.
-- Automated world smoke checks cover drain rate, recovery delay, post-delay regeneration, exhaustion lockout and release-to-rearm behaviour.
+- The on-screen player status distinguishes the recovery cooldown from full sprint exhaustion; automated world smoke checks cover both HUD states alongside drain rate, recovery delay, post-delay regeneration, exhaustion lockout and release-to-rearm behaviour.

@@ -266,7 +266,7 @@ func _can_sprint(sprint_requested: bool, is_moving: bool, is_crouching: bool) ->
 	return sprint_requested and not _sprint_exhausted and is_moving and not is_crouching and stamina > 1.0
 
 
-func _update_stamina(delta: float, sprint_requested: bool, is_sprinting: bool) -> void:
+func _update_stamina(delta: float, _sprint_requested: bool, is_sprinting: bool) -> void:
 	if is_sprinting:
 		stamina = maxf(0.0, stamina - stamina_drain * maxf(delta, 0.0))
 		_stamina_recovery_timer = _get_stamina_recovery_delay()
@@ -277,6 +277,14 @@ func _update_stamina(delta: float, sprint_requested: bool, is_sprinting: bool) -
 		_stamina_recovery_timer = maxf(0.0, _stamina_recovery_timer - maxf(delta, 0.0))
 		return
 	stamina = minf(max_stamina, stamina + stamina_regeneration * maxf(delta, 0.0))
+
+
+func get_stamina_status_text() -> String:
+	if _sprint_exhausted:
+		return " • ПЕРЕДЫШКА"
+	if _stamina_recovery_timer > 0.0:
+		return " • ВОССТАНОВЛЕНИЕ"
+	return ""
 
 
 func set_mobile_sprint(enabled: bool) -> void:

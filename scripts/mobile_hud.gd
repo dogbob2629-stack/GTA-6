@@ -91,7 +91,8 @@ func _process(delta: float) -> void:
 			nitro_button.disabled = charge < 1.0
 			nitro_status_label.text = "УСКОРЕНИЕ" if bool(active_vehicle.call("is_nitro_active")) else "ЗАРЯД НИТРО: %d%%" % int(round(charge))
 	if stats_label and target_player:
-		stats_label.text = "ЗДОРОВЬЕ %d%%   •   ВЫНОСЛИВОСТЬ %d%%   •   РЕПУТАЦИЯ %d" % [int(round(target_player.health)), int(round(target_player.stamina)), int(GameSave.active_state.get("reputation", 0)) if has_node("/root/GameSave") else 0]
+		var stamina_status := str(target_player.call("get_stamina_status_text")) if target_player.has_method("get_stamina_status_text") else ""
+		stats_label.text = "ЗДОРОВЬЕ %d%%   •   ВЫНОСЛИВОСТЬ %d%%%s   •   РЕПУТАЦИЯ %d" % [int(round(target_player.health)), int(round(target_player.stamina)), stamina_status, int(GameSave.active_state.get("reputation", 0)) if has_node("/root/GameSave") else 0]
 	if money_label and has_node("/root/GameSave"):
 		money_label.text = "$%d" % int(GameSave.active_state.get("money", 0))
 	if weather_label and target_player:

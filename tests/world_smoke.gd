@@ -147,6 +147,9 @@ func _verify_world() -> void:
 		return
 	stamina_probe.set("stamina", 100.0)
 	stamina_probe.call("_update_stamina", 0.5, true, true)
+	if str(stamina_probe.call("get_stamina_status_text")) != " • ВОССТАНОВЛЕНИЕ":
+		_fail("HUD stamina state did not report the recovery cooldown.")
+		return
 	if not is_equal_approx(float(stamina_probe.get("stamina")), 89.0):
 		_fail("Sprint did not drain stamina at the configured rate.")
 		return
@@ -161,6 +164,10 @@ func _verify_world() -> void:
 		_fail("Stamina did not regenerate after the recovery delay.")
 		return
 	stamina_probe.set("stamina", 0.0)
+	stamina_probe.set("_sprint_exhausted", true)
+	if str(stamina_probe.call("get_stamina_status_text")) != " • ПЕРЕДЫШКА":
+		_fail("HUD stamina state did not report sprint exhaustion.")
+		return
 	if bool(stamina_probe.call("_can_sprint", true, true, false)):
 		_fail("An exhausted player was allowed to sprint.")
 		return
