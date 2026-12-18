@@ -476,7 +476,7 @@ func _verify_world() -> void:
 	var fog_greeting := str(stagger_probe.call("_get_contextual_greeting", false, "Туман"))
 	var night_greeting := str(stagger_probe.call("_get_contextual_greeting", true, "Ясно"))
 	var day_greeting := str(stagger_probe.call("_get_contextual_greeting", false, "Ясно"))
-	if not storm_greeting.contains("побережья") or not rain_greeting.contains("скользко") or not fog_greeting.contains("туман") or not night_greeting.contains("Вечером") or not day_greeting.contains("прогулке"):
+	if not storm_greeting.contains("побережью") or not rain_greeting.contains("скользкая") or not fog_greeting.contains("тумана") or not night_greeting.contains("К вечеру") or not day_greeting.contains("прогулки"):
 		_fail("Pedestrian dialogue did not react correctly to storm, rain, fog, night and clear daytime conditions.")
 		return
 	if storm_greeting == rain_greeting or night_greeting == day_greeting:

@@ -178,3 +178,11 @@ These are first-pass systems using procedural blockout geometry and synthesized 
 - Added a compact on-foot HUD progress bar that tracks the player's live stamina value independently of the text status.
 - The bar changes from cool blue to amber and then red as stamina drops, making low reserve immediately visible on mobile screens.
 - Automated world smoke checks verify the bar exists, mirrors the stamina value, and switches to its low-stamina warning state.
+
+
+## NPC dialogue polish and vehicle reference research — 2026-12-18
+
+- AI Humanizer was used to review Russian resident dialogue. Its first rewrite shifted between formal and informal address, so only suitable phrasing ideas were retained and edited to preserve the game's informal second-person voice and the exact meaning of the city job board.
+- Resident greetings now use more natural, concise Russian for everyday conversation and clearer weather/time observations.
+- GTALAB catalogue research checked confirmed GTA VI sports-car entries with different in-game speed ratings. Vice Coast uses this only as a high-level design reminder: vehicles within one class should have distinct handling and performance identities; no Rockstar names, models, ratings or assets are copied into the game.
+- Automated smoke assertions were updated to verify the revised storm, rain, fog, night and daytime dialogue.
