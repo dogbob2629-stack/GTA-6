@@ -1522,6 +1522,14 @@ func _verify_world() -> void:
 		_fail("Resident dialogue did not react to the player's low health.")
 		return
 	player.set("health", original_health)
+	if has_node("/root/WantedSystem"):
+		var original_resident_wanted_level := int(WantedSystem.wanted_level)
+		WantedSystem.wanted_level = 1
+		if not resident.call("get_dialogue_lines", player).has("По городу говорят о недавнем происшествии. Лучше пока не привлекать лишнего внимания."):
+			WantedSystem.wanted_level = original_resident_wanted_level
+			_fail("Integrated resident conversation did not react to an active wanted level.")
+			return
+		WantedSystem.wanted_level = original_resident_wanted_level
 	player.set("hunger", original_hunger)
 	player.set("thirst", original_thirst)
 	resident.call("interact", player)
