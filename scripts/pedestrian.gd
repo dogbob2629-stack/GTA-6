@@ -643,9 +643,18 @@ func interact(actor: Node3D) -> String:
 	var line: String = lines[_conversation_index % lines.size()]
 	_conversation_index += 1
 	if actor:
-		actor.set("status_message", "РАЗГОВОР: " + resident_name + contact_note)
-		actor.set("message_time", 5.0)
+		_set_actor_feedback(actor, "РАЗГОВОР: " + resident_name + contact_note, 5.0)
 	return "%s • %s, %s: %s%s" % [resident_name, occupation, district_name, line, contact_note]
+
+
+func _set_actor_feedback(actor: Object, message: String, duration: float) -> void:
+	if not is_instance_valid(actor):
+		return
+	if _has_player_status_property(actor, "status_message"):
+		actor.set("status_message", message)
+	if _has_player_status_property(actor, "message_time"):
+		actor.set("message_time", maxf(0.0, duration))
+
 
 func get_dialogue_lines(actor: Node3D = null) -> Array[String]:
 	var lines: Array[String] = [
