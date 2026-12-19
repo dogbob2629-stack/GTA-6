@@ -704,6 +704,10 @@ func get_dialogue_lines(actor: Node3D = null) -> Array[String]:
 func _get_player_contextual_line(actor: Node3D) -> String:
 	if not is_instance_valid(actor):
 		return ""
+	# Dialogue may be queried by tools or non-player actors; only read a complete
+	# needs profile so generic Node3D callers never trigger invalid-property errors.
+	if not _has_player_status_property(actor, "hunger") or not _has_player_status_property(actor, "thirst") or not _has_player_status_property(actor, "health"):
+		return ""
 	var hunger_value := clampf(float(actor.get("hunger")), 0.0, 100.0)
 	var thirst_value := clampf(float(actor.get("thirst")), 0.0, 100.0)
 	var health_value := clampf(float(actor.get("health")), 0.0, 100.0)
@@ -716,6 +720,13 @@ func _get_player_contextual_line(actor: Node3D) -> String:
 	if has_node("/root/WantedSystem") and int(WantedSystem.wanted_level) > 0:
 		return "По городу говорят о недавнем происшествии. Лучше пока не привлекать лишнего внимания."
 	return ""
+
+
+func _has_player_status_property(actor: Object, property_name: String) -> bool:
+	for property_info in actor.get_property_list():
+		if str(property_info.get("name", "")) == property_name:
+			return true
+	return false
 
 
 func _get_contextual_greeting(is_night: bool, weather_text: String) -> String:

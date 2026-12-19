@@ -594,6 +594,14 @@ func _verify_world() -> void:
 		_fail("Pedestrian dialogue produced a critical-status line for a healthy player with no wanted level.")
 		context_player.free()
 		return
+	var generic_dialogue_actor := Node3D.new()
+	var generic_actor_line := str(stagger_probe.call("_get_player_contextual_line", generic_dialogue_actor))
+	if not generic_actor_line.is_empty():
+		_fail("Pedestrian dialogue attempted to infer player needs from a generic scene actor.")
+		generic_dialogue_actor.free()
+		context_player.free()
+		return
+	generic_dialogue_actor.free()
 	context_player.free()
 	var near_visual_interval := float(stagger_probe.call("_get_visual_animation_interval_for_distance", 12.0))
 	var mid_visual_interval := float(stagger_probe.call("_get_visual_animation_interval_for_distance", 42.0))
