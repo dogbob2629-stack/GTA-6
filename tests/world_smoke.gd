@@ -601,6 +601,23 @@ func _verify_world() -> void:
 		generic_dialogue_actor.free()
 		context_player.free()
 		return
+	if not stagger_probe.has_method("_set_actor_feedback"):
+		_fail("Pedestrian interaction feedback guard is missing.")
+		generic_dialogue_actor.free()
+		context_player.free()
+		return
+	stagger_probe.call("_set_actor_feedback", generic_dialogue_actor, "Проверка", 5.0)
+	if bool(stagger_probe.call("_has_player_status_property", generic_dialogue_actor, "status_message")) or bool(stagger_probe.call("_has_player_status_property", generic_dialogue_actor, "message_time")):
+		_fail("Generic scene actors must not receive undeclared player-only feedback properties.")
+		generic_dialogue_actor.free()
+		context_player.free()
+		return
+	stagger_probe.call("_set_actor_feedback", context_player, "РАЗГОВОР: Тест", 5.0)
+	if str(context_player.status_message) != "РАЗГОВОР: Тест" or not is_equal_approx(float(context_player.message_time), 5.0):
+		_fail("Player interaction feedback was not delivered to actors that expose the expected properties.")
+		generic_dialogue_actor.free()
+		context_player.free()
+		return
 	generic_dialogue_actor.free()
 	context_player.free()
 	var near_visual_interval := float(stagger_probe.call("_get_visual_animation_interval_for_distance", 12.0))
