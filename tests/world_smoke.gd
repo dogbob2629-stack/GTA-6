@@ -919,6 +919,7 @@ func _verify_world() -> void:
 	var legacy_red_blocks := _as_bool(cached_crowd_agent.call("_is_crossing_signal_blocked", Vector3.FORWARD))
 	legacy_signal.red = false
 	var legacy_green_blocks := _as_bool(cached_crowd_agent.call("_is_crossing_signal_blocked", Vector3.FORWARD))
+	print("LEGACY SIGNAL DEBUG: red_blocked=%s green_blocked=%s node_valid=%s inside_tree=%s path=%s has_method=%s method_red=%s red_property=%s cached=%s" % [str(legacy_red_blocks), str(legacy_green_blocks), str(is_instance_valid(legacy_signal)), str(legacy_signal.is_inside_tree()), str(_as_bool(cached_crowd_agent.call("_is_crossing_signal_in_path", legacy_signal.global_position, Vector3.FORWARD))), str(legacy_signal.has_method("is_red_for_direction")), str(legacy_signal.call("is_red_for_direction", Vector3.FORWARD)), str(legacy_signal.red), str(cached_crowd_agent.get("_cached_crossing_signals").size())])
 	if not legacy_red_blocks or legacy_green_blocks:
 		_fail("Legacy traffic-signal fallback must stop pedestrians only for a red direction.")
 		legacy_signal.queue_free()
