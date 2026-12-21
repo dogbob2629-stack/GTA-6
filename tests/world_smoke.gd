@@ -907,7 +907,12 @@ func _verify_world() -> void:
 	var legacy_signal := LegacyTrafficSignal.new()
 	legacy_signal.red = true
 	add_child(legacy_signal)
-	legacy_signal.global_position = crossing_signal.global_position
+	# Place the compatibility probe directly ahead of the pedestrian, independent of world layout.
+	legacy_signal.global_position = cached_crowd_agent.global_position + Vector3(0.0, 0.0, -4.0)
+	if not _as_bool(cached_crowd_agent.call("_is_crossing_signal_in_path", legacy_signal.global_position, Vector3.FORWARD)):
+		_fail("Legacy traffic-signal regression probe was not placed on the pedestrian path.")
+		legacy_signal.queue_free()
+		return
 	cached_crowd_agent.set("_cached_crossing_signals", [legacy_signal])
 	cached_crowd_agent.set("_crossing_signal_scan_timer", 10.0)
 	cached_crowd_agent.set("_crossing_signal_scan_position", cached_crowd_agent.global_position)
