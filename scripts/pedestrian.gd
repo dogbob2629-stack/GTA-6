@@ -461,7 +461,8 @@ func _is_crossing_signal_blocked(direction: Vector3) -> bool:
 			if not bool(signal_node.call("is_pedestrian_crossing_allowed", horizontal_direction.normalized())):
 				return true
 		elif signal_node.has_method("is_red_for_direction"):
-			if not bool(signal_node.call("is_red_for_direction", horizontal_direction.normalized())):
+			# Legacy traffic signals report true when the direction is red.
+			if bool(signal_node.call("is_red_for_direction", horizontal_direction.normalized())):
 				return true
 	return false
 

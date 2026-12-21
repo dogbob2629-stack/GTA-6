@@ -1,5 +1,13 @@
 extends Node
 
+class LegacyTrafficSignal:
+	extends Node3D
+
+	var red := true
+
+	func is_red_for_direction(_direction: Vector3) -> bool:
+		return red
+
 const CITY_EVENT_SCRIPT = preload("res://scripts/city_event.gd")
 const SIDE_ACTIVITY_SCRIPT = preload("res://scripts/side_activity.gd")
 const MOBILE_HUD_SCRIPT = preload("res://scripts/mobile_hud.gd")
@@ -894,6 +902,23 @@ func _verify_world() -> void:
 	if not cached_crossings.has(crossing_signal):
 		_fail("Pedestrian did not cache the nearby crossing signal.")
 		return
+
+	# Keep compatibility with older signal nodes that expose only is_red_for_direction().
+	var legacy_signal := LegacyTrafficSignal.new()
+	legacy_signal.red = true
+	add_child(legacy_signal)
+	cached_crowd_agent.set("_cached_crossing_signals", [legacy_signal])
+	cached_crowd_agent.set("_crossing_signal_scan_timer", 10.0)
+	cached_crowd_agent.set("_crossing_signal_scan_position", cached_crowd_agent.global_position)
+	var legacy_red_blocks := _as_bool(cached_crowd_agent.call("_is_crossing_signal_blocked", Vector3.FORWARD))
+	legacy_signal.red = false
+	var legacy_green_blocks := _as_bool(cached_crowd_agent.call("_is_crossing_signal_blocked", Vector3.FORWARD))
+	if not legacy_red_blocks or legacy_green_blocks:
+		_fail("Legacy traffic-signal fallback must stop pedestrians only for a red direction.")
+		legacy_signal.queue_free()
+		return
+	legacy_signal.queue_free()
+	await get_tree().process_frame
 	cached_crowd_agent.call("_is_crossing_signal_blocked", Vector3.FORWARD)
 	var cached_crossings_after: Array = cached_crowd_agent.get("_cached_crossing_signals")
 	if cached_crossings_after.size() != cached_crossings.size():
