@@ -907,6 +907,7 @@ func _verify_world() -> void:
 	var legacy_signal := LegacyTrafficSignal.new()
 	legacy_signal.red = true
 	add_child(legacy_signal)
+	legacy_signal.global_position = crossing_signal.global_position
 	cached_crowd_agent.set("_cached_crossing_signals", [legacy_signal])
 	cached_crowd_agent.set("_crossing_signal_scan_timer", 10.0)
 	cached_crowd_agent.set("_crossing_signal_scan_position", cached_crowd_agent.global_position)
