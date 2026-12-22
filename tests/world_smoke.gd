@@ -1032,29 +1032,42 @@ func _verify_world() -> void:
 			if (green_axis == "x" and walk_x) or (green_axis == "z" and walk_z):
 				_fail("Pedestrian signal allowed a crossing parallel to active vehicle traffic.")
 				return
-	# Verify the pedestrian's actual stop/go decision follows both signal phases.
+	# Exercise the pedestrian stop/go decision against one deterministic live signal.
+	# Pin the cache to this signal so nearby intersections cannot make the result flaky.
 	var saved_agent_crossing_position: Vector3 = cached_crowd_agent.global_position
+	var saved_agent_crossing_cache: Array = cached_crowd_agent.get("_cached_crossing_signals").duplicate()
+	var saved_agent_scan_timer := float(cached_crowd_agent.get("_crossing_signal_scan_timer"))
+	var saved_agent_scan_position: Vector3 = cached_crowd_agent.get("_crossing_signal_scan_position")
 	cached_crowd_agent.global_position = crossing_signal.global_position + Vector3(0.0, 0.0, 4.0)
+	cached_crowd_agent.set("_cached_crossing_signals", [crossing_signal])
+	cached_crowd_agent.set("_crossing_signal_scan_position", cached_crowd_agent.global_position)
+	cached_crowd_agent.set("_crossing_signal_scan_timer", 10.0)
 	crossing_signal.set("_clock", 1.0)
 	crossing_signal.call("_update_phase")
-	cached_crowd_agent.set("_crossing_signal_scan_timer", 0.0)
 	if _as_bool(cached_crowd_agent.call("_is_crossing_signal_blocked", Vector3.FORWARD)):
 		_fail("Pedestrian stopped despite a WALK signal for its crossing direction.")
 		cached_crowd_agent.global_position = saved_agent_crossing_position
+		cached_crowd_agent.set("_cached_crossing_signals", saved_agent_crossing_cache)
+		cached_crowd_agent.set("_crossing_signal_scan_timer", saved_agent_scan_timer)
+		cached_crowd_agent.set("_crossing_signal_scan_position", saved_agent_scan_position)
 		crossing_signal.set("_clock", signal_clock)
 		crossing_signal.call("_update_phase")
 		return
 	crossing_signal.set("_clock", cycle_length * 0.5 + 1.0)
 	crossing_signal.call("_update_phase")
-	cached_crowd_agent.set("_crossing_signal_scan_timer", 0.0)
 	if not _as_bool(cached_crowd_agent.call("_is_crossing_signal_blocked", Vector3.FORWARD)):
 		_fail("Pedestrian entered a crossing while its signal showed WAIT.")
 		cached_crowd_agent.global_position = saved_agent_crossing_position
+		cached_crowd_agent.set("_cached_crossing_signals", saved_agent_crossing_cache)
+		cached_crowd_agent.set("_crossing_signal_scan_timer", saved_agent_scan_timer)
+		cached_crowd_agent.set("_crossing_signal_scan_position", saved_agent_scan_position)
 		crossing_signal.set("_clock", signal_clock)
 		crossing_signal.call("_update_phase")
 		return
 	cached_crowd_agent.global_position = saved_agent_crossing_position
-	cached_crowd_agent.set("_crossing_signal_scan_timer", 0.0)
+	cached_crowd_agent.set("_cached_crossing_signals", saved_agent_crossing_cache)
+	cached_crowd_agent.set("_crossing_signal_scan_timer", saved_agent_scan_timer)
+	cached_crowd_agent.set("_crossing_signal_scan_position", saved_agent_scan_position)
 	crossing_signal.set("_clock", signal_clock)
 	crossing_signal.call("_update_phase")
 	var traffic_vehicle_probe := CharacterBody3D.new()
@@ -2086,6 +2099,32 @@ func _verify_world() -> void:
 	hud_stamina_probe.set("stamina", 37.5)
 	hud_probe.set("target_player", hud_stamina_probe)
 	var stamina_bar_probe := hud_probe.get("stamina_bar") as ProgressBar
+	var joystick_probe := hud_probe.get("joystick") as Control
+	var joystick_base_probe := hud_probe.get("_joystick_base") as ColorRect
+	var joystick_knob_probe := hud_probe.get("knob") as ColorRect
+	if joystick_probe == null or joystick_base_probe == null or joystick_knob_probe == null:
+		_fail("Mobile HUD is missing its configurable touch joystick components.")
+		return
+	var saved_joystick_scale := float(GameSave.settings.get("joystick_scale", 1.0))
+	GameSave.settings["joystick_scale"] = 1.25
+	hud_probe.call("_apply_joystick_scale")
+	if joystick_probe.size.distance_to(Vector2(187.5, 187.5)) > 0.01 or joystick_base_probe.size.distance_to(Vector2(177.5, 177.5)) > 0.01 or joystick_knob_probe.size.distance_to(Vector2(72.5, 72.5)) > 0.01:
+		_fail("Mobile joystick size setting did not scale the base and knob together.")
+		GameSave.settings["joystick_scale"] = saved_joystick_scale
+		hud_probe.call("_apply_joystick_scale")
+		return
+	GameSave.settings["joystick_scale"] = 0.2
+	hud_probe.call("_apply_joystick_scale")
+	if not is_equal_approx(float(hud_probe.get("_joystick_scale")), 0.8):
+		_fail("Mobile joystick size setting did not clamp unsafe out-of-range values.")
+		GameSave.settings["joystick_scale"] = saved_joystick_scale
+		hud_probe.call("_apply_joystick_scale")
+		return
+	GameSave.settings["joystick_scale"] = saved_joystick_scale
+	hud_probe.call("_apply_joystick_scale")
+	if joystick_probe.size.distance_to(Vector2.ONE * 150.0 * saved_joystick_scale) > 0.01:
+		_fail("Mobile joystick did not restore the saved scale.")
+		return
 	if stamina_bar_probe == null or hud_probe.find_child("StaminaBar", true, false) == null:
 		_fail("Mobile HUD is missing the visual stamina bar.")
 		return
