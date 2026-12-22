@@ -522,8 +522,8 @@ func _verify_world() -> void:
 	if not bool(stagger_probe.call("react_to_vehicle_approach", Vector3.ZERO, Vector3(0, 0, -1), 12.0)):
 		_fail("Pedestrian did not step aside from a fast vehicle approaching in its path.")
 		return
-	var red_crossing_probe_direction: Vector3 = stagger_probe.get("_vehicle_avoidance_direction")
-	if red_crossing_probe_direction.length() < 0.9 or float(stagger_probe.get("_vehicle_avoidance_timer")) <= 0.0:
+	var crossing_priority_probe_heading: Vector3 = stagger_probe.get("_vehicle_avoidance_direction")
+	if crossing_priority_probe_heading.length() < 0.9 or float(stagger_probe.get("_vehicle_avoidance_timer")) <= 0.0:
 		_fail("Pedestrian fast-vehicle response did not choose a sidestep direction.")
 		return
 	var startled_mouth_opening := float(stagger_probe.call("_get_startled_mouth_opening", 0.5))
@@ -577,9 +577,9 @@ func _verify_world() -> void:
 		_fail("Pedestrian did not prepare a sidestep for the crossing-priority regression test.")
 		return
 	stagger_probe.velocity = Vector3.ZERO
-	var red_crossing_probe_direction: Vector3 = stagger_probe.get("_player_avoidance_direction")
-	if not bool(stagger_probe.call("_is_crossing_signal_blocked", red_crossing_probe_direction)):
-		_fail("Red sidestep signal probe was not detected. direction=%s pedestrian=%s signal=%s cached=%s" % [str(red_crossing_probe_direction), str(stagger_probe.global_position), str(sidestep_signal.global_position), str(stagger_probe.get("_cached_crossing_signals").size())])
+	var crossing_priority_probe_heading: Vector3 = stagger_probe.get("_player_avoidance_direction")
+	if not bool(stagger_probe.call("_is_crossing_signal_blocked", crossing_priority_probe_heading)):
+		_fail("Red sidestep signal probe was not detected. direction=%s pedestrian=%s signal=%s cached=%s" % [str(crossing_priority_probe_heading), str(stagger_probe.global_position), str(sidestep_signal.global_position), str(stagger_probe.get("_cached_crossing_signals").size())])
 		return
 	var sidestep_reaction_applied := bool(stagger_probe.call("_update_player_avoidance_reaction", 0.1))
 	if sidestep_reaction_applied:
