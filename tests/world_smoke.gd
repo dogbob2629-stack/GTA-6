@@ -2241,6 +2241,27 @@ func _verify_world() -> void:
 	if joystick_probe.size.distance_to(Vector2.ONE * 150.0 * saved_joystick_scale) > 0.01:
 		_fail("Mobile joystick did not restore the saved scale.")
 		return
+	var saved_touch_opacity := float(GameSave.settings.get("touch_control_opacity", 1.0))
+	GameSave.settings["touch_control_opacity"] = 0.55
+	hud_probe.call("_apply_touch_control_opacity")
+	var action_button_probe := hud_probe.get("action_button") as Control
+	if action_button_probe == null or not is_equal_approx(action_button_probe.modulate.a, 0.55) or not is_equal_approx(joystick_base_probe.modulate.a, 0.55) or not is_equal_approx(joystick_knob_probe.modulate.a, 0.55):
+		_fail("Touch control opacity setting did not apply consistently to buttons and joystick visuals.")
+		GameSave.settings["touch_control_opacity"] = saved_touch_opacity
+		hud_probe.call("_apply_touch_control_opacity")
+		return
+	GameSave.settings["touch_control_opacity"] = 0.1
+	hud_probe.call("_apply_touch_control_opacity")
+	if not is_equal_approx(float(hud_probe.get("_touch_control_opacity")), 0.35):
+		_fail("Touch control opacity setting did not clamp values below its supported minimum.")
+		GameSave.settings["touch_control_opacity"] = saved_touch_opacity
+		hud_probe.call("_apply_touch_control_opacity")
+		return
+	GameSave.settings["touch_control_opacity"] = saved_touch_opacity
+	hud_probe.call("_apply_touch_control_opacity")
+	if not is_equal_approx(action_button_probe.modulate.a, saved_touch_opacity):
+		_fail("Touch control opacity setting did not restore the saved value.")
+		return
 	if stamina_bar_probe == null or hud_probe.find_child("StaminaBar", true, false) == null:
 		_fail("Mobile HUD is missing the visual stamina bar.")
 		return
