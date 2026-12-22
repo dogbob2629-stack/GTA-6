@@ -185,6 +185,15 @@ func _verify_world() -> void:
 	if not bool(impact_probe.call("_should_emit_impact_sparks", 8.0)) or bool(impact_probe.call("_should_emit_impact_sparks", 7.9)):
 		_fail("Vehicle impact sparks threshold is inconsistent.")
 		return
+	var wall_impact := float(impact_probe.call("_get_collision_relative_speed", Vector3(0.0, 0.0, -12.0), Vector3.ZERO, Vector3(0.0, 0.0, 1.0)))
+	var head_on_impact := float(impact_probe.call("_get_collision_relative_speed", Vector3(0.0, 0.0, -12.0), Vector3(0.0, 0.0, 10.0), Vector3(0.0, 0.0, 1.0)))
+	var same_direction_impact := float(impact_probe.call("_get_collision_relative_speed", Vector3(0.0, 0.0, -12.0), Vector3(0.0, 0.0, -10.0), Vector3(0.0, 0.0, 1.0)))
+	var glancing_impact := float(impact_probe.call("_get_collision_relative_speed", Vector3(12.0, 0.0, 0.0), Vector3.ZERO, Vector3(0.0, 0.0, 1.0)))
+	var separating_impact := float(impact_probe.call("_get_collision_relative_speed", Vector3(0.0, 0.0, 12.0), Vector3.ZERO, Vector3(0.0, 0.0, 1.0)))
+	var invalid_normal_impact := float(impact_probe.call("_get_collision_relative_speed", Vector3(0.0, 0.0, -12.0), Vector3.ZERO, Vector3.ZERO))
+	if not is_equal_approx(wall_impact, 12.0) or not is_equal_approx(head_on_impact, 22.0) or not is_equal_approx(same_direction_impact, 2.0) or glancing_impact > 0.001 or separating_impact > 0.001 or invalid_normal_impact > 0.001:
+		_fail("Vehicle collision damage speed did not use closing velocity along the contact normal.")
+		return
 	impact_probe.free()
 	if not InputMap.has_action("crouch") or InputMap.action_get_events("crouch").is_empty():
 		_fail("Keyboard crouch action is missing from the project input map.")
@@ -239,6 +248,25 @@ func _verify_world() -> void:
 		_fail("Sprint was allowed while crouching or standing still.")
 		return
 	stamina_probe.free()
+	var camera_sensitivity_probe := CharacterBody3D.new()
+	camera_sensitivity_probe.set_script(PLAYER_SCRIPT)
+	camera_sensitivity_probe.set("_base_look_sensitivity", 0.004)
+	camera_sensitivity_probe.call("set_camera_sensitivity", 1.5)
+	if not is_equal_approx(float(camera_sensitivity_probe.get("look_sensitivity")), 0.006):
+		_fail("Camera sensitivity setting did not update the active player's look speed immediately.")
+		camera_sensitivity_probe.free()
+		return
+	camera_sensitivity_probe.call("set_camera_sensitivity", 3.0)
+	if not is_equal_approx(float(camera_sensitivity_probe.get("look_sensitivity")), 0.008):
+		_fail("Camera sensitivity setting did not clamp values above its supported maximum.")
+		camera_sensitivity_probe.free()
+		return
+	camera_sensitivity_probe.call("set_camera_sensitivity", 0.1)
+	if not is_equal_approx(float(camera_sensitivity_probe.get("look_sensitivity")), 0.0012):
+		_fail("Camera sensitivity setting did not clamp values below its supported minimum.")
+		camera_sensitivity_probe.free()
+		return
+	camera_sensitivity_probe.free()
 	var crouch_probe := CharacterBody3D.new()
 	crouch_probe.set_script(load("res://scripts/player.gd"))
 	if not is_equal_approx(float(crouch_probe.call("_get_crouch_speed_multiplier")), 0.52) or not is_equal_approx(float(crouch_probe.call("_get_crouch_capsule_height")), 1.15):
@@ -882,6 +910,28 @@ func _verify_world() -> void:
 	test_police.queue_free()
 	await get_tree().process_frame
 
+	var schedule_probe := PEDESTRIAN_SCRIPT.new() as CharacterBody3D
+	schedule_probe.set("occupation", "курьер")
+	if not is_equal_approx(float(schedule_probe.call("_get_daily_schedule_speed", 8.0 / 24.0)), 1.12) or not is_equal_approx(float(schedule_probe.call("_get_daily_schedule_speed", 14.0 / 24.0)), 0.94) or not is_equal_approx(float(schedule_probe.call("_get_daily_schedule_speed", 18.0 / 24.0)), 1.08):
+		_fail("Courier daily routine did not apply its morning, midday and evening pace.")
+		schedule_probe.free()
+		return
+	schedule_probe.set("occupation", "студент")
+	if not is_equal_approx(float(schedule_probe.call("_get_daily_schedule_speed", 8.0 / 24.0)), 1.10) or not is_equal_approx(float(schedule_probe.call("_get_daily_schedule_speed", 12.0 / 24.0)), 0.88):
+		_fail("Student daily routine did not distinguish commute and class hours.")
+		schedule_probe.free()
+		return
+	schedule_probe.set("occupation", "турист")
+	if not is_equal_approx(float(schedule_probe.call("_get_daily_schedule_speed", 13.0 / 24.0)), 1.12) or not is_equal_approx(float(schedule_probe.call("_get_daily_schedule_speed", 22.0 / 24.0)), 0.82):
+		_fail("Tourist daily routine did not prioritize daytime activity.")
+		schedule_probe.free()
+		return
+	schedule_probe.set("occupation", "местный житель")
+	if not is_equal_approx(float(schedule_probe.call("_get_daily_schedule_speed", -1.0 / 24.0)), 0.86) or not is_equal_approx(float(schedule_probe.call("_get_daily_schedule_speed", 12.0 / 24.0)), 1.0):
+		_fail("Default resident routine did not wrap the day clock or preserve daytime pace.")
+		schedule_probe.free()
+		return
+	schedule_probe.free()
 	var cached_crowd_agent: Node = get_tree().get_nodes_in_group("pedestrians")[0]
 	var crossing_signal: Node3D
 	for candidate_signal in get_tree().get_nodes_in_group("traffic_signals"):
