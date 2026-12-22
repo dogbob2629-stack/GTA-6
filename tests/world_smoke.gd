@@ -2354,9 +2354,9 @@ func _verify_world() -> void:
 	# Failed item use must show its reason without consuming the item.
 	var inventory_feedback_state: Dictionary = GameSave.load_game_state(migration_slot)
 	var original_feedback_state: Dictionary = inventory_feedback_state.duplicate(true)
-	var previous_feedback_health := player.health
-	var previous_feedback_message := player.status_message
-	var previous_feedback_message_time := player.message_time
+	var previous_feedback_health: float = float(player.health)
+	var previous_feedback_message: String = str(player.status_message)
+	var previous_feedback_message_time: float = float(player.message_time)
 	player.health = player.max_health
 	inventory_feedback_state["inventory"] = [{"id": "first_aid", "name": "Аптечка"}]
 	if not GameSave.save_game_state(inventory_feedback_state, migration_slot):
