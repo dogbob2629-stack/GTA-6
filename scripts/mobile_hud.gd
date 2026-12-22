@@ -6,6 +6,8 @@ var stick_active := false
 var stick_vector := Vector2.ZERO
 var joystick: Control
 var knob: ColorRect
+var _joystick_base: ColorRect
+var _joystick_scale := 1.0
 var action_button: Button
 var info_label: Label
 var wanted_label: Label
@@ -455,18 +457,20 @@ func _build_ui() -> void:
 	joystick.custom_minimum_size = Vector2(150, 150)
 	joystick.gui_input.connect(_on_joystick_input)
 	root.add_child(joystick)
-	var base := ColorRect.new()
-	base.color = Color(0.04, 0.07, 0.10, 0.48)
-	base.size = Vector2(142, 142)
-	base.position = Vector2(4, 4)
-	base.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	joystick.add_child(base)
+	_joystick_base = ColorRect.new()
+	_joystick_base.name = "JoystickBase"
+	_joystick_base.color = Color(0.04, 0.07, 0.10, 0.48)
+	_joystick_base.size = Vector2(142, 142)
+	_joystick_base.position = Vector2(4, 4)
+	_joystick_base.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	joystick.add_child(_joystick_base)
 	knob = ColorRect.new()
 	knob.color = Color(0.88, 0.94, 1.0, 0.78)
 	knob.size = Vector2(58, 58)
 	knob.position = Vector2(46, 46)
 	knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	joystick.add_child(knob)
+	_apply_joystick_scale()
 	action_button = Button.new()
 	action_button.text = "ДЕЙСТВИЕ"
 	action_button.custom_minimum_size = Vector2(126, 64)
@@ -576,21 +580,35 @@ func _layout_ui() -> void:
 		map_clear_button.position = map_view.position + Vector2(map_view.size.x - 116, 8)
 	camera_pad.position = Vector2(size.x * 0.48, 0)
 	camera_pad.size = Vector2(size.x * 0.52, size.y)
-	joystick.position = Vector2(28, size.y - 178)
+	joystick.position = Vector2(28, size.y - 178.0 * _joystick_scale)
 	action_button.position = Vector2(size.x - 158, size.y - 112)
+
+func _apply_joystick_scale() -> void:
+	var configured_scale := 1.0
+	if has_node("/root/GameSave"):
+		configured_scale = float(GameSave.settings.get("joystick_scale", 1.0))
+	_joystick_scale = clampf(configured_scale, 0.8, 1.3)
+	if not is_instance_valid(joystick) or not is_instance_valid(_joystick_base) or not is_instance_valid(knob):
+		return
+	joystick.custom_minimum_size = Vector2.ONE * 150.0 * _joystick_scale
+	joystick.size = joystick.custom_minimum_size
+	_joystick_base.size = Vector2.ONE * 142.0 * _joystick_scale
+	_joystick_base.position = Vector2.ONE * 4.0 * _joystick_scale
+	knob.size = Vector2.ONE * 58.0 * _joystick_scale
+	knob.position = (joystick.size - knob.size) * 0.5
 
 func _on_joystick_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		stick_active = event.pressed
 		if not stick_active:
 			stick_vector = Vector2.ZERO
-			knob.position = Vector2(46, 46)
+			knob.position = (joystick.size - knob.size) * 0.5
 			_update_player_input()
 	elif event is InputEventScreenDrag and stick_active:
 		var center := joystick.size * 0.5
 		var offset: Vector2 = (event.position - joystick.global_position) - center
-		stick_vector = offset.limit_length(54.0) / 54.0
-		knob.position = Vector2(46, 46) + stick_vector * 42.0
+		stick_vector = offset.limit_length(54.0 * _joystick_scale) / (54.0 * _joystick_scale)
+		knob.position = (joystick.size - knob.size) * 0.5 + stick_vector * 42.0 * _joystick_scale
 		_update_player_input()
 
 func _update_player_input() -> void:

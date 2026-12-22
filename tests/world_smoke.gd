@@ -2126,6 +2126,32 @@ func _verify_world() -> void:
 	hud_stamina_probe.set("stamina", 37.5)
 	hud_probe.set("target_player", hud_stamina_probe)
 	var stamina_bar_probe := hud_probe.get("stamina_bar") as ProgressBar
+	var joystick_probe := hud_probe.get("joystick") as Control
+	var joystick_base_probe := hud_probe.get("_joystick_base") as ColorRect
+	var joystick_knob_probe := hud_probe.get("knob") as ColorRect
+	if joystick_probe == null or joystick_base_probe == null or joystick_knob_probe == null:
+		_fail("Mobile HUD is missing its configurable touch joystick components.")
+		return
+	var saved_joystick_scale := float(GameSave.settings.get("joystick_scale", 1.0))
+	GameSave.settings["joystick_scale"] = 1.25
+	hud_probe.call("_apply_joystick_scale")
+	if joystick_probe.size.distance_to(Vector2(187.5, 187.5)) > 0.01 or joystick_base_probe.size.distance_to(Vector2(177.5, 177.5)) > 0.01 or joystick_knob_probe.size.distance_to(Vector2(72.5, 72.5)) > 0.01:
+		_fail("Mobile joystick size setting did not scale the base and knob together.")
+		GameSave.settings["joystick_scale"] = saved_joystick_scale
+		hud_probe.call("_apply_joystick_scale")
+		return
+	GameSave.settings["joystick_scale"] = 0.2
+	hud_probe.call("_apply_joystick_scale")
+	if not is_equal_approx(float(hud_probe.get("_joystick_scale")), 0.8):
+		_fail("Mobile joystick size setting did not clamp unsafe out-of-range values.")
+		GameSave.settings["joystick_scale"] = saved_joystick_scale
+		hud_probe.call("_apply_joystick_scale")
+		return
+	GameSave.settings["joystick_scale"] = saved_joystick_scale
+	hud_probe.call("_apply_joystick_scale")
+	if joystick_probe.size.distance_to(Vector2.ONE * 150.0 * saved_joystick_scale) > 0.01:
+		_fail("Mobile joystick did not restore the saved scale.")
+		return
 	if stamina_bar_probe == null or hud_probe.find_child("StaminaBar", true, false) == null:
 		_fail("Mobile HUD is missing the visual stamina bar.")
 		return

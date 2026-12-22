@@ -30,10 +30,12 @@ func load_settings() -> void:
 		"effects_volume": 1.0,
 		"ui_volume": 1.0,
 		"camera_sensitivity": 1.0,
+		"joystick_scale": 1.0,
 		"tutorial_hints": true
 	}, false)
 	for key in ["music_volume", "ambience_volume", "master_volume", "effects_volume", "ui_volume"]:
 		settings[key] = clampf(float(settings.get(key, 1.0)), 0.0, 1.0)
+	settings["joystick_scale"] = clampf(float(settings.get("joystick_scale", 1.0)), 0.8, 1.3)
 	if not str(settings.get("graphics_mode", "standard")) in ["standard", "realistic"]:
 		settings["graphics_mode"] = "standard"
 	save_settings()
