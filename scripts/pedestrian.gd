@@ -267,6 +267,12 @@ func react_to_player_approach(player_position: Vector3, player_velocity: Vector3
 func _update_player_avoidance_reaction(delta: float) -> bool:
 	if _player_avoidance_timer <= 0.0:
 		return false
+	# A startled sidestep must never override a red pedestrian crossing signal.
+	# Cancel the lateral reaction and let the normal patrol path check decide whether to move.
+	if _is_crossing_signal_blocked(_player_avoidance_direction):
+		_player_avoidance_timer = 0.0
+		_player_avoidance_direction = Vector3.ZERO
+		return false
 	_player_avoidance_timer = maxf(0.0, _player_avoidance_timer - delta)
 	_animation_state = "startled"
 	var sidestep_speed := 1.35
