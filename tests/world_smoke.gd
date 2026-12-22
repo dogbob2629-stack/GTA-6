@@ -185,6 +185,15 @@ func _verify_world() -> void:
 	if not bool(impact_probe.call("_should_emit_impact_sparks", 8.0)) or bool(impact_probe.call("_should_emit_impact_sparks", 7.9)):
 		_fail("Vehicle impact sparks threshold is inconsistent.")
 		return
+	var wall_impact := float(impact_probe.call("_get_collision_relative_speed", Vector3(0.0, 0.0, -12.0), Vector3.ZERO, Vector3(0.0, 0.0, 1.0)))
+	var head_on_impact := float(impact_probe.call("_get_collision_relative_speed", Vector3(0.0, 0.0, -12.0), Vector3(0.0, 0.0, 10.0), Vector3(0.0, 0.0, 1.0)))
+	var same_direction_impact := float(impact_probe.call("_get_collision_relative_speed", Vector3(0.0, 0.0, -12.0), Vector3(0.0, 0.0, -10.0), Vector3(0.0, 0.0, 1.0)))
+	var glancing_impact := float(impact_probe.call("_get_collision_relative_speed", Vector3(12.0, 0.0, 0.0), Vector3.ZERO, Vector3(0.0, 0.0, 1.0)))
+	var separating_impact := float(impact_probe.call("_get_collision_relative_speed", Vector3(0.0, 0.0, 12.0), Vector3.ZERO, Vector3(0.0, 0.0, 1.0)))
+	var invalid_normal_impact := float(impact_probe.call("_get_collision_relative_speed", Vector3(0.0, 0.0, -12.0), Vector3.ZERO, Vector3.ZERO))
+	if not is_equal_approx(wall_impact, 12.0) or not is_equal_approx(head_on_impact, 22.0) or not is_equal_approx(same_direction_impact, 2.0) or glancing_impact > 0.001 or separating_impact > 0.001 or invalid_normal_impact > 0.001:
+		_fail("Vehicle collision damage speed did not use closing velocity along the contact normal.")
+		return
 	impact_probe.free()
 	if not InputMap.has_action("crouch") or InputMap.action_get_events("crouch").is_empty():
 		_fail("Keyboard crouch action is missing from the project input map.")
