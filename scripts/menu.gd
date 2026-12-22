@@ -254,6 +254,7 @@ func _show_settings() -> void:
 	_add_slider("Громкость интерфейса", "ui_volume")
 	_add_slider("Чувствительность камеры", "camera_sensitivity", 0.3, 2.0)
 	_add_slider("Размер джойстика", "joystick_scale", 0.8, 1.3)
+	_add_slider("Прозрачность сенсорных кнопок", "touch_control_opacity", 0.35, 1.0)
 	_add_button("НАЗАД", _show_main_actions)
 
 func _add_toggle(caption: String, key: String) -> void:
