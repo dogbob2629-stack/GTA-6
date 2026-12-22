@@ -561,6 +561,35 @@ func _verify_world() -> void:
 		_fail("Pedestrian running-player reaction did not apply lateral movement.")
 		return
 	stagger_probe.set("_player_avoidance_timer", 0.0)
+	# A player-triggered sidestep must not move a pedestrian into a red crossing.
+	var saved_probe_signal_cache: Array = stagger_probe.get("_cached_crossing_signals").duplicate()
+	var saved_probe_signal_timer := float(stagger_probe.get("_crossing_signal_scan_timer"))
+	var saved_probe_signal_position: Vector3 = stagger_probe.get("_crossing_signal_scan_position")
+	var sidestep_signal := LegacyTrafficSignal.new()
+	sidestep_signal.red = true
+	world.add_child(sidestep_signal)
+	sidestep_signal.global_position = stagger_probe.global_position + Vector3.RIGHT * 4.0
+	sidestep_signal.add_to_group("traffic_signals")
+	stagger_probe.set("_cached_crossing_signals", [sidestep_signal])
+	stagger_probe.set("_crossing_signal_scan_position", stagger_probe.global_position)
+	stagger_probe.set("_crossing_signal_scan_timer", 10.0)
+	if not bool(stagger_probe.call("react_to_player_approach", Vector3.ZERO, Vector3(0.0, 0.0, -5.0))):
+		_fail("Pedestrian did not prepare a sidestep for the crossing-priority regression test.")
+		return
+	stagger_probe.velocity = Vector3.ZERO
+	if bool(stagger_probe.call("_update_player_avoidance_reaction", 0.1)) or float(stagger_probe.get("_player_avoidance_timer")) > 0.0 or stagger_probe.velocity.length_squared() > 0.001:
+		_fail("Running-player sidestep overrode a red pedestrian crossing signal.")
+		return
+	sidestep_signal.red = false
+	if not bool(stagger_probe.call("react_to_player_approach", Vector3.ZERO, Vector3(0.0, 0.0, -5.0))) or not bool(stagger_probe.call("_update_player_avoidance_reaction", 0.1)) or float(stagger_probe.velocity.x) <= 0.0:
+		_fail("Running-player sidestep was incorrectly blocked by a green pedestrian crossing signal.")
+		return
+	sidestep_signal.queue_free()
+	await get_tree().process_frame
+	stagger_probe.set("_cached_crossing_signals", saved_probe_signal_cache)
+	stagger_probe.set("_crossing_signal_scan_timer", saved_probe_signal_timer)
+	stagger_probe.set("_crossing_signal_scan_position", saved_probe_signal_position)
+	stagger_probe.velocity = Vector3.ZERO
 	if bool(stagger_probe.call("react_to_player_approach", Vector3.ZERO, Vector3(0.0, 0.0, -2.0))):
 		_fail("Pedestrian sidestepped for a slowly walking player.")
 		return
