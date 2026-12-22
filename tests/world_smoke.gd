@@ -287,6 +287,44 @@ func _verify_world() -> void:
 		camera_sensitivity_probe.free()
 		return
 	camera_sensitivity_probe.free()
+	var camera_collision_player := world.get("player") as CharacterBody3D
+	if camera_collision_player == null or camera_collision_player.get("camera_pivot") == null or camera_collision_player.get("camera") == null:
+		_fail("Player camera rig is unavailable for obstacle-avoidance validation.")
+		return
+	var saved_camera_player_position: Vector3 = camera_collision_player.global_position
+	var saved_camera_pivot_rotation: Vector3 = camera_collision_player.camera_pivot.rotation
+	var saved_camera_rotation: Vector3 = camera_collision_player.camera.rotation
+	var saved_camera_target: Vector3 = camera_collision_player.get("_camera_target_position")
+	var saved_camera_position: Vector3 = camera_collision_player.camera.position
+	camera_collision_player.global_position = Vector3(1000.0, 10.0, 1000.0)
+	camera_collision_player.camera_pivot.rotation = Vector3.ZERO
+	camera_collision_player.set("_camera_target_position", Vector3(0.0, 2.2, 6.8))
+	camera_collision_player.camera.position = Vector3(0.0, 2.2, 6.8)
+	var camera_test_wall := StaticBody3D.new()
+	camera_test_wall.name = "CameraObstructionSmokeWall"
+	var camera_test_wall_shape := CollisionShape3D.new()
+	var camera_test_box := BoxShape3D.new()
+	camera_test_box.size = Vector3(3.0, 3.0, 0.3)
+	camera_test_wall_shape.shape = camera_test_box
+	camera_test_wall.add_child(camera_test_wall_shape)
+	world.add_child(camera_test_wall)
+	camera_test_wall.global_position = camera_collision_player.camera_pivot.global_position + Vector3(0.0, 1.1, 3.4)
+	await get_tree().physics_frame
+	camera_collision_player.call("_update_camera_obstruction", 1.0)
+	if camera_collision_player.camera.position.length() >= Vector3(0.0, 2.2, 6.8).length() - 0.5:
+		_fail("Third-person camera did not move forward when a wall blocked its view.")
+		return
+	camera_test_wall.queue_free()
+	await get_tree().physics_frame
+	camera_collision_player.call("_update_camera_obstruction", 1.0)
+	if camera_collision_player.camera.position.distance_to(Vector3(0.0, 2.2, 6.8)) > 0.05:
+		_fail("Third-person camera did not smoothly return to its preferred distance after the obstruction cleared.")
+		return
+	camera_collision_player.global_position = saved_camera_player_position
+	camera_collision_player.camera_pivot.rotation = saved_camera_pivot_rotation
+	camera_collision_player.camera.rotation = saved_camera_rotation
+	camera_collision_player.set("_camera_target_position", saved_camera_target)
+	camera_collision_player.camera.position = saved_camera_position
 	var crouch_probe := CharacterBody3D.new()
 	crouch_probe.set_script(load("res://scripts/player.gd"))
 	if not is_equal_approx(float(crouch_probe.call("_get_crouch_speed_multiplier")), 0.52) or not is_equal_approx(float(crouch_probe.call("_get_crouch_capsule_height")), 1.15):
