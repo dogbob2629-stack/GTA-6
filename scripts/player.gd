@@ -41,11 +41,13 @@ var _crouch_blend := 0.0
 var _arm_nodes: Array[Node3D] = []
 var _leg_nodes: Array[Node3D] = []
 var last_safe_position := Vector3(0, 1.2, 30)
+var _base_look_sensitivity := 0.0035
 
 func _ready() -> void:
 	add_to_group("player")
+	_base_look_sensitivity = look_sensitivity
 	if has_node("/root/GameSave"):
-		look_sensitivity *= clampf(float(GameSave.settings.get("camera_sensitivity", 1.0)), 0.3, 2.0)
+		set_camera_sensitivity(float(GameSave.settings.get("camera_sensitivity", 1.0)))
 	_make_character()
 	_make_camera()
 	last_safe_position = global_position
@@ -220,6 +222,9 @@ func _make_camera() -> void:
 
 func set_mobile_direction(value: Vector2) -> void:
 	mobile_direction = value
+
+func set_camera_sensitivity(value: float) -> void:
+	look_sensitivity = _base_look_sensitivity * clampf(value, 0.3, 2.0)
 
 func add_camera_drag(relative: Vector2) -> void:
 	if camera_pivot == null:
