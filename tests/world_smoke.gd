@@ -567,9 +567,9 @@ func _verify_world() -> void:
 	var saved_probe_signal_position: Vector3 = stagger_probe.get("_crossing_signal_scan_position")
 	var sidestep_signal := LegacyTrafficSignal.new()
 	sidestep_signal.red = true
+	sidestep_signal.add_to_group("traffic_signals")
 	world.add_child(sidestep_signal)
 	sidestep_signal.global_position = stagger_probe.global_position + Vector3.RIGHT * 4.0
-	sidestep_signal.add_to_group("traffic_signals")
 	stagger_probe.set("_cached_crossing_signals", [sidestep_signal])
 	stagger_probe.set("_crossing_signal_scan_position", stagger_probe.global_position)
 	stagger_probe.set("_crossing_signal_scan_timer", 10.0)
@@ -579,7 +579,9 @@ func _verify_world() -> void:
 	stagger_probe.velocity = Vector3.ZERO
 	var red_light_probe_heading: Vector3 = stagger_probe.get("_player_avoidance_direction")
 	if not bool(stagger_probe.call("_is_crossing_signal_blocked", red_light_probe_heading)):
-		_fail("Red sidestep signal probe was not detected. direction=%s pedestrian=%s signal=%s cached=%s" % [str(red_light_probe_heading), str(stagger_probe.global_position), str(sidestep_signal.global_position), str(stagger_probe.get("_cached_crossing_signals").size())])
+		var signal_group_nodes := get_tree().get_nodes_in_group("traffic_signals")
+		var signal_scan_distance := stagger_probe.global_position.distance_to(stagger_probe.get("_crossing_signal_scan_position"))
+		_fail("Red sidestep signal probe was not detected. direction=%s pedestrian=%s signal=%s cached=%s group_count=%s group_has_signal=%s timer=%s scan_distance=%s inside_tree=%s" % [str(red_light_probe_heading), str(stagger_probe.global_position), str(sidestep_signal.global_position), str(stagger_probe.get("_cached_crossing_signals").size()), str(signal_group_nodes.size()), str(signal_group_nodes.has(sidestep_signal)), str(stagger_probe.get("_crossing_signal_scan_timer")), str(signal_scan_distance), str(sidestep_signal.is_inside_tree())])
 		return
 	var sidestep_reaction_applied := bool(stagger_probe.call("_update_player_avoidance_reaction", 0.1))
 	if sidestep_reaction_applied:
