@@ -1,8 +1,8 @@
-extends SceneTree
+extends Node
 
 const SHOP_SCRIPT = preload("res://scripts/shop.gd")
 
-func _initialize() -> void:
+func _ready() -> void:
 	var shop := SHOP_SCRIPT.new()
 	var valid_item := {"id": "water", "name": "Вода", "category": "consumable", "price": 12}
 	if not shop.call("_is_purchase_item_valid", valid_item):
@@ -27,9 +27,9 @@ func _initialize() -> void:
 			return
 	shop.free()
 	print("SHOP SMOKE TEST: passed valid, free and malformed stock checks.")
-	quit(0)
+	get_tree().quit(0)
 
 func _fail(shop: Node, message: String) -> void:
 	shop.free()
 	push_error(message)
-	quit(1)
+	get_tree().quit(1)
