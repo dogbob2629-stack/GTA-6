@@ -37,8 +37,6 @@ var _idle_clock := 0.0
 var _horn_reaction_timer := 0.0
 var _horn_reaction_source := Vector3.ZERO
 var _vehicle_avoidance_timer := 0.0
-var _player_avoidance_timer := 0.0
-var _player_avoidance_direction := Vector3.ZERO
 var _vehicle_avoidance_direction := Vector3.ZERO
 var _emergency_yield_timer := 0.0
 var _emergency_yield_direction := Vector3.ZERO
@@ -82,8 +80,6 @@ func _physics_process(delta: float) -> void:
 		_reaction_scan = 0.48
 		_check_player_proximity()
 	if _update_vehicle_avoidance_reaction(delta):
-		return
-	if _update_player_avoidance_reaction(delta):
 		return
 	if _update_horn_reaction(delta):
 		return
@@ -238,49 +234,6 @@ func react_to_vehicle_approach(vehicle_position: Vector3, travel_direction: Vect
 	_vehicle_avoidance_timer = 0.85
 	_horn_reaction_source = vehicle_position
 	_animation_state = "startled"
-	return true
-
-
-func react_to_player_approach(player_position: Vector3, player_velocity: Vector3) -> bool:
-	var forward := player_velocity
-	forward.y = 0.0
-	var player_speed := forward.length()
-	if player_speed < 3.2:
-		return false
-	forward /= player_speed
-	var offset := global_position - player_position
-	offset.y = 0.0
-	var forward_distance := offset.dot(forward)
-	if forward_distance < 0.4 or forward_distance > 5.0:
-		return false
-	var lateral := offset - forward * forward_distance
-	if lateral.length() > 2.6:
-		return false
-	if lateral.length_squared() < 0.04:
-		lateral = Vector3(forward.z, 0.0, -forward.x)
-	_player_avoidance_direction = lateral.normalized()
-	_player_avoidance_timer = 0.62
-	_animation_state = "startled"
-	return true
-
-
-func _update_player_avoidance_reaction(delta: float) -> bool:
-	if _player_avoidance_timer <= 0.0:
-		return false
-	_player_avoidance_timer = maxf(0.0, _player_avoidance_timer - delta)
-	_animation_state = "startled"
-	var sidestep_speed := 1.35
-	velocity.x = move_toward(velocity.x, _player_avoidance_direction.x * sidestep_speed, 6.0 * delta)
-	velocity.z = move_toward(velocity.z, _player_avoidance_direction.z * sidestep_speed, 6.0 * delta)
-	if is_instance_valid(_visual):
-		_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(-_player_avoidance_direction.x, -_player_avoidance_direction.z), delta * 5.0)
-		_walk_clock += delta * sidestep_speed * 4.0
-		_visual.position.y = absf(sin(_walk_clock)) * 0.025
-	if not is_on_floor():
-		velocity.y -= 18.0 * delta
-	else:
-		velocity.y = -0.15
-	move_and_slide()
 	return true
 
 
@@ -475,15 +428,54 @@ func _update_daily_schedule() -> void:
 	if _weather_controller == null and get_parent():
 		_weather_controller = get_parent().get_node_or_null("WeatherController")
 	_schedule_speed = 1.0
-	if _weather_controller and _weather_controller.has_method("is_night"):
-		if bool(_weather_controller.call("is_night")):
-			_schedule_speed = 0.76
+	if _weather_controller:
+		if _weather_controller.has_method("get_day_progress"):
+			_schedule_speed = _get_daily_schedule_speed(float(_weather_controller.call("get_day_progress")))
+		if _weather_controller.has_method("is_night") and bool(_weather_controller.call("is_night")):
+			_schedule_speed *= 0.76
 		if _weather_controller.has_method("get_weather_text"):
 			var weather_text := str(_weather_controller.call("get_weather_text"))
 			if weather_text.begins_with("Гроза"):
 				_schedule_speed *= 0.68
 			elif weather_text.begins_with("Дождь"):
 				_schedule_speed *= 0.88
+
+
+func _get_daily_schedule_speed(day_progress: float) -> float:
+	# Small role-based pace changes make the same routes feel less synchronized.
+	var hour := fposmod(day_progress, 1.0) * 24.0
+	var role := occupation.to_lower()
+	if role.contains("курьер"):
+		if hour >= 7.0 and hour < 10.0:
+			return 1.12
+		if hour >= 13.0 and hour < 16.0:
+			return 0.94
+		if hour >= 17.0 and hour < 20.0:
+			return 1.08
+		if hour < 6.0 or hour >= 22.0:
+			return 0.82
+	elif role.contains("студент"):
+		if hour >= 7.0 and hour < 9.0:
+			return 1.10
+		if hour >= 10.0 and hour < 15.0:
+			return 0.88
+		if hour >= 16.0 and hour < 19.0:
+			return 1.05
+	elif role.contains("продавец") or role.contains("сотрудник кафе"):
+		if hour >= 6.0 and hour < 9.0:
+			return 0.92
+		if hour >= 9.0 and hour < 18.0:
+			return 1.08
+		if hour >= 18.0 and hour < 22.0:
+			return 0.94
+	elif role.contains("турист"):
+		if hour >= 9.0 and hour < 18.0:
+			return 1.12
+		if hour < 7.0 or hour >= 21.0:
+			return 0.82
+	elif hour < 6.0 or hour >= 23.0:
+		return 0.86
+	return 1.0
 
 func _is_crossing_signal_blocked(direction: Vector3) -> bool:
 	var horizontal_direction := direction
@@ -586,8 +578,6 @@ func _check_player_proximity() -> void:
 			nearest_distance = distance
 			nearest_player = candidate
 	_player_distance = nearest_distance if nearest_player else 99999.0
-	if nearest_player and nearest_distance <= 4.5 and nearest_player is CharacterBody3D:
-		react_to_player_approach(nearest_player.global_position, (nearest_player as CharacterBody3D).velocity)
 	if nearest_player and nearest_distance <= 2.8:
 		if not _player_close:
 			_player_close = true
