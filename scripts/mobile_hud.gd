@@ -1085,7 +1085,10 @@ func open_inventory() -> void:
 
 func _use_inventory_item(index: int) -> void:
 	if target_player and target_player.has_method("use_inventory_item"):
-		target_player.use_inventory_item(index)
+		var result := str(target_player.call("use_inventory_item", index))
+		if not result.is_empty():
+			target_player.status_message = result
+			target_player.message_time = 3.5
 	_close_shop()
 	open_inventory()
 
