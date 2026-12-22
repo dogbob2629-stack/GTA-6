@@ -882,6 +882,28 @@ func _verify_world() -> void:
 	test_police.queue_free()
 	await get_tree().process_frame
 
+	var schedule_probe := PEDESTRIAN_SCRIPT.new() as CharacterBody3D
+	schedule_probe.set("occupation", "курьер")
+	if not is_equal_approx(float(schedule_probe.call("_get_daily_schedule_speed", 8.0 / 24.0)), 1.12) or not is_equal_approx(float(schedule_probe.call("_get_daily_schedule_speed", 14.0 / 24.0)), 0.94) or not is_equal_approx(float(schedule_probe.call("_get_daily_schedule_speed", 18.0 / 24.0)), 1.08):
+		_fail("Courier daily routine did not apply its morning, midday and evening pace.")
+		schedule_probe.free()
+		return
+	schedule_probe.set("occupation", "студент")
+	if not is_equal_approx(float(schedule_probe.call("_get_daily_schedule_speed", 8.0 / 24.0)), 1.10) or not is_equal_approx(float(schedule_probe.call("_get_daily_schedule_speed", 12.0 / 24.0)), 0.88):
+		_fail("Student daily routine did not distinguish commute and class hours.")
+		schedule_probe.free()
+		return
+	schedule_probe.set("occupation", "турист")
+	if not is_equal_approx(float(schedule_probe.call("_get_daily_schedule_speed", 13.0 / 24.0)), 1.12) or not is_equal_approx(float(schedule_probe.call("_get_daily_schedule_speed", 22.0 / 24.0)), 0.82):
+		_fail("Tourist daily routine did not prioritize daytime activity.")
+		schedule_probe.free()
+		return
+	schedule_probe.set("occupation", "местный житель")
+	if not is_equal_approx(float(schedule_probe.call("_get_daily_schedule_speed", -1.0 / 24.0)), 0.86) or not is_equal_approx(float(schedule_probe.call("_get_daily_schedule_speed", 12.0 / 24.0)), 1.0):
+		_fail("Default resident routine did not wrap the day clock or preserve daytime pace.")
+		schedule_probe.free()
+		return
+	schedule_probe.free()
 	var cached_crowd_agent: Node = get_tree().get_nodes_in_group("pedestrians")[0]
 	var crossing_signal: Node3D
 	for candidate_signal in get_tree().get_nodes_in_group("traffic_signals"):
