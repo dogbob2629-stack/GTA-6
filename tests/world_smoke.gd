@@ -194,6 +194,26 @@ func _verify_world() -> void:
 	if not is_equal_approx(wall_impact, 12.0) or not is_equal_approx(head_on_impact, 22.0) or not is_equal_approx(same_direction_impact, 2.0) or glancing_impact > 0.001 or separating_impact > 0.001 or invalid_normal_impact > 0.001:
 		_fail("Vehicle collision damage speed did not use closing velocity along the contact normal.")
 		return
+	if str(impact_probe.call("_get_impact_damage_zone", Vector3(0.0, 0.0, -1.8))) != "front" or str(impact_probe.call("_get_impact_damage_zone", Vector3(0.0, 0.0, 1.8))) != "rear" or str(impact_probe.call("_get_impact_damage_zone", Vector3(-1.1, 0.0, 0.0))) != "left" or str(impact_probe.call("_get_impact_damage_zone", Vector3(1.1, 0.0, 0.0))) != "right":
+		_fail("Vehicle impact contact points were not assigned to the correct damage zones.")
+		return
+	if str(impact_probe.call("_apply_impact_zone_damage", Vector3(0.0, 0.0, -1.8), 25.0)) != "front":
+		_fail("Vehicle front impact was not assigned to the front damage zone.")
+		return
+	var probe_damage_zones: Dictionary = impact_probe.call("get_damage_zone_data")
+	if not is_equal_approx(float(probe_damage_zones.get("front", 100.0)), 75.0) or not is_equal_approx(float(probe_damage_zones.get("rear", 0.0)), 100.0):
+		_fail("Localized vehicle impact damage changed the wrong zone or lost its condition value.")
+		return
+	impact_probe.call("set_damage_zone_data", {"front": 62.0, "right": 84.0})
+	probe_damage_zones = impact_probe.call("get_damage_zone_data")
+	if not is_equal_approx(float(probe_damage_zones.get("front", 0.0)), 62.0) or not is_equal_approx(float(probe_damage_zones.get("right", 0.0)), 84.0) or not is_equal_approx(float(probe_damage_zones.get("left", 0.0)), 100.0):
+		_fail("Vehicle damage zone restoration did not clamp and default missing zones safely.")
+		return
+	impact_probe.call("repair")
+	probe_damage_zones = impact_probe.call("get_damage_zone_data")
+	if not is_equal_approx(float(probe_damage_zones.get("front", 0.0)), 100.0) or not is_equal_approx(float(probe_damage_zones.get("right", 0.0)), 100.0):
+		_fail("Vehicle repair did not restore all localized damage zones.")
+		return
 	impact_probe.free()
 	if not InputMap.has_action("crouch") or InputMap.action_get_events("crouch").is_empty():
 		_fail("Keyboard crouch action is missing from the project input map.")
@@ -2123,6 +2143,25 @@ func _verify_world() -> void:
 			paint_saved = true
 	if not paint_saved:
 		_fail("Vehicle paint finish was not persisted.")
+		return
+	owned_car.call("set_damage_zone_data", {"front": 65.0, "rear": 100.0, "left": 100.0, "right": 84.0})
+	var damage_zone_state: Dictionary = GameSave.load_game_state()
+	garage_node.call("_store_vehicle_state", damage_zone_state, owned_car)
+	if not GameSave.save_game_state(damage_zone_state):
+		_fail("Localized vehicle damage zones could not be saved with the owned vehicle.")
+		return
+	var saved_zone_record: Dictionary = {}
+	for saved_zone_vehicle in GameSave.load_game_state().get("owned_vehicle_states", []):
+		if str(saved_zone_vehicle.get("id", "")) == str(owned_car.get("owner_vehicle_id")):
+			saved_zone_record = saved_zone_vehicle.get("damage_zones", {})
+			break
+	if not is_equal_approx(float(saved_zone_record.get("front", 0.0)), 65.0) or not is_equal_approx(float(saved_zone_record.get("right", 0.0)), 84.0):
+		_fail("Garage did not persist localized vehicle damage zone condition.")
+		return
+	owned_car.call("set_damage_zone_data", saved_zone_record)
+	var restored_zone_data: Dictionary = owned_car.call("get_damage_zone_data")
+	if not is_equal_approx(float(restored_zone_data.get("front", 0.0)), 65.0) or not is_equal_approx(float(restored_zone_data.get("right", 0.0)), 84.0):
+		_fail("Owned vehicle did not restore its saved localized damage zones.")
 		return
 	var upgraded_speed := float(owned_car.get("max_speed"))
 	owned_car.call("repair")
