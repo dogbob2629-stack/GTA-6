@@ -27,6 +27,8 @@ func interact(actor: Node3D) -> String:
 func purchase(item_index: int) -> String:
 	if item_index < 0 or item_index >= items.size():
 		return "Этот товар больше недоступен."
+	if not _is_purchase_item_valid(items[item_index]):
+		return "Карточка товара повреждена. Покупка недоступна."
 	if not has_node("/root/GameSave") or not GameSave.has_continue_game():
 		return "Сначала начни новую игру, чтобы сохранять покупки."
 	var state: Dictionary = GameSave.load_game_state()
@@ -88,3 +90,16 @@ func _build_storefront() -> void:
 	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	door.material_override = glass
 	add_child(door)
+
+
+func _is_purchase_item_valid(item: Dictionary) -> bool:
+	var item_id := str(item.get("id", "")).strip_edges()
+	var item_name := str(item.get("name", "")).strip_edges()
+	var category := str(item.get("category", "general")).strip_edges()
+	var price_value: Variant = item.get("price", null)
+	if item_id.is_empty() or item_name.is_empty() or category.is_empty():
+		return false
+	if typeof(price_value) != TYPE_INT and typeof(price_value) != TYPE_FLOAT:
+		return false
+	var price := float(price_value)
+	return is_finite(price) and price >= 0.0 and price <= 2147483647.0 and is_equal_approx(price, roundf(price))
