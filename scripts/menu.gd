@@ -276,6 +276,7 @@ func _add_slider(caption: String, key: String, minimum: float = 0.0, maximum: fl
 	var slider := HSlider.new()
 	slider.min_value = minimum
 	slider.max_value = maximum
+	slider.name = "Setting_%s" % key
 	slider.step = 0.05
 	slider.value = float(GameSave.settings.get(key, 1.0))
 	slider.value_changed.connect(func(value: float):
@@ -285,6 +286,10 @@ func _add_slider(caption: String, key: String, minimum: float = 0.0, maximum: fl
 			for player in get_tree().get_nodes_in_group("player"):
 				if is_instance_valid(player) and player.has_method("set_camera_sensitivity"):
 					player.call("set_camera_sensitivity", value)
+		elif key == "touch_control_opacity":
+			for hud in get_tree().get_nodes_in_group("mobile_hud"):
+				if is_instance_valid(hud) and hud.has_method("_apply_touch_control_opacity"):
+					hud.call("_apply_touch_control_opacity")
 		if has_node("/root/AudioSystem"):
 			AudioSystem.apply_settings()
 	)
