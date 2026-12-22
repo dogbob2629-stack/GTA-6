@@ -577,8 +577,16 @@ func _verify_world() -> void:
 		_fail("Pedestrian did not prepare a sidestep for the crossing-priority regression test.")
 		return
 	stagger_probe.velocity = Vector3.ZERO
-	if bool(stagger_probe.call("_update_player_avoidance_reaction", 0.1)) or float(stagger_probe.get("_player_avoidance_timer")) > 0.0 or stagger_probe.velocity.length_squared() > 0.001:
+	var sidestep_direction: Vector3 = stagger_probe.get("_player_avoidance_direction")
+	if not bool(stagger_probe.call("_is_crossing_signal_blocked", sidestep_direction)):
+		_fail("Red sidestep signal probe was not detected. direction=%s pedestrian=%s signal=%s cached=%s" % [str(sidestep_direction), str(stagger_probe.global_position), str(sidestep_signal.global_position), str(stagger_probe.get("_cached_crossing_signals").size())])
+		return
+	var sidestep_reaction_applied := bool(stagger_probe.call("_update_player_avoidance_reaction", 0.1))
+	if sidestep_reaction_applied:
 		_fail("Running-player sidestep overrode a red pedestrian crossing signal.")
+		return
+	if float(stagger_probe.get("_player_avoidance_timer")) > 0.0 or stagger_probe.velocity.length_squared() > 0.001:
+		_fail("Red crossing did not cancel the sidestep timer and movement.")
 		return
 	sidestep_signal.red = false
 	if not bool(stagger_probe.call("react_to_player_approach", Vector3.ZERO, Vector3(0.0, 0.0, -5.0))) or not bool(stagger_probe.call("_update_player_avoidance_reaction", 0.1)) or float(stagger_probe.velocity.x) <= 0.0:
