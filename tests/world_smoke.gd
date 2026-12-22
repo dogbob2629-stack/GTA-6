@@ -2209,6 +2209,19 @@ func _verify_world() -> void:
 	if not is_equal_approx(float(restored_zone_data.get("front", 0.0)), 65.0) or not is_equal_approx(float(restored_zone_data.get("right", 0.0)), 84.0):
 		_fail("Owned vehicle did not restore its saved localized damage zones.")
 		return
+	owned_car.call("set_nitro_charge", 57.0)
+	if not bool(world.call("_save_current_state")):
+		_fail("World autosave could not persist the owned vehicle state.")
+		return
+	var world_saved_vehicle: Dictionary = {}
+	for world_saved_record in GameSave.load_game_state(migration_slot).get("owned_vehicle_states", []):
+		if str(world_saved_record.get("id", "")) == str(owned_car.get("owner_vehicle_id")):
+			world_saved_vehicle = world_saved_record
+			break
+	var world_saved_zones: Dictionary = world_saved_vehicle.get("damage_zones", {})
+	if not is_equal_approx(float(world_saved_zones.get("front", 0.0)), 65.0) or not is_equal_approx(float(world_saved_zones.get("right", 0.0)), 84.0) or str(world_saved_vehicle.get("paint_id", "")) != "ocean_blue" or not is_equal_approx(float(world_saved_vehicle.get("nitro_charge", -1.0)), 57.0):
+		_fail("World autosave did not preserve vehicle damage zones, paint and nitro charge.")
+		return
 	var upgraded_speed := float(owned_car.get("max_speed"))
 	owned_car.call("repair")
 	if not is_equal_approx(float(owned_car.get("max_speed")), upgraded_speed):
