@@ -570,7 +570,8 @@ func _verify_world() -> void:
 	sidestep_signal.add_to_group("traffic_signals")
 	world.add_child(sidestep_signal)
 	sidestep_signal.global_position = stagger_probe.global_position + Vector3.RIGHT * 4.0
-	stagger_probe.set("_cached_crossing_signals", [sidestep_signal])
+	var sidestep_signal_cache: Array[Node3D] = [sidestep_signal]
+	stagger_probe.set("_cached_crossing_signals", sidestep_signal_cache)
 	stagger_probe.set("_crossing_signal_scan_position", stagger_probe.global_position)
 	stagger_probe.set("_crossing_signal_scan_timer", 10.0)
 	if not bool(stagger_probe.call("react_to_player_approach", Vector3.ZERO, Vector3(0.0, 0.0, -5.0))):
