@@ -481,7 +481,11 @@ func use_inventory_item(item_index: int) -> String:
 	if is_instance_valid(current_vehicle):
 		if current_vehicle.is_in_group("watercraft") and current_vehicle.has_method("get_save_data"):
 			state["watercraft_state"] = current_vehicle.call("get_save_data")
-		var owned_vehicle_id := str(current_vehicle.get("owner_vehicle_id"))
+		var owned_vehicle_id := ""
+		for property_info in current_vehicle.get_property_list():
+			if str(property_info.get("name", "")) == "owner_vehicle_id":
+				owned_vehicle_id = str(current_vehicle.get("owner_vehicle_id"))
+				break
 		if not owned_vehicle_id.is_empty():
 			var owned_vehicle_states: Array = state.get("owned_vehicle_states", [])
 			var vehicle_record := {
