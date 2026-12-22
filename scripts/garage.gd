@@ -88,6 +88,9 @@ func spawn_owned_vehicles() -> void:
 				spawned.set_durability(float(saved.get("durability", 100.0)))
 			else:
 				spawned.set("durability", clampf(float(saved.get("durability", 100.0)), 0.0, 100.0))
+			var saved_damage_zones: Variant = saved.get("damage_zones", {})
+			if saved_damage_zones is Dictionary and spawned.has_method("set_damage_zone_data"):
+				spawned.call("set_damage_zone_data", saved_damage_zones)
 			spawned.set("fuel", clampf(float(saved.get("fuel", 100.0)), 0.0, 100.0))
 			var saved_upgrades: Variant = saved.get("upgrades", {})
 			if saved_upgrades is Dictionary and spawned.has_method("apply_upgrades"):
@@ -296,6 +299,7 @@ func _store_vehicle_state(state: Dictionary, vehicle: Node3D) -> void:
 		"position": vehicle.global_position,
 		"rotation": vehicle.global_rotation,
 		"durability": float(vehicle.get("durability")),
+		"damage_zones": vehicle.call("get_damage_zone_data") if vehicle.has_method("get_damage_zone_data") else {},
 		"fuel": float(vehicle.get("fuel")),
 		"upgrades": vehicle.call("get_upgrade_data") if vehicle.has_method("get_upgrade_data") else {},
 		"paint_id": str(vehicle.call("get_paint_id")) if vehicle.has_method("get_paint_id") else "factory_red",
