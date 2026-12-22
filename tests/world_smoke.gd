@@ -2351,6 +2351,31 @@ func _verify_world() -> void:
 		live_menu_probe.free()
 		return
 	live_menu_probe.free()
+	# Failed item use must show its reason without consuming the item.
+	var inventory_feedback_state: Dictionary = GameSave.load_game_state(migration_slot)
+	var original_feedback_state: Dictionary = inventory_feedback_state.duplicate(true)
+	var previous_feedback_health: float = float(player.health)
+	var previous_feedback_message: String = str(player.status_message)
+	var previous_feedback_message_time: float = float(player.message_time)
+	player.health = player.max_health
+	inventory_feedback_state["inventory"] = [{"id": "first_aid", "name": "Аптечка"}]
+	if not GameSave.save_game_state(inventory_feedback_state, migration_slot):
+		_fail("Could not prepare inventory feedback smoke test.")
+		return
+	hud_probe.set("target_player", player)
+	hud_probe.call("_use_inventory_item", 0)
+	var feedback_saved_state: Dictionary = GameSave.load_game_state(migration_slot)
+	if player.status_message != "Здоровье уже полностью восстановлено." or feedback_saved_state.get("inventory", []).size() != 1:
+		_fail("Inventory HUD did not show the item-use reason or preserve an unusable item.")
+		GameSave.save_game_state(original_feedback_state, migration_slot)
+		player.health = previous_feedback_health
+		player.status_message = previous_feedback_message
+		player.message_time = previous_feedback_message_time
+		return
+	GameSave.save_game_state(original_feedback_state, migration_slot)
+	player.health = previous_feedback_health
+	player.status_message = previous_feedback_message
+	player.message_time = previous_feedback_message_time
 	var hud_stamina_probe := CharacterBody3D.new()
 	hud_stamina_probe.set_script(load("res://scripts/player.gd"))
 	hud_stamina_probe.set("stamina", 37.5)
