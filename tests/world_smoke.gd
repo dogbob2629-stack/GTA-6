@@ -138,6 +138,22 @@ func _verify_world() -> void:
 	add_child(menu_probe)
 	menu_probe.call("_show_settings")
 	var graphics_selector := menu_probe.find_child("GraphicsProfileSelector", true, false) as OptionButton
+	var opacity_slider := menu_probe.find_child("Setting_touch_control_opacity", true, false) as HSlider
+	if opacity_slider == null:
+		_fail("Settings screen is missing the touch-control opacity slider.")
+		return
+	var saved_live_opacity := float(GameSave.settings.get("touch_control_opacity", 1.0))
+	opacity_slider.value = 0.65
+	var live_action_button := hud_probe.get("action_button") as Control
+	if live_action_button == null or not is_equal_approx(live_action_button.modulate.a, 0.65):
+		_fail("Changing touch-control opacity in settings did not update the active mobile HUD immediately.")
+		GameSave.settings["touch_control_opacity"] = saved_live_opacity
+		hud_probe.call("_apply_touch_control_opacity")
+		return
+	opacity_slider.value = saved_live_opacity
+	if not is_equal_approx(live_action_button.modulate.a, saved_live_opacity):
+		_fail("Restoring touch-control opacity in settings did not update the active mobile HUD.")
+		return
 	var graphics_warning := menu_probe.find_child("RealisticGraphicsWarning", true, false) as Label
 	if graphics_selector == null or graphics_selector.item_count != 2 or graphics_selector.get_item_text(0) != "Обычная графика" or graphics_selector.get_item_text(1) != "Реалистичная графика":
 		_fail("Settings must expose exactly the Standard and Realistic graphics profiles.")
@@ -609,6 +625,52 @@ func _verify_world() -> void:
 		_fail("Pedestrian running-player reaction did not apply lateral movement.")
 		return
 	stagger_probe.set("_player_avoidance_timer", 0.0)
+	# A player-triggered sidestep must not move a pedestrian into a red crossing.
+	var saved_probe_signal_cache: Array = stagger_probe.get("_cached_crossing_signals").duplicate()
+	var saved_probe_signal_timer := float(stagger_probe.get("_crossing_signal_scan_timer"))
+	var saved_probe_signal_position: Vector3 = stagger_probe.get("_crossing_signal_scan_position")
+	var sidestep_signal := LegacyTrafficSignal.new()
+	sidestep_signal.red = true
+	sidestep_signal.add_to_group("traffic_signals")
+	world.add_child(sidestep_signal)
+	sidestep_signal.global_position = stagger_probe.global_position + Vector3.RIGHT * 4.0
+	# Prime the cache through the same production scan used by pedestrians.
+	# This avoids testing an injected cache that the normal scan would immediately replace.
+	stagger_probe.set("_crossing_signal_scan_timer", 0.0)
+	if not bool(stagger_probe.call("_is_crossing_signal_blocked", Vector3.RIGHT)):
+		_fail("Red crossing signal was not detected while priming the pedestrian cache.")
+		return
+	stagger_probe.set("_crossing_signal_scan_timer", 10.0)
+	if not bool(stagger_probe.call("react_to_player_approach", Vector3.ZERO, Vector3(0.0, 0.0, -5.0))):
+		_fail("Pedestrian did not prepare a sidestep for the crossing-priority regression test.")
+		return
+	stagger_probe.velocity = Vector3.ZERO
+	var red_light_probe_heading: Vector3 = stagger_probe.get("_player_avoidance_direction")
+	if not bool(stagger_probe.call("_is_crossing_signal_blocked", red_light_probe_heading)):
+		var signal_group_nodes := get_tree().get_nodes_in_group("traffic_signals")
+		var signal_scan_distance := stagger_probe.global_position.distance_to(stagger_probe.get("_crossing_signal_scan_position"))
+		_fail("Red sidestep signal probe was not detected. direction=%s pedestrian=%s signal=%s cached=%s group_count=%s group_has_signal=%s timer=%s scan_distance=%s inside_tree=%s" % [str(red_light_probe_heading), str(stagger_probe.global_position), str(sidestep_signal.global_position), str(stagger_probe.get("_cached_crossing_signals").size()), str(signal_group_nodes.size()), str(signal_group_nodes.has(sidestep_signal)), str(stagger_probe.get("_crossing_signal_scan_timer")), str(signal_scan_distance), str(sidestep_signal.is_inside_tree())])
+		return
+	var sidestep_reaction_applied := bool(stagger_probe.call("_update_player_avoidance_reaction", 0.1))
+	if sidestep_reaction_applied:
+		_fail("Running-player sidestep overrode a red pedestrian crossing signal.")
+		return
+	if float(stagger_probe.get("_player_avoidance_timer")) > 0.0 or stagger_probe.velocity.length_squared() > 0.001:
+		_fail("Red crossing did not cancel the sidestep timer and movement.")
+		return
+	sidestep_signal.red = false
+	if not bool(stagger_probe.call("react_to_player_approach", Vector3.ZERO, Vector3(0.0, 0.0, -5.0))) or not bool(stagger_probe.call("_update_player_avoidance_reaction", 0.1)) or float(stagger_probe.velocity.x) <= 0.0:
+		_fail("Running-player sidestep was incorrectly blocked by a green pedestrian crossing signal.")
+		return
+	stagger_probe.set("_player_avoidance_timer", 0.0)
+	stagger_probe.set("_player_avoidance_direction", Vector3.ZERO)
+	stagger_probe.velocity = Vector3.ZERO
+	sidestep_signal.queue_free()
+	await get_tree().process_frame
+	stagger_probe.set("_cached_crossing_signals", saved_probe_signal_cache)
+	stagger_probe.set("_crossing_signal_scan_timer", saved_probe_signal_timer)
+	stagger_probe.set("_crossing_signal_scan_position", saved_probe_signal_position)
+	stagger_probe.velocity = Vector3.ZERO
 	if bool(stagger_probe.call("react_to_player_approach", Vector3.ZERO, Vector3(0.0, 0.0, -2.0))):
 		_fail("Pedestrian sidestepped for a slowly walking player.")
 		return
