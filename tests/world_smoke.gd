@@ -138,22 +138,6 @@ func _verify_world() -> void:
 	add_child(menu_probe)
 	menu_probe.call("_show_settings")
 	var graphics_selector := menu_probe.find_child("GraphicsProfileSelector", true, false) as OptionButton
-	var opacity_slider := menu_probe.find_child("Setting_touch_control_opacity", true, false) as HSlider
-	if opacity_slider == null:
-		_fail("Settings screen is missing the touch-control opacity slider.")
-		return
-	var saved_live_opacity := float(GameSave.settings.get("touch_control_opacity", 1.0))
-	opacity_slider.value = 0.65
-	var live_action_button := hud_probe.get("action_button") as Control
-	if live_action_button == null or not is_equal_approx(live_action_button.modulate.a, 0.65):
-		_fail("Changing touch-control opacity in settings did not update the active mobile HUD immediately.")
-		GameSave.settings["touch_control_opacity"] = saved_live_opacity
-		hud_probe.call("_apply_touch_control_opacity")
-		return
-	opacity_slider.value = saved_live_opacity
-	if not is_equal_approx(live_action_button.modulate.a, saved_live_opacity):
-		_fail("Restoring touch-control opacity in settings did not update the active mobile HUD.")
-		return
 	var graphics_warning := menu_probe.find_child("RealisticGraphicsWarning", true, false) as Label
 	if graphics_selector == null or graphics_selector.item_count != 2 or graphics_selector.get_item_text(0) != "Обычная графика" or graphics_selector.get_item_text(1) != "Реалистичная графика":
 		_fail("Settings must expose exactly the Standard and Realistic graphics profiles.")
@@ -2272,6 +2256,22 @@ func _verify_world() -> void:
 	print("CI CHECKPOINT: vehicle systems checks complete")
 	var hud_probe := MOBILE_HUD_SCRIPT.new() as CanvasLayer
 	add_child(hud_probe)
+	var opacity_slider := menu_probe.find_child("Setting_touch_control_opacity", true, false) as HSlider
+	if opacity_slider == null:
+		_fail("Settings screen is missing the touch-control opacity slider.")
+		return
+	var saved_live_opacity := float(GameSave.settings.get("touch_control_opacity", 1.0))
+	opacity_slider.value = 0.65
+	var live_action_button := hud_probe.get("action_button") as Control
+	if live_action_button == null or not is_equal_approx(live_action_button.modulate.a, 0.65):
+		_fail("Changing touch-control opacity in settings did not update the active mobile HUD immediately.")
+		GameSave.settings["touch_control_opacity"] = saved_live_opacity
+		hud_probe.call("_apply_touch_control_opacity")
+		return
+	opacity_slider.value = saved_live_opacity
+	if not is_equal_approx(live_action_button.modulate.a, saved_live_opacity):
+		_fail("Restoring touch-control opacity in settings did not update the active mobile HUD.")
+		return
 	var hud_stamina_probe := CharacterBody3D.new()
 	hud_stamina_probe.set_script(load("res://scripts/player.gd"))
 	hud_stamina_probe.set("stamina", 37.5)
