@@ -32,12 +32,15 @@ func load_settings() -> void:
 		"camera_sensitivity": 1.0,
 		"joystick_scale": 1.0,
 		"touch_control_opacity": 1.0,
+		"touch_layout": "right",
 		"tutorial_hints": true
 	}, false)
 	for key in ["music_volume", "ambience_volume", "master_volume", "effects_volume", "ui_volume"]:
 		settings[key] = clampf(float(settings.get(key, 1.0)), 0.0, 1.0)
 	settings["joystick_scale"] = clampf(float(settings.get("joystick_scale", 1.0)), 0.8, 1.3)
 	settings["touch_control_opacity"] = clampf(float(settings.get("touch_control_opacity", 1.0)), 0.35, 1.0)
+	if not str(settings.get("touch_layout", "right")) in ["right", "left"]:
+		settings["touch_layout"] = "right"
 	if not str(settings.get("graphics_mode", "standard")) in ["standard", "realistic"]:
 		settings["graphics_mode"] = "standard"
 	save_settings()
