@@ -2247,6 +2247,41 @@ func _verify_world() -> void:
 	if not is_equal_approx(float(restored_zone_data.get("front", 0.0)), 65.0) or not is_equal_approx(float(restored_zone_data.get("right", 0.0)), 84.0):
 		_fail("Owned vehicle did not restore its saved localized damage zones.")
 		return
+	# Regular world autosaves must preserve the same vehicle details as garage services.
+	owned_car.set("fuel", 68.5)
+	owned_car.call("set_nitro_charge", 37.5)
+	world.call("_save_current_state")
+	var autosaved_vehicle_state: Dictionary = GameSave.load_game_state()
+	var autosaved_vehicle_record: Dictionary = {}
+	for autosaved_vehicle in autosaved_vehicle_state.get("owned_vehicle_states", []):
+		if str(autosaved_vehicle.get("id", "")) == str(owned_car.get("owner_vehicle_id")):
+			autosaved_vehicle_record = autosaved_vehicle
+			break
+	var autosaved_zones: Dictionary = autosaved_vehicle_record.get("damage_zones", {})
+	if not is_equal_approx(float(autosaved_zones.get("front", 0.0)), 65.0) or not is_equal_approx(float(autosaved_zones.get("right", 0.0)), 84.0) or str(autosaved_vehicle_record.get("paint_id", "")) != "ocean_blue" or not is_equal_approx(float(autosaved_vehicle_record.get("nitro_charge", -1.0)), 37.5) or not is_equal_approx(float(autosaved_vehicle_record.get("fuel", -1.0)), 68.5):
+		_fail("World autosave did not preserve vehicle damage zones, paint, nitro and fuel.")
+		return
+	# A consumed repair kit must atomically persist the repaired owned car, not only the inventory.
+	owned_car.set_durability(58.0)
+	owned_car.call("set_damage_zone_data", {"front": 58.0, "rear": 100.0, "left": 100.0, "right": 84.0})
+	var repair_item_state: Dictionary = GameSave.load_game_state()
+	repair_item_state["inventory"] = [{"id": "repair_kit", "name": "Ремонтный набор"}]
+	if not GameSave.save_game_state(repair_item_state):
+		_fail("Could not prepare the owned-vehicle repair-kit persistence test.")
+		return
+	player.current_vehicle = owned_car
+	var repair_item_result := str(player.call("use_inventory_item", 0))
+	var repaired_item_state: Dictionary = GameSave.load_game_state()
+	var repaired_item_record: Dictionary = {}
+	for repaired_vehicle in repaired_item_state.get("owned_vehicle_states", []):
+		if str(repaired_vehicle.get("id", "")) == str(owned_car.get("owner_vehicle_id")):
+			repaired_item_record = repaired_vehicle
+			break
+	var repaired_item_zones: Dictionary = repaired_item_record.get("damage_zones", {})
+	if not repair_item_result.begins_with("Использовано:") or not repaired_item_state.get("inventory", []).is_empty() or float(repaired_item_record.get("durability", 0.0)) < 99.5 or float(repaired_item_zones.get("front", 0.0)) < 99.5:
+		_fail("Repair kit did not save its owned-vehicle repair together with inventory consumption.")
+		return
+	player.current_vehicle = null
 	var upgraded_speed := float(owned_car.get("max_speed"))
 	owned_car.call("repair")
 	if not is_equal_approx(float(owned_car.get("max_speed")), upgraded_speed):
