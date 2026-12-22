@@ -464,6 +464,7 @@ func use_inventory_item(item_index: int) -> String:
 	var previous_hunger := hunger
 	var previous_thirst := thirst
 	var previous_durability := float(current_vehicle.get("durability")) if repair_vehicle else 100.0
+	var previous_damage_zones: Dictionary = current_vehicle.call("get_damage_zone_data") if repair_vehicle and current_vehicle.has_method("get_damage_zone_data") else {}
 	var previous_fuel := float(current_vehicle.get("fuel")) if refuel_vehicle else 100.0
 	health = minf(max_health, health + health_gain)
 	stamina = minf(max_stamina, stamina + stamina_gain)
@@ -477,8 +478,32 @@ func use_inventory_item(item_index: int) -> String:
 	state["player_stamina"] = stamina
 	state["player_hunger"] = hunger
 	state["player_thirst"] = thirst
-	if is_instance_valid(current_vehicle) and current_vehicle.is_in_group("watercraft") and current_vehicle.has_method("get_save_data"):
-		state["watercraft_state"] = current_vehicle.call("get_save_data")
+	if is_instance_valid(current_vehicle):
+		if current_vehicle.is_in_group("watercraft") and current_vehicle.has_method("get_save_data"):
+			state["watercraft_state"] = current_vehicle.call("get_save_data")
+		var owned_vehicle_id := str(current_vehicle.get("owner_vehicle_id"))
+		if not owned_vehicle_id.is_empty():
+			var owned_vehicle_states: Array = state.get("owned_vehicle_states", [])
+			var vehicle_record := {
+				"id": owned_vehicle_id,
+				"position": current_vehicle.global_position,
+				"rotation": current_vehicle.global_rotation,
+				"durability": float(current_vehicle.get("durability")),
+				"damage_zones": current_vehicle.call("get_damage_zone_data") if current_vehicle.has_method("get_damage_zone_data") else {},
+				"fuel": float(current_vehicle.get("fuel")),
+				"upgrades": current_vehicle.call("get_upgrade_data") if current_vehicle.has_method("get_upgrade_data") else {},
+				"paint_id": str(current_vehicle.call("get_paint_id")) if current_vehicle.has_method("get_paint_id") else "factory_red",
+				"nitro_charge": float(current_vehicle.call("get_nitro_charge")) if current_vehicle.has_method("get_nitro_charge") else 100.0
+			}
+			var vehicle_record_updated := false
+			for vehicle_index in range(owned_vehicle_states.size()):
+				if owned_vehicle_states[vehicle_index] is Dictionary and str(owned_vehicle_states[vehicle_index].get("id", "")) == owned_vehicle_id:
+					owned_vehicle_states[vehicle_index] = vehicle_record
+					vehicle_record_updated = true
+					break
+			if not vehicle_record_updated:
+				owned_vehicle_states.append(vehicle_record)
+			state["owned_vehicle_states"] = owned_vehicle_states
 	if not GameSave.save_game_state(state):
 		health = previous_health
 		stamina = previous_stamina
@@ -489,6 +514,8 @@ func use_inventory_item(item_index: int) -> String:
 				current_vehicle.call("set_durability", previous_durability)
 			else:
 				current_vehicle.set("durability", previous_durability)
+			if current_vehicle.has_method("set_damage_zone_data") and not previous_damage_zones.is_empty():
+				current_vehicle.call("set_damage_zone_data", previous_damage_zones)
 		if refuel_vehicle and is_instance_valid(current_vehicle):
 			current_vehicle.set("fuel", previous_fuel)
 		return "Не удалось сохранить использование предмета."
