@@ -47,6 +47,7 @@ const MAP_SCRIPT = preload("res://scripts/minimap.gd")
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	add_to_group("mobile_hud")
 	_build_ui()
 	get_viewport().size_changed.connect(_layout_ui)
 	_layout_ui()
