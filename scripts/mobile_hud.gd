@@ -8,6 +8,7 @@ var joystick: Control
 var knob: ColorRect
 var _joystick_base: ColorRect
 var _joystick_scale := 1.0
+var _touch_control_opacity := 1.0
 var action_button: Button
 var info_label: Label
 var wanted_label: Label
@@ -499,6 +500,7 @@ func _build_ui() -> void:
 	map_clear_button.visible = false
 	map_clear_button.pressed.connect(_on_clear_map_button_pressed)
 	root.add_child(map_clear_button)
+	_apply_touch_control_opacity()
 
 func _on_map_waypoint_selected(world_position: Vector3) -> void:
 	if not has_node("/root/GameSave"):
@@ -582,6 +584,18 @@ func _layout_ui() -> void:
 	camera_pad.size = Vector2(size.x * 0.52, size.y)
 	joystick.position = Vector2(28, size.y - 178.0 * _joystick_scale)
 	action_button.position = Vector2(size.x - 158, size.y - 112)
+
+func _apply_touch_control_opacity() -> void:
+	var configured_opacity := 1.0
+	if has_node("/root/GameSave"):
+		configured_opacity = float(GameSave.settings.get("touch_control_opacity", 1.0))
+	_touch_control_opacity = clampf(configured_opacity, 0.35, 1.0)
+	for control in [inventory_button, journal_button, sprint_button, crouch_button, jump_button, horn_button, indicator_left_button, indicator_right_button, hazard_button, nitro_button, pause_button, action_button, map_toggle_button, map_clear_button]:
+		if control is Control and is_instance_valid(control):
+			control.modulate.a = _touch_control_opacity
+	for control in [_joystick_base, knob]:
+		if control is Control and is_instance_valid(control):
+			control.modulate.a = _touch_control_opacity
 
 func _apply_joystick_scale() -> void:
 	var configured_scale := 1.0
