@@ -2294,6 +2294,28 @@ func _verify_world() -> void:
 	print("CI CHECKPOINT: vehicle systems checks complete")
 	var hud_probe := MOBILE_HUD_SCRIPT.new() as CanvasLayer
 	add_child(hud_probe)
+	var live_menu_probe := MENU_SCRIPT.new() as Control
+	add_child(live_menu_probe)
+	live_menu_probe.call("_show_settings")
+	var opacity_slider := live_menu_probe.find_child("Setting_touch_control_opacity", true, false) as HSlider
+	if opacity_slider == null:
+		_fail("Settings screen is missing the touch-control opacity slider.")
+		return
+	var saved_live_opacity := float(GameSave.settings.get("touch_control_opacity", 1.0))
+	opacity_slider.value = 0.65
+	var live_action_button := hud_probe.get("action_button") as Control
+	if live_action_button == null or not is_equal_approx(live_action_button.modulate.a, 0.65):
+		_fail("Changing touch-control opacity in settings did not update the active mobile HUD immediately.")
+		GameSave.settings["touch_control_opacity"] = saved_live_opacity
+		hud_probe.call("_apply_touch_control_opacity")
+		live_menu_probe.free()
+		return
+	opacity_slider.value = saved_live_opacity
+	if not is_equal_approx(live_action_button.modulate.a, saved_live_opacity):
+		_fail("Restoring touch-control opacity in settings did not update the active mobile HUD.")
+		live_menu_probe.free()
+		return
+	live_menu_probe.free()
 	var hud_stamina_probe := CharacterBody3D.new()
 	hud_stamina_probe.set_script(load("res://scripts/player.gd"))
 	hud_stamina_probe.set("stamina", 37.5)
