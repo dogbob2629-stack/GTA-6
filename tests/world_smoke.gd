@@ -248,6 +248,25 @@ func _verify_world() -> void:
 		_fail("Sprint was allowed while crouching or standing still.")
 		return
 	stamina_probe.free()
+	var camera_sensitivity_probe := CharacterBody3D.new()
+	camera_sensitivity_probe.set_script(PLAYER_SCRIPT)
+	camera_sensitivity_probe.set("_base_look_sensitivity", 0.004)
+	camera_sensitivity_probe.call("set_camera_sensitivity", 1.5)
+	if not is_equal_approx(float(camera_sensitivity_probe.get("look_sensitivity")), 0.006):
+		_fail("Camera sensitivity setting did not update the active player's look speed immediately.")
+		camera_sensitivity_probe.free()
+		return
+	camera_sensitivity_probe.call("set_camera_sensitivity", 3.0)
+	if not is_equal_approx(float(camera_sensitivity_probe.get("look_sensitivity")), 0.008):
+		_fail("Camera sensitivity setting did not clamp values above its supported maximum.")
+		camera_sensitivity_probe.free()
+		return
+	camera_sensitivity_probe.call("set_camera_sensitivity", 0.1)
+	if not is_equal_approx(float(camera_sensitivity_probe.get("look_sensitivity")), 0.0012):
+		_fail("Camera sensitivity setting did not clamp values below its supported minimum.")
+		camera_sensitivity_probe.free()
+		return
+	camera_sensitivity_probe.free()
 	var crouch_probe := CharacterBody3D.new()
 	crouch_probe.set_script(load("res://scripts/player.gd"))
 	if not is_equal_approx(float(crouch_probe.call("_get_crouch_speed_multiplier")), 0.52) or not is_equal_approx(float(crouch_probe.call("_get_crouch_capsule_height")), 1.15):
