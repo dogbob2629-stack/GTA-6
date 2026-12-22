@@ -717,13 +717,27 @@ func _spawn_skid_mark(side: float) -> void:
 	fade.tween_callback(mark.queue_free)
 
 
+func _get_collision_relative_speed(own_velocity: Vector3, other_velocity: Vector3, collision_normal: Vector3) -> float:
+	if collision_normal.length_squared() < 0.0001:
+		return 0.0
+	var closing_velocity := own_velocity - other_velocity
+	return maxf(0.0, -closing_velocity.dot(collision_normal.normalized()))
+
+
 func _process_impact_damage() -> void:
 	if _collision_cooldown > 0.0 or get_slide_collision_count() == 0:
 		return
 	var collision := get_slide_collision(0)
 	if collision.get_normal().dot(Vector3.UP) > 0.65:
 		return
-	var impact_speed := absf(speed)
+	var impact_collider := collision.get_collider()
+	var collider_velocity := Vector3.ZERO
+	if impact_collider is CharacterBody3D:
+		collider_velocity = (impact_collider as CharacterBody3D).velocity
+	elif impact_collider is RigidBody3D:
+		collider_velocity = (impact_collider as RigidBody3D).linear_velocity
+	var own_velocity := -global_basis.z * speed
+	var impact_speed := _get_collision_relative_speed(own_velocity, collider_velocity, collision.get_normal())
 	if impact_speed < 5.0:
 		return
 	if _should_emit_impact_sparks(impact_speed):
