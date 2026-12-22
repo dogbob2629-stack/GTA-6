@@ -280,6 +280,10 @@ func _add_slider(caption: String, key: String, minimum: float = 0.0, maximum: fl
 	slider.value_changed.connect(func(value: float):
 		GameSave.settings[key] = value
 		GameSave.save_settings()
+		if key == "camera_sensitivity":
+			for player in get_tree().get_nodes_in_group("player"):
+				if is_instance_valid(player) and player.has_method("set_camera_sensitivity"):
+					player.call("set_camera_sensitivity", value)
 		if has_node("/root/AudioSystem"):
 			AudioSystem.apply_settings()
 	)
