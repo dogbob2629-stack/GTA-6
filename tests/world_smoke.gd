@@ -584,6 +584,9 @@ func _verify_world() -> void:
 	if not bool(stagger_probe.call("react_to_player_approach", Vector3.ZERO, Vector3(0.0, 0.0, -5.0))) or not bool(stagger_probe.call("_update_player_avoidance_reaction", 0.1)) or float(stagger_probe.velocity.x) <= 0.0:
 		_fail("Running-player sidestep was incorrectly blocked by a green pedestrian crossing signal.")
 		return
+	stagger_probe.set("_player_avoidance_timer", 0.0)
+	stagger_probe.set("_player_avoidance_direction", Vector3.ZERO)
+	stagger_probe.velocity = Vector3.ZERO
 	sidestep_signal.queue_free()
 	await get_tree().process_frame
 	stagger_probe.set("_cached_crossing_signals", saved_probe_signal_cache)
