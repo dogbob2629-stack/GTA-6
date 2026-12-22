@@ -60,6 +60,8 @@ var _headlight_nodes: Array[SpotLight3D] = []
 var _brake_lamp_nodes: Array[MeshInstance3D] = []
 var _brake_lights_active := false
 var _damage_scratch_nodes: Array[MeshInstance3D] = []
+var _damage_zone_condition: Dictionary = {"front": 100.0, "rear": 100.0, "left": 100.0, "right": 100.0}
+var _damage_zone_marks: Dictionary = {}
 var _damage_smoke: CPUParticles3D
 var _indicator_lamps_left: Array[MeshInstance3D] = []
 var _indicator_lamps_right: Array[MeshInstance3D] = []
@@ -745,6 +747,8 @@ func _process_impact_damage() -> void:
 	var local_impact_normal := global_basis.inverse() * collision.get_normal()
 	_apply_impact_visual_kick(local_impact_normal, impact_speed)
 	var damage := clampf((impact_speed - 4.0) * 1.15, 1.0, 24.0)
+	var local_impact_position := to_local(collision.get_position())
+	_apply_impact_zone_damage(local_impact_position, damage)
 	durability = maxf(0.0, durability - damage)
 	if has_node("/root/AudioSystem"):
 		AudioSystem.play_impact(global_position, clampf(impact_speed / 18.0, 0.35, 1.8))
@@ -885,6 +889,30 @@ func set_durability(value: float) -> void:
 	durability = clampf(value, 0.0, 100.0)
 	_apply_condition_effects()
 
+
+func _get_impact_damage_zone(local_position: Vector3) -> String:
+	if absf(local_position.x) > absf(local_position.z):
+		return "left" if local_position.x < 0.0 else "right"
+	return "front" if local_position.z < 0.0 else "rear"
+
+
+func _apply_impact_zone_damage(local_position: Vector3, damage: float) -> String:
+	var zone := _get_impact_damage_zone(local_position)
+	var current_condition := clampf(float(_damage_zone_condition.get(zone, 100.0)), 0.0, 100.0)
+	_damage_zone_condition[zone] = maxf(0.0, current_condition - maxf(0.0, damage))
+	return zone
+
+
+func get_damage_zone_data() -> Dictionary:
+	return _damage_zone_condition.duplicate(true)
+
+
+func set_damage_zone_data(zones: Dictionary) -> void:
+	for zone in ["front", "rear", "left", "right"]:
+		_damage_zone_condition[zone] = clampf(float(zones.get(zone, 100.0)), 0.0, 100.0)
+	_apply_condition_effects()
+
+
 func _get_damage_visual_intensity(condition: float) -> float:
 	return clampf((100.0 - clampf(condition, 0.0, 100.0)) / 100.0, 0.0, 1.0)
 
@@ -962,11 +990,16 @@ func _apply_condition_effects() -> void:
 		var scratch := _damage_scratch_nodes[index]
 		if is_instance_valid(scratch):
 			scratch.visible = damage_intensity >= 0.24 + float(index % 3) * 0.12
+	for zone in ["front", "rear", "left", "right"]:
+		var zone_mark: MeshInstance3D = _damage_zone_marks.get(zone) as MeshInstance3D
+		if is_instance_valid(zone_mark):
+			zone_mark.visible = float(_damage_zone_condition.get(zone, 100.0)) <= 82.0
 	if is_instance_valid(_damage_smoke):
 		_damage_smoke.emitting = durability <= 28.0
 
 func repair() -> void:
 	durability = 100.0
+	_damage_zone_condition = {"front": 100.0, "rear": 100.0, "left": 100.0, "right": 100.0}
 	_apply_condition_effects()
 
 func interact(actor: Node3D) -> String:
@@ -1084,6 +1117,24 @@ func _build_car() -> void:
 			scratch_mark.visible = false
 			add_child(scratch_mark)
 			_damage_scratch_nodes.append(scratch_mark)
+		var zone_mark_specs := {
+			"front": {"position": Vector3(0.0, 0.82, -2.105), "size": Vector3(0.56, 0.055, 0.014), "rotation": 0.0},
+			"rear": {"position": Vector3(0.0, 0.82, 2.105), "size": Vector3(0.56, 0.055, 0.014), "rotation": 0.0},
+			"left": {"position": Vector3(-1.006, 0.82, 0.0), "size": Vector3(0.014, 0.055, 0.56), "rotation": 0.0},
+			"right": {"position": Vector3(1.006, 0.82, 0.0), "size": Vector3(0.014, 0.055, 0.56), "rotation": 0.0}
+		}
+		for zone in zone_mark_specs:
+			var zone_spec: Dictionary = zone_mark_specs[zone]
+			var zone_mark := MeshInstance3D.new()
+			zone_mark.name = "VehicleDamageZone_%s" % zone.capitalize()
+			var zone_mesh := BoxMesh.new()
+			zone_mesh.size = zone_spec["size"]
+			zone_mark.mesh = zone_mesh
+			zone_mark.material_override = scratch_material
+			zone_mark.position = zone_spec["position"]
+			zone_mark.visible = false
+			add_child(zone_mark)
+			_damage_zone_marks[zone] = zone_mark
 		_damage_smoke = CPUParticles3D.new()
 		_damage_smoke.name = "CriticalVehicleDamageSmoke"
 		_damage_smoke.amount = 14
