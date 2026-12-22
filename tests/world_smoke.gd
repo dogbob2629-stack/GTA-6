@@ -609,6 +609,52 @@ func _verify_world() -> void:
 		_fail("Pedestrian running-player reaction did not apply lateral movement.")
 		return
 	stagger_probe.set("_player_avoidance_timer", 0.0)
+	# A player-triggered sidestep must not move a pedestrian into a red crossing.
+	var saved_probe_signal_cache: Array = stagger_probe.get("_cached_crossing_signals").duplicate()
+	var saved_probe_signal_timer := float(stagger_probe.get("_crossing_signal_scan_timer"))
+	var saved_probe_signal_position: Vector3 = stagger_probe.get("_crossing_signal_scan_position")
+	var sidestep_signal := LegacyTrafficSignal.new()
+	sidestep_signal.red = true
+	sidestep_signal.add_to_group("traffic_signals")
+	world.add_child(sidestep_signal)
+	sidestep_signal.global_position = stagger_probe.global_position + Vector3.RIGHT * 4.0
+	# Prime the cache through the same production scan used by pedestrians.
+	# This avoids testing an injected cache that the normal scan would immediately replace.
+	stagger_probe.set("_crossing_signal_scan_timer", 0.0)
+	if not bool(stagger_probe.call("_is_crossing_signal_blocked", Vector3.RIGHT)):
+		_fail("Red crossing signal was not detected while priming the pedestrian cache.")
+		return
+	stagger_probe.set("_crossing_signal_scan_timer", 10.0)
+	if not bool(stagger_probe.call("react_to_player_approach", Vector3.ZERO, Vector3(0.0, 0.0, -5.0))):
+		_fail("Pedestrian did not prepare a sidestep for the crossing-priority regression test.")
+		return
+	stagger_probe.velocity = Vector3.ZERO
+	var red_light_probe_heading: Vector3 = stagger_probe.get("_player_avoidance_direction")
+	if not bool(stagger_probe.call("_is_crossing_signal_blocked", red_light_probe_heading)):
+		var signal_group_nodes := get_tree().get_nodes_in_group("traffic_signals")
+		var signal_scan_distance := stagger_probe.global_position.distance_to(stagger_probe.get("_crossing_signal_scan_position"))
+		_fail("Red sidestep signal probe was not detected. direction=%s pedestrian=%s signal=%s cached=%s group_count=%s group_has_signal=%s timer=%s scan_distance=%s inside_tree=%s" % [str(red_light_probe_heading), str(stagger_probe.global_position), str(sidestep_signal.global_position), str(stagger_probe.get("_cached_crossing_signals").size()), str(signal_group_nodes.size()), str(signal_group_nodes.has(sidestep_signal)), str(stagger_probe.get("_crossing_signal_scan_timer")), str(signal_scan_distance), str(sidestep_signal.is_inside_tree())])
+		return
+	var sidestep_reaction_applied := bool(stagger_probe.call("_update_player_avoidance_reaction", 0.1))
+	if sidestep_reaction_applied:
+		_fail("Running-player sidestep overrode a red pedestrian crossing signal.")
+		return
+	if float(stagger_probe.get("_player_avoidance_timer")) > 0.0 or stagger_probe.velocity.length_squared() > 0.001:
+		_fail("Red crossing did not cancel the sidestep timer and movement.")
+		return
+	sidestep_signal.red = false
+	if not bool(stagger_probe.call("react_to_player_approach", Vector3.ZERO, Vector3(0.0, 0.0, -5.0))) or not bool(stagger_probe.call("_update_player_avoidance_reaction", 0.1)) or float(stagger_probe.velocity.x) <= 0.0:
+		_fail("Running-player sidestep was incorrectly blocked by a green pedestrian crossing signal.")
+		return
+	stagger_probe.set("_player_avoidance_timer", 0.0)
+	stagger_probe.set("_player_avoidance_direction", Vector3.ZERO)
+	stagger_probe.velocity = Vector3.ZERO
+	sidestep_signal.queue_free()
+	await get_tree().process_frame
+	stagger_probe.set("_cached_crossing_signals", saved_probe_signal_cache)
+	stagger_probe.set("_crossing_signal_scan_timer", saved_probe_signal_timer)
+	stagger_probe.set("_crossing_signal_scan_position", saved_probe_signal_position)
+	stagger_probe.velocity = Vector3.ZERO
 	if bool(stagger_probe.call("react_to_player_approach", Vector3.ZERO, Vector3(0.0, 0.0, -2.0))):
 		_fail("Pedestrian sidestepped for a slowly walking player.")
 		return
@@ -2262,6 +2308,24 @@ func _verify_world() -> void:
 	if not is_equal_approx(action_button_probe.modulate.a, saved_touch_opacity):
 		_fail("Touch control opacity setting did not restore the saved value.")
 		return
+	var saved_touch_layout := str(GameSave.settings.get("touch_layout", "right"))
+	var hud_viewport_width := get_viewport().get_visible_rect().size.x
+	GameSave.settings["touch_layout"] = "left"
+	hud_probe.call("apply_control_layout")
+	if absf(float(joystick_probe.position.x) - (hud_viewport_width - 16.0 - joystick_probe.size.x)) > 0.01 or absf(float(action_button_probe.position.x) - 32.0) > 0.01 or absf(float(hud_probe.get("sprint_button").position.x) - 32.0) > 0.01:
+		_fail("Left-handed touch layout did not move the joystick and action controls to the opposite sides.")
+		GameSave.settings["touch_layout"] = saved_touch_layout
+		hud_probe.call("apply_control_layout")
+		return
+	GameSave.settings["touch_layout"] = "right"
+	hud_probe.call("apply_control_layout")
+	if absf(float(joystick_probe.position.x) - 28.0) > 0.01 or absf(float(action_button_probe.position.x) - (hud_viewport_width - 158.0)) > 0.01:
+		_fail("Right-handed touch layout did not restore the default control positions.")
+		GameSave.settings["touch_layout"] = saved_touch_layout
+		hud_probe.call("apply_control_layout")
+		return
+	GameSave.settings["touch_layout"] = saved_touch_layout
+	hud_probe.call("apply_control_layout")
 	if stamina_bar_probe == null or hud_probe.find_child("StaminaBar", true, false) == null:
 		_fail("Mobile HUD is missing the visual stamina bar.")
 		return
