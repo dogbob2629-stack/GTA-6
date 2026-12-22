@@ -428,15 +428,54 @@ func _update_daily_schedule() -> void:
 	if _weather_controller == null and get_parent():
 		_weather_controller = get_parent().get_node_or_null("WeatherController")
 	_schedule_speed = 1.0
-	if _weather_controller and _weather_controller.has_method("is_night"):
-		if bool(_weather_controller.call("is_night")):
-			_schedule_speed = 0.76
+	if _weather_controller:
+		if _weather_controller.has_method("get_day_progress"):
+			_schedule_speed = _get_daily_schedule_speed(float(_weather_controller.call("get_day_progress")))
+		if _weather_controller.has_method("is_night") and bool(_weather_controller.call("is_night")):
+			_schedule_speed *= 0.76
 		if _weather_controller.has_method("get_weather_text"):
 			var weather_text := str(_weather_controller.call("get_weather_text"))
 			if weather_text.begins_with("Гроза"):
 				_schedule_speed *= 0.68
 			elif weather_text.begins_with("Дождь"):
 				_schedule_speed *= 0.88
+
+
+func _get_daily_schedule_speed(day_progress: float) -> float:
+	# Small role-based pace changes make the same routes feel less synchronized.
+	var hour := fposmod(day_progress, 1.0) * 24.0
+	var role := occupation.to_lower()
+	if role.contains("курьер"):
+		if hour >= 7.0 and hour < 10.0:
+			return 1.12
+		if hour >= 13.0 and hour < 16.0:
+			return 0.94
+		if hour >= 17.0 and hour < 20.0:
+			return 1.08
+		if hour < 6.0 or hour >= 22.0:
+			return 0.82
+	elif role.contains("студент"):
+		if hour >= 7.0 and hour < 9.0:
+			return 1.10
+		if hour >= 10.0 and hour < 15.0:
+			return 0.88
+		if hour >= 16.0 and hour < 19.0:
+			return 1.05
+	elif role.contains("продавец") or role.contains("сотрудник кафе"):
+		if hour >= 6.0 and hour < 9.0:
+			return 0.92
+		if hour >= 9.0 and hour < 18.0:
+			return 1.08
+		if hour >= 18.0 and hour < 22.0:
+			return 0.94
+	elif role.contains("турист"):
+		if hour >= 9.0 and hour < 18.0:
+			return 1.12
+		if hour < 7.0 or hour >= 21.0:
+			return 0.82
+	elif hour < 6.0 or hour >= 23.0:
+		return 0.86
+	return 1.0
 
 func _is_crossing_signal_blocked(direction: Vector3) -> bool:
 	var horizontal_direction := direction
