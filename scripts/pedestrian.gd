@@ -37,6 +37,8 @@ var _idle_clock := 0.0
 var _horn_reaction_timer := 0.0
 var _horn_reaction_source := Vector3.ZERO
 var _vehicle_avoidance_timer := 0.0
+var _player_avoidance_timer := 0.0
+var _player_avoidance_direction := Vector3.ZERO
 var _vehicle_avoidance_direction := Vector3.ZERO
 var _emergency_yield_timer := 0.0
 var _emergency_yield_direction := Vector3.ZERO
@@ -80,6 +82,8 @@ func _physics_process(delta: float) -> void:
 		_reaction_scan = 0.48
 		_check_player_proximity()
 	if _update_vehicle_avoidance_reaction(delta):
+		return
+	if _update_player_avoidance_reaction(delta):
 		return
 	if _update_horn_reaction(delta):
 		return
@@ -234,6 +238,49 @@ func react_to_vehicle_approach(vehicle_position: Vector3, travel_direction: Vect
 	_vehicle_avoidance_timer = 0.85
 	_horn_reaction_source = vehicle_position
 	_animation_state = "startled"
+	return true
+
+
+func react_to_player_approach(player_position: Vector3, player_velocity: Vector3) -> bool:
+	var forward := player_velocity
+	forward.y = 0.0
+	var player_speed := forward.length()
+	if player_speed < 3.2:
+		return false
+	forward /= player_speed
+	var offset := global_position - player_position
+	offset.y = 0.0
+	var forward_distance := offset.dot(forward)
+	if forward_distance < 0.4 or forward_distance > 5.0:
+		return false
+	var lateral := offset - forward * forward_distance
+	if lateral.length() > 2.6:
+		return false
+	if lateral.length_squared() < 0.04:
+		lateral = Vector3(forward.z, 0.0, -forward.x)
+	_player_avoidance_direction = lateral.normalized()
+	_player_avoidance_timer = 0.62
+	_animation_state = "startled"
+	return true
+
+
+func _update_player_avoidance_reaction(delta: float) -> bool:
+	if _player_avoidance_timer <= 0.0:
+		return false
+	_player_avoidance_timer = maxf(0.0, _player_avoidance_timer - delta)
+	_animation_state = "startled"
+	var sidestep_speed := 1.35
+	velocity.x = move_toward(velocity.x, _player_avoidance_direction.x * sidestep_speed, 6.0 * delta)
+	velocity.z = move_toward(velocity.z, _player_avoidance_direction.z * sidestep_speed, 6.0 * delta)
+	if is_instance_valid(_visual):
+		_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(-_player_avoidance_direction.x, -_player_avoidance_direction.z), delta * 5.0)
+		_walk_clock += delta * sidestep_speed * 4.0
+		_visual.position.y = absf(sin(_walk_clock)) * 0.025
+	if not is_on_floor():
+		velocity.y -= 18.0 * delta
+	else:
+		velocity.y = -0.15
+	move_and_slide()
 	return true
 
 
@@ -539,6 +586,8 @@ func _check_player_proximity() -> void:
 			nearest_distance = distance
 			nearest_player = candidate
 	_player_distance = nearest_distance if nearest_player else 99999.0
+	if nearest_player and nearest_distance <= 4.5 and nearest_player is CharacterBody3D:
+		react_to_player_approach(nearest_player.global_position, (nearest_player as CharacterBody3D).velocity)
 	if nearest_player and nearest_distance <= 2.8:
 		if not _player_close:
 			_player_close = true
