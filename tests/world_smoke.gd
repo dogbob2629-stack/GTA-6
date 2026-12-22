@@ -545,6 +545,33 @@ func _verify_world() -> void:
 	if bool(stagger_probe.call("react_to_vehicle_approach", Vector3.ZERO, Vector3(0, 0, -1), 12.0)):
 		_fail("Pedestrian reacted to a vehicle approaching from behind.")
 		return
+	if not stagger_probe.has_method("react_to_player_approach") or not stagger_probe.has_method("_update_player_avoidance_reaction"):
+		_fail("Pedestrian running-player avoidance response is missing.")
+		return
+	stagger_probe.global_position = Vector3(1.5, 0.0, -4.0)
+	if not bool(stagger_probe.call("react_to_player_approach", Vector3.ZERO, Vector3(0.0, 0.0, -5.0))):
+		_fail("Pedestrian did not step aside when a player ran directly toward it.")
+		return
+	var player_sidestep: Vector3 = stagger_probe.get("_player_avoidance_direction")
+	if player_sidestep.dot(Vector3.RIGHT) < 0.95 or float(stagger_probe.get("_player_avoidance_timer")) <= 0.0:
+		_fail("Running-player avoidance did not choose a clear lateral step or start its reaction timer.")
+		return
+	stagger_probe.velocity = Vector3.ZERO
+	if not bool(stagger_probe.call("_update_player_avoidance_reaction", 0.1)) or float(stagger_probe.velocity.x) <= 0.0:
+		_fail("Pedestrian running-player reaction did not apply lateral movement.")
+		return
+	stagger_probe.set("_player_avoidance_timer", 0.0)
+	if bool(stagger_probe.call("react_to_player_approach", Vector3.ZERO, Vector3(0.0, 0.0, -2.0))):
+		_fail("Pedestrian sidestepped for a slowly walking player.")
+		return
+	stagger_probe.global_position = Vector3(0.0, 0.0, 4.0)
+	if bool(stagger_probe.call("react_to_player_approach", Vector3.ZERO, Vector3(0.0, 0.0, -5.0))):
+		_fail("Pedestrian sidestepped for a player approaching from behind.")
+		return
+	stagger_probe.global_position = Vector3(4.0, 0.0, -4.0)
+	if bool(stagger_probe.call("react_to_player_approach", Vector3.ZERO, Vector3(0.0, 0.0, -5.0))):
+		_fail("Pedestrian sidestepped for a player outside the forward avoidance corridor.")
+		return
 	if not stagger_probe.has_method("_get_contextual_greeting"):
 		_fail("Pedestrian contextual dialogue helper is missing.")
 		return
