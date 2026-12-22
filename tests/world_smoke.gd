@@ -2268,6 +2268,7 @@ func _verify_world() -> void:
 	if not GameSave.save_game_state(repair_item_state, migration_slot):
 		_fail("Could not prepare the owned-vehicle repair-kit persistence test.")
 		return
+	var previous_player_vehicle: Node3D = player.current_vehicle
 	player.current_vehicle = owned_car
 	var repair_item_result := str(player.call("use_inventory_item", 0))
 	var repaired_item_state: Dictionary = GameSave.load_game_state(migration_slot)
@@ -2280,7 +2281,7 @@ func _verify_world() -> void:
 	if not repair_item_result.begins_with("Использовано:") or not repaired_item_state.get("inventory", []).is_empty() or float(repaired_item_record.get("durability", 0.0)) < 99.5 or float(repaired_item_zones.get("front", 0.0)) < 99.5:
 		_fail("Repair kit did not save its owned-vehicle repair together with inventory consumption.")
 		return
-	player.current_vehicle = null
+	player.current_vehicle = previous_player_vehicle
 	var upgraded_speed := float(owned_car.get("max_speed"))
 	owned_car.call("repair")
 	if not is_equal_approx(float(owned_car.get("max_speed")), upgraded_speed):
