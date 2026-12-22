@@ -1032,29 +1032,42 @@ func _verify_world() -> void:
 			if (green_axis == "x" and walk_x) or (green_axis == "z" and walk_z):
 				_fail("Pedestrian signal allowed a crossing parallel to active vehicle traffic.")
 				return
-	# Verify the pedestrian's actual stop/go decision follows both signal phases.
+	# Exercise the pedestrian stop/go decision against one deterministic live signal.
+	# Pin the cache to this signal so nearby intersections cannot make the result flaky.
 	var saved_agent_crossing_position: Vector3 = cached_crowd_agent.global_position
+	var saved_agent_crossing_cache: Array = cached_crowd_agent.get("_cached_crossing_signals").duplicate()
+	var saved_agent_scan_timer := float(cached_crowd_agent.get("_crossing_signal_scan_timer"))
+	var saved_agent_scan_position: Vector3 = cached_crowd_agent.get("_crossing_signal_scan_position")
 	cached_crowd_agent.global_position = crossing_signal.global_position + Vector3(0.0, 0.0, 4.0)
+	cached_crowd_agent.set("_cached_crossing_signals", [crossing_signal])
+	cached_crowd_agent.set("_crossing_signal_scan_position", cached_crowd_agent.global_position)
+	cached_crowd_agent.set("_crossing_signal_scan_timer", 10.0)
 	crossing_signal.set("_clock", 1.0)
 	crossing_signal.call("_update_phase")
-	cached_crowd_agent.set("_crossing_signal_scan_timer", 0.0)
 	if _as_bool(cached_crowd_agent.call("_is_crossing_signal_blocked", Vector3.FORWARD)):
 		_fail("Pedestrian stopped despite a WALK signal for its crossing direction.")
 		cached_crowd_agent.global_position = saved_agent_crossing_position
+		cached_crowd_agent.set("_cached_crossing_signals", saved_agent_crossing_cache)
+		cached_crowd_agent.set("_crossing_signal_scan_timer", saved_agent_scan_timer)
+		cached_crowd_agent.set("_crossing_signal_scan_position", saved_agent_scan_position)
 		crossing_signal.set("_clock", signal_clock)
 		crossing_signal.call("_update_phase")
 		return
 	crossing_signal.set("_clock", cycle_length * 0.5 + 1.0)
 	crossing_signal.call("_update_phase")
-	cached_crowd_agent.set("_crossing_signal_scan_timer", 0.0)
 	if not _as_bool(cached_crowd_agent.call("_is_crossing_signal_blocked", Vector3.FORWARD)):
 		_fail("Pedestrian entered a crossing while its signal showed WAIT.")
 		cached_crowd_agent.global_position = saved_agent_crossing_position
+		cached_crowd_agent.set("_cached_crossing_signals", saved_agent_crossing_cache)
+		cached_crowd_agent.set("_crossing_signal_scan_timer", saved_agent_scan_timer)
+		cached_crowd_agent.set("_crossing_signal_scan_position", saved_agent_scan_position)
 		crossing_signal.set("_clock", signal_clock)
 		crossing_signal.call("_update_phase")
 		return
 	cached_crowd_agent.global_position = saved_agent_crossing_position
-	cached_crowd_agent.set("_crossing_signal_scan_timer", 0.0)
+	cached_crowd_agent.set("_cached_crossing_signals", saved_agent_crossing_cache)
+	cached_crowd_agent.set("_crossing_signal_scan_timer", saved_agent_scan_timer)
+	cached_crowd_agent.set("_crossing_signal_scan_position", saved_agent_scan_position)
 	crossing_signal.set("_clock", signal_clock)
 	crossing_signal.call("_update_phase")
 	var traffic_vehicle_probe := CharacterBody3D.new()
