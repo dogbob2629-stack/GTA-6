@@ -1747,8 +1747,11 @@ func _save_current_state() -> bool:
 			"position": vehicle.global_position,
 			"rotation": vehicle.global_rotation,
 			"durability": float(vehicle.get("durability")),
+			"damage_zones": vehicle.call("get_damage_zone_data") if vehicle.has_method("get_damage_zone_data") else {},
 			"fuel": float(vehicle.get("fuel")),
-			"upgrades": vehicle.call("get_upgrade_data") if vehicle.has_method("get_upgrade_data") else {}
+			"upgrades": vehicle.call("get_upgrade_data") if vehicle.has_method("get_upgrade_data") else {},
+			"paint_id": str(vehicle.call("get_paint_id")) if vehicle.has_method("get_paint_id") else "factory_red",
+			"nitro_charge": float(vehicle.call("get_nitro_charge")) if vehicle.has_method("get_nitro_charge") else 100.0
 		})
 	state["owned_vehicle_states"] = owned_vehicle_states
 	var boat := get_node_or_null("ViceCoastSpeedboat")
