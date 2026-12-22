@@ -255,7 +255,27 @@ func _show_settings() -> void:
 	_add_slider("Чувствительность камеры", "camera_sensitivity", 0.3, 2.0)
 	_add_slider("Размер джойстика", "joystick_scale", 0.8, 1.3)
 	_add_slider("Прозрачность сенсорных кнопок", "touch_control_opacity", 0.35, 1.0)
+	_add_touch_layout_selector()
 	_add_button("НАЗАД", _show_main_actions)
+
+func _add_touch_layout_selector() -> void:
+	var label := Label.new()
+	label.text = "Раскладка сенсорного управления"
+	root_box.add_child(label)
+	var selector := OptionButton.new()
+	selector.name = "TouchControlLayoutSelector"
+	selector.add_item("Справа — правосторонняя", 0)
+	selector.add_item("Слева — левосторонняя", 1)
+	selector.select(1 if str(GameSave.settings.get("touch_layout", "right")) == "left" else 0)
+	selector.item_selected.connect(func(index: int):
+		GameSave.settings["touch_layout"] = "left" if index == 1 else "right"
+		if not GameSave.save_settings():
+			_show_message("Не удалось сохранить раскладку управления.")
+		for hud in get_tree().get_nodes_in_group("mobile_hud"):
+			if is_instance_valid(hud) and hud.has_method("apply_control_layout"):
+				hud.call("apply_control_layout")
+	)
+	root_box.add_child(selector)
 
 func _add_toggle(caption: String, key: String) -> void:
 	var toggle := CheckBox.new()

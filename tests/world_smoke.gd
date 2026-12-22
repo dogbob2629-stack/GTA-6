@@ -2308,6 +2308,24 @@ func _verify_world() -> void:
 	if not is_equal_approx(action_button_probe.modulate.a, saved_touch_opacity):
 		_fail("Touch control opacity setting did not restore the saved value.")
 		return
+	var saved_touch_layout := str(GameSave.settings.get("touch_layout", "right"))
+	var hud_viewport_width := get_viewport().get_visible_rect().size.x
+	GameSave.settings["touch_layout"] = "left"
+	hud_probe.call("apply_control_layout")
+	if absf(float(joystick_probe.position.x) - (hud_viewport_width - 16.0 - joystick_probe.size.x)) > 0.01 or absf(float(action_button_probe.position.x) - 32.0) > 0.01 or absf(float(hud_probe.get("sprint_button").position.x) - 32.0) > 0.01:
+		_fail("Left-handed touch layout did not move the joystick and action controls to the opposite sides.")
+		GameSave.settings["touch_layout"] = saved_touch_layout
+		hud_probe.call("apply_control_layout")
+		return
+	GameSave.settings["touch_layout"] = "right"
+	hud_probe.call("apply_control_layout")
+	if absf(float(joystick_probe.position.x) - 28.0) > 0.01 or absf(float(action_button_probe.position.x) - (hud_viewport_width - 158.0)) > 0.01:
+		_fail("Right-handed touch layout did not restore the default control positions.")
+		GameSave.settings["touch_layout"] = saved_touch_layout
+		hud_probe.call("apply_control_layout")
+		return
+	GameSave.settings["touch_layout"] = saved_touch_layout
+	hud_probe.call("apply_control_layout")
 	if stamina_bar_probe == null or hud_probe.find_child("StaminaBar", true, false) == null:
 		_fail("Mobile HUD is missing the visual stamina bar.")
 		return

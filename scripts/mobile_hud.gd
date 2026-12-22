@@ -47,6 +47,7 @@ const MAP_SCRIPT = preload("res://scripts/minimap.gd")
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	add_to_group("mobile_hud")
 	_build_ui()
 	get_viewport().size_changed.connect(_layout_ui)
 	_layout_ui()
@@ -557,22 +558,25 @@ func _layout_ui() -> void:
 		journal_button.position = Vector2(size.x - 112, 108)
 	if pause_button:
 		pause_button.position = Vector2(size.x - 112, 154)
+	var left_handed := has_node("/root/GameSave") and str(GameSave.settings.get("touch_layout", "right")) == "left"
+	var primary_controls_x := 32.0 if left_handed else size.x - 158.0
+	var secondary_controls_x := 168.0 if left_handed else size.x - 260.0
 	if sprint_button:
-		sprint_button.position = Vector2(size.x - 158, size.y - 164)
+		sprint_button.position = Vector2(primary_controls_x, size.y - 164)
 	if crouch_button:
-		crouch_button.position = Vector2(size.x - 158, size.y - 264)
+		crouch_button.position = Vector2(primary_controls_x, size.y - 264)
 	if jump_button:
-		jump_button.position = Vector2(size.x - 158, size.y - 214)
+		jump_button.position = Vector2(primary_controls_x, size.y - 214)
 	if horn_button:
-		horn_button.position = Vector2(size.x - 158, size.y - 214)
+		horn_button.position = Vector2(primary_controls_x, size.y - 214)
 	if indicator_left_button:
-		indicator_left_button.position = Vector2(size.x - 260, size.y - 214)
+		indicator_left_button.position = Vector2(secondary_controls_x, size.y - 214)
 	if indicator_right_button:
-		indicator_right_button.position = Vector2(size.x - 260, size.y - 166)
+		indicator_right_button.position = Vector2(secondary_controls_x, size.y - 166)
 	if hazard_button:
-		hazard_button.position = Vector2(size.x - 260, size.y - 118)
+		hazard_button.position = Vector2(secondary_controls_x, size.y - 118)
 	if nitro_button:
-		nitro_button.position = Vector2(size.x - 158, size.y - 264)
+		nitro_button.position = Vector2(primary_controls_x, size.y - 264)
 	if nitro_status_label:
 		nitro_status_label.position = Vector2(size.x - 166, size.y - 286)
 	nitro_status_label.visible = nitro_button.visible
@@ -582,8 +586,11 @@ func _layout_ui() -> void:
 		map_clear_button.position = map_view.position + Vector2(map_view.size.x - 116, 8)
 	camera_pad.position = Vector2(size.x * 0.48, 0)
 	camera_pad.size = Vector2(size.x * 0.52, size.y)
-	joystick.position = Vector2(28, size.y - 178.0 * _joystick_scale)
-	action_button.position = Vector2(size.x - 158, size.y - 112)
+	joystick.position = Vector2(size.x - 16.0 - joystick.size.x, size.y - 178.0 * _joystick_scale) if left_handed else Vector2(28, size.y - 178.0 * _joystick_scale)
+	action_button.position = Vector2(32, size.y - 112) if left_handed else Vector2(size.x - 158, size.y - 112)
+
+func apply_control_layout() -> void:
+	_layout_ui()
 
 func _apply_touch_control_opacity() -> void:
 	var configured_opacity := 1.0
