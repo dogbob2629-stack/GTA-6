@@ -42,6 +42,8 @@ var _arm_nodes: Array[Node3D] = []
 var _leg_nodes: Array[Node3D] = []
 var last_safe_position := Vector3(0, 1.2, 30)
 var _base_look_sensitivity := 0.0035
+var _camera_target_position := Vector3(0.0, 2.2, 6.8)
+@export_range(0.05, 0.6, 0.01) var camera_collision_margin := 0.22
 
 func _ready() -> void:
 	add_to_group("player")
@@ -57,6 +59,7 @@ func _physics_process(delta: float) -> void:
 		message_time -= delta
 	_update_needs(delta)
 	if current_vehicle != null:
+		_update_camera_obstruction(delta)
 		return
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	if mobile_direction.length() > 0.12:
@@ -112,6 +115,8 @@ func _physics_process(delta: float) -> void:
 		if health > 0.0:
 			status_message = "Ты вернулся на ближайший безопасный участок берега."
 			message_time = 4.0
+
+	_update_camera_obstruction(delta)
 
 func _make_character() -> void:
 	visual = Node3D.new()
@@ -214,11 +219,42 @@ func _make_camera() -> void:
 	camera_pivot.position = Vector3(0, 2.4, 0)
 	add_child(camera_pivot)
 	camera = Camera3D.new()
-	camera.position = Vector3(0, 2.2, 6.8)
+	_camera_target_position = Vector3(0, 2.2, 6.8)
+	camera.position = _camera_target_position
 	camera.rotation_degrees.x = -12
 	camera.current = true
 	camera.fov = 72
 	camera_pivot.add_child(camera)
+
+func _update_camera_obstruction(delta: float) -> void:
+	if camera == null or camera_pivot == null or not is_inside_tree():
+		return
+	var ray_origin := camera_pivot.global_position
+	var desired_position := camera_pivot.to_global(_camera_target_position)
+	if ray_origin.distance_squared_to(desired_position) < 0.01:
+		return
+	var query := PhysicsRayQueryParameters3D.create(ray_origin, desired_position)
+	query.collision_mask = 1
+	query.collide_with_areas = false
+	var excluded: Array[RID] = [get_rid()]
+	if is_instance_valid(current_vehicle) and current_vehicle is CollisionObject3D:
+		excluded.append((current_vehicle as CollisionObject3D).get_rid())
+	query.exclude = excluded
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	var target_global := desired_position
+	if not hit.is_empty():
+		var hit_position: Vector3 = hit.get("position", desired_position)
+		var hit_normal: Vector3 = hit.get("normal", Vector3.ZERO)
+		var away_from_surface := hit_normal.normalized()
+		if away_from_surface.length_squared() < 0.01:
+			away_from_surface = (ray_origin - hit_position).normalized()
+		target_global = hit_position + away_from_surface * camera_collision_margin
+		var target_offset := target_global - ray_origin
+		if target_offset.length() < 0.65:
+			target_global = ray_origin + (desired_position - ray_origin).normalized() * 0.65
+	var target_local := camera_pivot.to_local(target_global)
+	var blend_speed := 24.0 if not hit.is_empty() else 10.0
+	camera.position = camera.position.lerp(target_local, clampf(delta * blend_speed, 0.0, 1.0))
 
 func set_mobile_direction(value: Vector2) -> void:
 	mobile_direction = value
@@ -509,7 +545,8 @@ func enter_vehicle(vehicle: Node3D, passenger_mode: bool = false) -> void:
 			child.disabled = true
 	if passenger_mode and camera_pivot and camera:
 		camera_pivot.position = Vector3(0, 1.5, 0)
-		camera.position = Vector3(0, 0.15, -2.8)
+		_camera_target_position = Vector3(0, 0.15, -2.8)
+		camera.position = _camera_target_position
 		camera.rotation = Vector3.ZERO
 		camera.fov = 75.0
 	status_message = "Ты едешь пассажиром. Нажми ДЕЙСТВИЕ, чтобы выйти." if passenger_mode else "Ты за рулём. Управляй джойстиком."
@@ -524,7 +561,8 @@ func exit_vehicle(exit_position: Vector3) -> void:
 			child.disabled = false
 	if _bus_passenger_mode and camera_pivot and camera:
 		camera_pivot.position = Vector3(0, 2.4, 0)
-		camera.position = Vector3(0, 2.2, 6.8)
+		_camera_target_position = Vector3(0, 2.2, 6.8)
+		camera.position = _camera_target_position
 		camera.rotation_degrees.x = -12.0
 		camera.fov = 72.0
 	_bus_passenger_mode = false
