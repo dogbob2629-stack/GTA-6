@@ -2140,7 +2140,31 @@ func _verify_world() -> void:
 	if float(boat.fuel) < 74.0 or not service_state.get("inventory", []).is_empty() or float(service_state.get("watercraft_state", {}).get("fuel", 0.0)) < 74.0:
 		_fail("Premium fuel did not atomically refuel and save the speedboat.")
 		return
+	# Mixed consumables must apply every benefit while consuming only the selected entry.
 	player.current_vehicle = null
+	player.health = 60.0
+	player.stamina = 50.0
+	player.hunger = 40.0
+	player.thirst = 30.0
+	service_state = GameSave.load_game_state(migration_slot)
+	service_state["player_health"] = 60.0
+	service_state["player_stamina"] = 50.0
+	service_state["player_hunger"] = 40.0
+	service_state["player_thirst"] = 30.0
+	service_state["inventory"] = [{"id": "sandwich", "name": "Сэндвич"}, {"id": "water", "name": "Вода"}]
+	if not GameSave.save_game_state(service_state, migration_slot):
+		_fail("Could not prepare the mixed-consumable inventory test.")
+		return
+	var sandwich_result := str(player.call("use_inventory_item", 0))
+	service_state = GameSave.load_game_state(migration_slot)
+	var remaining_consumables: Array = service_state.get("inventory", [])
+	if not sandwich_result.begins_with("Использовано: Сэндвич") or not sandwich_result.contains("СЫТОСТЬ 75%") or not sandwich_result.contains("ВОДА 40%") or float(service_state.get("player_health", 0.0)) < 67.9 or float(service_state.get("player_stamina", 0.0)) < 74.9 or float(service_state.get("player_hunger", 0.0)) < 74.9 or float(service_state.get("player_thirst", 0.0)) < 39.9 or remaining_consumables.size() != 1 or str(remaining_consumables[0].get("id", "")) != "water":
+		_fail("Sandwich use did not persist all recovery effects, feedback and the untouched remaining inventory item.")
+		return
+	player.health = float(service_state.get("player_health", 100.0))
+	player.stamina = float(service_state.get("player_stamina", 100.0))
+	player.hunger = float(service_state.get("player_hunger", 100.0))
+	player.thirst = float(service_state.get("player_thirst", 100.0))
 	service_state = GameSave.load_game_state(migration_slot)
 	service_state["money"] = 2000
 	GameSave.save_game_state(service_state, migration_slot)
