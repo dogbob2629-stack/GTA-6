@@ -248,6 +248,24 @@ func _verify_world() -> void:
 	if float(stamina_probe.get("stamina")) <= stamina_after_sprint:
 		_fail("Stamina did not regenerate after the recovery delay.")
 		return
+	# Carry the frame time left after the recovery cooldown into regeneration.
+	stamina_probe.set("stamina", 40.0)
+	stamina_probe.set("hunger", 100.0)
+	stamina_probe.set("thirst", 100.0)
+	stamina_probe.set("_stamina_recovery_timer", 0.25)
+	stamina_probe.call("_update_stamina", 0.5, false, false)
+	if not is_equal_approx(float(stamina_probe.get("stamina")), 43.75) or not is_equal_approx(float(stamina_probe.get("_stamina_recovery_timer")), 0.0):
+		_fail("Stamina regeneration discarded the frame time remaining after its cooldown.")
+		return
+	# Hunger and thirst penalties must still apply to the carried-over frame time.
+	stamina_probe.set("stamina", 40.0)
+	stamina_probe.set("hunger", 10.0)
+	stamina_probe.set("thirst", 100.0)
+	stamina_probe.set("_stamina_recovery_timer", 0.25)
+	stamina_probe.call("_update_stamina", 0.5, false, false)
+	if not is_equal_approx(float(stamina_probe.get("stamina")), 42.4375):
+		_fail("Low-needs stamina recovery multiplier was not applied after the cooldown.")
+		return
 	stamina_probe.set("stamina", 0.0)
 	stamina_probe.set("_sprint_exhausted", true)
 	if str(stamina_probe.call("get_stamina_status_text")) != " • ПЕРЕДЫШКА":
