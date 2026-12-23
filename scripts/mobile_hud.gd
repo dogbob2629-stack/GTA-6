@@ -559,6 +559,8 @@ func _layout_ui() -> void:
 	if pause_button:
 		pause_button.position = Vector2(size.x - 112, 154)
 	var left_handed := has_node("/root/GameSave") and str(GameSave.settings.get("touch_layout", "right")) == "left"
+	_layout_joystick_scale = _get_layout_joystick_scale(size.x)
+	_apply_joystick_layout_scale()
 	var primary_controls_x := 32.0 if left_handed else size.x - 158.0
 	var secondary_controls_x := 168.0 if left_handed else size.x - 260.0
 	if sprint_button:
@@ -586,7 +588,7 @@ func _layout_ui() -> void:
 		map_clear_button.position = map_view.position + Vector2(map_view.size.x - 116, 8)
 	camera_pad.position = Vector2(size.x * 0.48, 0)
 	camera_pad.size = Vector2(size.x * 0.52, size.y)
-	joystick.position = Vector2(size.x - 16.0 - joystick.size.x, size.y - 178.0 * _joystick_scale) if left_handed else Vector2(28, size.y - 178.0 * _joystick_scale)
+	joystick.position = Vector2(size.x - 16.0 - joystick.size.x, size.y - 178.0 * _layout_joystick_scale) if left_handed else Vector2(28, size.y - 178.0 * _layout_joystick_scale)
 	action_button.position = Vector2(32, size.y - 112) if left_handed else Vector2(size.x - 158, size.y - 112)
 
 func apply_control_layout() -> void:
@@ -616,6 +618,23 @@ func _apply_joystick_scale() -> void:
 	_joystick_base.size = Vector2.ONE * 142.0 * _joystick_scale
 	_joystick_base.position = Vector2.ONE * 4.0 * _joystick_scale
 	knob.size = Vector2.ONE * 58.0 * _joystick_scale
+	knob.position = (joystick.size - knob.size) * 0.5
+
+func _get_layout_joystick_scale(viewport_width: float) -> float:
+	# Keep the joystick and action button in separate touch zones on compact phones.
+	var action_width := float(action_button.custom_minimum_size.x) if is_instance_valid(action_button) else 126.0
+	var available_width := viewport_width - 28.0 - 32.0 - action_width - 24.0
+	var fit_scale := clampf(available_width / 150.0, 0.55, 1.3)
+	return minf(_joystick_scale, fit_scale)
+
+func _apply_joystick_layout_scale() -> void:
+	if not is_instance_valid(joystick) or not is_instance_valid(_joystick_base) or not is_instance_valid(knob):
+		return
+	joystick.custom_minimum_size = Vector2.ONE * 150.0 * _layout_joystick_scale
+	joystick.size = joystick.custom_minimum_size
+	_joystick_base.size = Vector2.ONE * 142.0 * _layout_joystick_scale
+	_joystick_base.position = Vector2.ONE * 4.0 * _layout_joystick_scale
+	knob.size = Vector2.ONE * 58.0 * _layout_joystick_scale
 	knob.position = (joystick.size - knob.size) * 0.5
 
 func _on_joystick_input(event: InputEvent) -> void:
