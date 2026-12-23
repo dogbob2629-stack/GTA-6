@@ -347,16 +347,23 @@ func _can_sprint(sprint_requested: bool, is_moving: bool, is_crouching: bool) ->
 
 
 func _update_stamina(delta: float, _sprint_requested: bool, is_sprinting: bool) -> void:
+	var elapsed := maxf(delta, 0.0)
+	if elapsed <= 0.0:
+		return
 	if is_sprinting:
-		stamina = maxf(0.0, stamina - stamina_drain * maxf(delta, 0.0))
+		stamina = maxf(0.0, stamina - stamina_drain * elapsed)
 		_stamina_recovery_timer = _get_stamina_recovery_delay()
 		if stamina <= 1.0:
 			_sprint_exhausted = true
 		return
 	if _stamina_recovery_timer > 0.0:
-		_stamina_recovery_timer = maxf(0.0, _stamina_recovery_timer - maxf(delta, 0.0))
+		var cooldown_elapsed := minf(_stamina_recovery_timer, elapsed)
+		_stamina_recovery_timer = maxf(0.0, _stamina_recovery_timer - cooldown_elapsed)
+		elapsed -= cooldown_elapsed
+	if elapsed <= 0.0:
 		return
-	stamina = minf(max_stamina, stamina + stamina_regeneration * _get_needs_stamina_regeneration_multiplier() * maxf(delta, 0.0))
+	var recovery_multiplier := _get_needs_stamina_regeneration_multiplier()
+	stamina = minf(max_stamina, stamina + stamina_regeneration * recovery_multiplier * elapsed)
 
 
 func get_stamina_status_text() -> String:
