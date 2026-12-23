@@ -859,6 +859,29 @@ func _purchase_shop_item(shop: Node, item_index: int) -> void:
 		info_label.text = result
 
 
+
+func _format_mission_journal_objective(mission_point: Node, state: Dictionary) -> String:
+	var lines: Array[String] = [
+		str(mission_point.get("title")),
+		str(mission_point.get("description"))
+	]
+	var mission_id := str(mission_point.get("mission_id", ""))
+	var mission_steps: Array = mission_point.get("mission_steps")
+	if not mission_steps.is_empty():
+		var progress: Dictionary = state.get("mission_objective_steps", {})
+		var step_index := clampi(int(progress.get(mission_id, 0)), 0, mission_steps.size() - 1)
+		var step_data: Dictionary = mission_steps[step_index]
+		lines.append("Текущий этап %d/%d: %s" % [
+			step_index + 1,
+			mission_steps.size(),
+			str(step_data.get("title", "Этап %d" % (step_index + 1)))
+		])
+	lines.append("Действие: %s  •  Награда: $%d" % [
+		str(mission_point.get("action_label")),
+		int(mission_point.get("reward"))
+	])
+	return "\n".join(lines)
+
 func open_mission_journal() -> void:
 	if shop_panel and is_instance_valid(shop_panel):
 		shop_panel.queue_free()
@@ -928,12 +951,7 @@ func open_mission_journal() -> void:
 		active_description.text = "Ищи активную цель на карте."
 		for mission_point in get_tree().get_nodes_in_group("mission_points"):
 			if is_instance_valid(mission_point) and str(mission_point.get("mission_id")) == active_id:
-				active_description.text = "%s\n%s\nДействие: %s  •  Награда: $%d" % [
-					str(mission_point.get("title")),
-					str(mission_point.get("description")),
-					str(mission_point.get("action_label")),
-					int(mission_point.get("reward"))
-				]
+				active_description.text = _format_mission_journal_objective(mission_point, state)
 				break
 	active_box.add_child(active_description)
 	var scroll := ScrollContainer.new()
