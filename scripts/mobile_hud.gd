@@ -8,6 +8,7 @@ var joystick: Control
 var knob: ColorRect
 var _joystick_base: ColorRect
 var _joystick_scale := 1.0
+var _layout_joystick_scale := 1.0
 var _touch_control_opacity := 1.0
 var action_button: Button
 var info_label: Label
