@@ -7,6 +7,10 @@ var player_ref: Node3D
 var waypoint: Variant = null
 var expanded := false
 var _refresh_clock := 0.0
+var _poi_refresh_clock := 0.0
+var _cached_pois: Array[Dictionary] = []
+
+const POI_REFRESH_INTERVAL := 0.48
 
 const MAP_LIMIT := 145.0
 const LANDMARKS := [
@@ -26,9 +30,45 @@ const LANDMARKS := [
 
 func _process(delta: float) -> void:
 	_refresh_clock += delta
+	_poi_refresh_clock += delta
+	if _poi_refresh_clock >= POI_REFRESH_INTERVAL:
+		_poi_refresh_clock = fmod(_poi_refresh_clock, POI_REFRESH_INTERVAL)
+		_refresh_poi_cache()
 	if _refresh_clock >= 0.12:
-		_refresh_clock = 0.0
+		_refresh_clock = fmod(_refresh_clock, 0.12)
 		queue_redraw()
+
+func _refresh_poi_cache() -> void:
+	_cached_pois.clear()
+	if not is_instance_valid(player_ref) or not player_ref.is_inside_tree():
+		return
+	var tree := player_ref.get_tree()
+	for mission_point in _get_active_mission_points():
+		_add_cached_poi(mission_point, Color(0.30, 0.88, 1.0), "МИССИЯ")
+	_cache_poi_group(tree, "shops", Color(0.25, 0.88, 0.92), "МАГАЗИН")
+	_cache_poi_group(tree, "garages", Color(1.0, 0.58, 0.22), "ГАРАЖ")
+	_cache_poi_group(tree, "side_activities", Color(0.98, 0.82, 0.30), "РАБОТА", true)
+	_cache_poi_group(tree, "city_events", Color(0.25, 0.92, 0.68), "СОБЫТИЕ")
+	_cache_poi_group(tree, "discoveries", Color(0.72, 0.58, 1.0), "СЕКРЕТ", false, true)
+	_cache_poi_group(tree, "watercraft", Color(0.20, 0.72, 1.0), "КАТЕР")
+	_cache_poi_group(tree, "marina_services", Color(1.0, 0.68, 0.22), "СЕРВИС КАТЕРА")
+
+func _cache_poi_group(tree: SceneTree, group_name: String, color: Color, label: String, require_visible: bool = false, require_found: bool = false) -> void:
+	for poi in tree.get_nodes_in_group(group_name):
+		if not is_instance_valid(poi) or not poi is Node3D or not poi.is_inside_tree():
+			continue
+		if require_visible and not poi.visible:
+			continue
+		if require_found and not bool(poi.get("found")):
+			continue
+		_add_cached_poi(poi, color, label)
+
+func _add_cached_poi(poi: Node3D, color: Color, label: String) -> void:
+	_cached_pois.append({
+		"position": Vector2(poi.global_position.x, poi.global_position.z),
+		"color": color,
+		"label": label
+	})
 
 func set_waypoint(position: Variant) -> void:
 	waypoint = position
@@ -100,33 +140,9 @@ func _draw() -> void:
 		var wp := _map_point(Vector2(waypoint.x, waypoint.z), center, scale_value)
 		draw_circle(wp, 7.0 if expanded else 5.0, Color(1.0, 0.25, 0.22, 0.30))
 		draw_arc(wp, 6.0 if expanded else 4.5, 0.0, TAU, 24, Color(1.0, 0.35, 0.28), 2.0)
-	# Active story objectives are visible even when the map is not expanded.
-	for mission_point in _get_active_mission_points():
-		_draw_poi(Vector2(mission_point.global_position.x, mission_point.global_position.z), center, scale_value, Color(0.30, 0.88, 1.0), "МИССИЯ" if expanded else "")
-	# Live points of interest: shops, garage, job boards and unlocked secrets.
-	if is_instance_valid(player_ref):
-		var tree := player_ref.get_tree()
-		for shop in tree.get_nodes_in_group("shops"):
-			if is_instance_valid(shop) and shop.is_inside_tree():
-				_draw_poi(Vector2(shop.global_position.x, shop.global_position.z), center, scale_value, Color(0.25, 0.88, 0.92), "МАГАЗИН" if expanded else "")
-		for garage in tree.get_nodes_in_group("garages"):
-			if is_instance_valid(garage) and garage.is_inside_tree():
-				_draw_poi(Vector2(garage.global_position.x, garage.global_position.z), center, scale_value, Color(1.0, 0.58, 0.22), "ГАРАЖ" if expanded else "")
-		for board in tree.get_nodes_in_group("side_activities"):
-			if is_instance_valid(board) and board.is_inside_tree() and board.visible:
-				_draw_poi(Vector2(board.global_position.x, board.global_position.z), center, scale_value, Color(0.98, 0.82, 0.30), "РАБОТА" if expanded else "")
-		for event_node in tree.get_nodes_in_group("city_events"):
-			if is_instance_valid(event_node) and event_node.is_inside_tree():
-				_draw_poi(Vector2(event_node.global_position.x, event_node.global_position.z), center, scale_value, Color(0.25, 0.92, 0.68), "СОБЫТИЕ" if expanded else "")
-		for secret in tree.get_nodes_in_group("discoveries"):
-			if is_instance_valid(secret) and secret.is_inside_tree() and bool(secret.get("found")):
-				_draw_poi(Vector2(secret.global_position.x, secret.global_position.z), center, scale_value, Color(0.72, 0.58, 1.0), "СЕКРЕТ" if expanded else "")
-		for boat in tree.get_nodes_in_group("watercraft"):
-			if is_instance_valid(boat) and boat.is_inside_tree():
-				_draw_poi(Vector2(boat.global_position.x, boat.global_position.z), center, scale_value, Color(0.20, 0.72, 1.0), "КАТЕР" if expanded else "")
-		for service in tree.get_nodes_in_group("marina_services"):
-			if is_instance_valid(service) and service.is_inside_tree():
-				_draw_poi(Vector2(service.global_position.x, service.global_position.z), center, scale_value, Color(1.0, 0.68, 0.22), "СЕРВИС КАТЕРА" if expanded else "")
+	# Dynamic points are sampled at a lower rate than map drawing to reduce scene-tree scans on mobile.
+	for poi in _cached_pois:
+		_draw_poi(poi.position, center, scale_value, poi.color, str(poi.label) if expanded else "")
 	if expanded:
 		draw_string(ThemeDB.fallback_font, Vector2(12, size.y - 12), "● игрок   ● цель   ● магазин   ● работа   ● событие   ● катер   ● сервис катера", HORIZONTAL_ALIGNMENT_LEFT, size.x - 24, 10, Color(0.88, 0.94, 0.96))
 	# Player marker and facing direction.

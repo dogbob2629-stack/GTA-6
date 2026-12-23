@@ -17,6 +17,7 @@ const VEHICLE_SCRIPT = preload("res://scripts/vehicle.gd")
 const POLICE_SCRIPT = preload("res://scripts/police_unit.gd")
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const MINIMAP_SCRIPT = preload("res://scripts/minimap.gd")
+const DISCOVERY_SCRIPT = preload("res://scripts/discovery.gd")
 
 var world: Node3D
 
@@ -79,9 +80,84 @@ func _verify_world() -> void:
 	if not active_map_points.has(active_map_mission) or active_map_points.has(inactive_map_mission):
 		_fail("Map mission markers must include active objectives and hide inactive objectives.")
 		return
+	var map_shop_probe := Node3D.new()
+	map_shop_probe.add_to_group("shops")
+	world.add_child(map_shop_probe)
+	map_shop_probe.global_position = Vector3(123.0, 0.0, 124.0)
+	var map_garage_probe := Node3D.new()
+	map_garage_probe.add_to_group("garages")
+	world.add_child(map_garage_probe)
+	map_garage_probe.global_position = Vector3(122.0, 0.0, 124.0)
+	var map_activity_probe := Node3D.new()
+	map_activity_probe.add_to_group("side_activities")
+	world.add_child(map_activity_probe)
+	map_activity_probe.global_position = Vector3(121.0, 0.0, 124.0)
+	var hidden_activity_probe := Node3D.new()
+	hidden_activity_probe.add_to_group("side_activities")
+	hidden_activity_probe.visible = false
+	world.add_child(hidden_activity_probe)
+	hidden_activity_probe.global_position = Vector3(120.0, 0.0, 124.0)
+	var map_event_probe := Node3D.new()
+	map_event_probe.add_to_group("city_events")
+	world.add_child(map_event_probe)
+	map_event_probe.global_position = Vector3(119.0, 0.0, 124.0)
+	var found_secret_probe := Area3D.new()
+	found_secret_probe.set_script(DISCOVERY_SCRIPT)
+	world.add_child(found_secret_probe)
+	found_secret_probe.global_position = Vector3(118.0, 0.0, 124.0)
+	found_secret_probe.set("found", true)
+	var hidden_secret_probe := Area3D.new()
+	hidden_secret_probe.set_script(DISCOVERY_SCRIPT)
+	world.add_child(hidden_secret_probe)
+	hidden_secret_probe.global_position = Vector3(117.0, 0.0, 124.0)
+	var map_boat_probe := Node3D.new()
+	map_boat_probe.add_to_group("watercraft")
+	world.add_child(map_boat_probe)
+	map_boat_probe.global_position = Vector3(116.0, 0.0, 124.0)
+	var map_service_probe := Node3D.new()
+	map_service_probe.add_to_group("marina_services")
+	world.add_child(map_service_probe)
+	map_service_probe.global_position = Vector3(115.0, 0.0, 124.0)
+	await get_tree().process_frame
+	mission_map_probe.call("_refresh_poi_cache")
+	var cached_map_pois: Array = mission_map_probe.get("_cached_pois")
+	var cached_map_labels: Dictionary = {}
+	var cached_hidden_markers := false
+	for cached_poi in cached_map_pois:
+		cached_map_labels[str(cached_poi.get("label", ""))] = true
+		var cached_position: Vector2 = cached_poi.get("position", Vector2.ZERO)
+		if cached_position.distance_to(Vector2(120.0, 124.0)) < 0.1 or cached_position.distance_to(Vector2(117.0, 124.0)) < 0.1:
+			cached_hidden_markers = true
+	for required_label in ["МИССИЯ", "МАГАЗИН", "ГАРАЖ", "РАБОТА", "СОБЫТИЕ", "СЕКРЕТ", "КАТЕР", "СЕРВИС КАТЕРА"]:
+		if not cached_map_labels.has(required_label):
+			_fail("Map POI cache is missing the expected marker category: " + required_label)
+			return
+	if cached_hidden_markers:
+		_fail("Map POI cache must omit hidden activity boards and undiscovered secrets.")
+		return
+	map_shop_probe.global_position = Vector3(124.0, 0.0, 125.0)
+	var cached_before_refresh := false
+	for cached_poi in cached_map_pois:
+		var cached_position: Vector2 = cached_poi.get("position", Vector2.ZERO)
+		if cached_position.distance_to(Vector2(123.0, 124.0)) < 0.1:
+			cached_before_refresh = true
+	if not cached_before_refresh:
+		_fail("Map POI cache should remain stable between scheduled refreshes.")
+		return
+	mission_map_probe.call("_refresh_poi_cache")
+	var cached_after_refresh := false
+	for cached_poi in mission_map_probe.get("_cached_pois"):
+		var cached_position: Vector2 = cached_poi.get("position", Vector2.ZERO)
+		if cached_position.distance_to(Vector2(124.0, 125.0)) < 0.1:
+			cached_after_refresh = true
+	if not cached_after_refresh:
+		_fail("Map POI cache did not pick up a moved point after refresh.")
+		return
 	mission_map_probe.free()
 	active_map_mission.free()
 	inactive_map_mission.free()
+	for map_probe_node in [map_shop_probe, map_garage_probe, map_activity_probe, hidden_activity_probe, map_event_probe, found_secret_probe, hidden_secret_probe, map_boat_probe, map_service_probe]:
+		map_probe_node.free()
 	var needs_probe := PLAYER_SCRIPT.new() as CharacterBody3D
 	needs_probe.hunger = 100.0
 	needs_probe.thirst = 100.0
