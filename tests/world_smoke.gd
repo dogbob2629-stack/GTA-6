@@ -2372,6 +2372,35 @@ func _verify_world() -> void:
 		_fail("Tuning costs or master tuner reward were not recorded correctly.")
 		return
 	player.current_vehicle = null
+	# Exercise the same owned-vehicle respawn path used when a saved game is opened.
+	owned_car.global_position = Vector3(24.0, 0.1, 31.0)
+	owned_car.global_rotation = Vector3(0.0, 0.42, 0.0)
+	owned_car.set_durability(72.0)
+	owned_car.call("set_damage_zone_data", {"front": 41.0, "rear": 92.0, "left": 76.0, "right": 83.0})
+	owned_car.set("fuel", 46.0)
+	owned_car.call("apply_upgrades", {"engine": 2, "handling": 1, "brakes": 2, "tires": 1})
+	owned_car.call("set_nitro_charge", 33.0)
+	if not bool(world.call("_save_current_state")):
+		_fail("Could not save the owned vehicle before the reload round-trip test.")
+		return
+	var expected_reload_position: Vector3 = owned_car.global_position
+	var expected_reload_rotation: Vector3 = owned_car.global_rotation
+	owned_car.queue_free()
+	await get_tree().process_frame
+	garage_node.call("spawn_owned_vehicles")
+	var reloaded_owned_car: Node3D
+	for reloaded_candidate in get_tree().get_nodes_in_group("vehicles"):
+		if is_instance_valid(reloaded_candidate) and str(reloaded_candidate.get("owner_vehicle_id")) == "sunset_gt":
+			reloaded_owned_car = reloaded_candidate as Node3D
+			break
+	if reloaded_owned_car == null:
+		_fail("Owned vehicle was not respawned from its saved state after reload.")
+		return
+	var reloaded_zones: Dictionary = reloaded_owned_car.call("get_damage_zone_data")
+	var reloaded_upgrades: Dictionary = reloaded_owned_car.call("get_upgrade_data")
+	if reloaded_owned_car.global_position.distance_to(expected_reload_position) > 0.02 or reloaded_owned_car.global_rotation.distance_to(expected_reload_rotation) > 0.02 or not is_equal_approx(float(reloaded_owned_car.get("durability")), 72.0) or not is_equal_approx(float(reloaded_zones.get("front", 0.0)), 41.0) or not is_equal_approx(float(reloaded_zones.get("rear", 0.0)), 92.0) or not is_equal_approx(float(reloaded_zones.get("left", 0.0)), 76.0) or not is_equal_approx(float(reloaded_zones.get("right", 0.0)), 83.0) or not is_equal_approx(float(reloaded_owned_car.get("fuel")), 46.0) or int(reloaded_upgrades.get("engine", 0)) != 2 or int(reloaded_upgrades.get("handling", 0)) != 1 or int(reloaded_upgrades.get("brakes", 0)) != 2 or int(reloaded_upgrades.get("tires", 0)) != 1 or str(reloaded_owned_car.call("get_paint_id")) != "ocean_blue" or not is_equal_approx(float(reloaded_owned_car.call("get_nitro_charge")), 33.0):
+		_fail("Owned vehicle reload did not restore its position, condition, fuel, upgrades, paint and nitro charge.")
+		return
 	var city_event_probe := CITY_EVENT_SCRIPT.new() as Node3D
 	city_event_probe.configure("smoke_route", "Проверка маршрута", "Тест", 100, Vector3(0, 0, 0), Vector3(20, 0, 10), Color.CYAN)
 	var first_event_stage: Vector3 = city_event_probe.call("_checkpoint_position_for_stage", 0)
