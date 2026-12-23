@@ -865,7 +865,7 @@ func _format_mission_journal_objective(mission_point: Node, state: Dictionary) -
 		str(mission_point.get("title")),
 		str(mission_point.get("description"))
 	]
-	var mission_id := str(mission_point.get("mission_id", ""))
+	var mission_id := str(mission_point.get("mission_id"))
 	var mission_steps: Array = mission_point.get("mission_steps")
 	if not mission_steps.is_empty():
 		var progress: Dictionary = state.get("mission_objective_steps", {})
