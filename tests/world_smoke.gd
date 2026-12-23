@@ -2496,6 +2496,24 @@ func _verify_world() -> void:
 	print("CI CHECKPOINT: vehicle systems checks complete")
 	var hud_probe := MOBILE_HUD_SCRIPT.new() as CanvasLayer
 	add_child(hud_probe)
+	var journal_mission: Node
+	for mission_candidate in get_tree().get_nodes_in_group("mission_points"):
+		if is_instance_valid(mission_candidate) and str(mission_candidate.get("mission_id")) == "hotel_guest":
+			journal_mission = mission_candidate
+			break
+	if journal_mission == null:
+		_fail("Story journal test could not find the multi-stage hotel mission.")
+		return
+	var journal_state := {"mission_objective_steps": {"hotel_guest": 1}}
+	var journal_objective := str(hud_probe.call("_format_mission_journal_objective", journal_mission, journal_state))
+	if not journal_objective.contains("Текущий этап 2/2: Проверить запись в журнале") or not journal_objective.contains("Награда: $2200"):
+		_fail("Story journal did not show the saved current objective stage and mission reward.")
+		return
+	var first_journal_state := {"mission_objective_steps": {"hotel_guest": 0}}
+	var first_journal_objective := str(hud_probe.call("_format_mission_journal_objective", journal_mission, first_journal_state))
+	if not first_journal_objective.contains("Текущий этап 1/2: Поговорить с постояльцем"):
+		_fail("Story journal did not show the first stage before any objective progress.")
+		return
 	var live_menu_probe := MENU_SCRIPT.new() as Control
 	add_child(live_menu_probe)
 	live_menu_probe.call("_show_settings")
