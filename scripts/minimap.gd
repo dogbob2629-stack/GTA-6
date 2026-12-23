@@ -100,6 +100,9 @@ func _draw() -> void:
 		var wp := _map_point(Vector2(waypoint.x, waypoint.z), center, scale_value)
 		draw_circle(wp, 7.0 if expanded else 5.0, Color(1.0, 0.25, 0.22, 0.30))
 		draw_arc(wp, 6.0 if expanded else 4.5, 0.0, TAU, 24, Color(1.0, 0.35, 0.28), 2.0)
+	# Active story objectives are visible even when the map is not expanded.
+	for mission_point in _get_active_mission_points():
+		_draw_poi(Vector2(mission_point.global_position.x, mission_point.global_position.z), center, scale_value, Color(0.30, 0.88, 1.0), "МИССИЯ" if expanded else "")
 	# Live points of interest: shops, garage, job boards and unlocked secrets.
 	if is_instance_valid(player_ref):
 		var tree := player_ref.get_tree()
@@ -141,6 +144,15 @@ func _draw() -> void:
 	# North marker and frame.
 	draw_string(ThemeDB.fallback_font, Vector2(center.x - 4, 13), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.95, 0.98, 1.0))
 	draw_arc(center, island_size + 5.0, 0.0, TAU, 64, Color(0.55, 0.78, 0.88, 0.9), 1.5)
+
+func _get_active_mission_points() -> Array[Node3D]:
+	var active_points: Array[Node3D] = []
+	if not is_instance_valid(player_ref):
+		return active_points
+	for mission_point in player_ref.get_tree().get_nodes_in_group("mission_points"):
+		if is_instance_valid(mission_point) and mission_point is Node3D and mission_point.is_inside_tree() and mission_point.visible:
+			active_points.append(mission_point)
+	return active_points
 
 func _draw_poi(world_xz: Vector2, center: Vector2, scale_value: float, color: Color, label: String) -> void:
 	var point := _map_point(world_xz, center, scale_value)

@@ -16,6 +16,7 @@ const PEDESTRIAN_SCRIPT = preload("res://scripts/pedestrian.gd")
 const VEHICLE_SCRIPT = preload("res://scripts/vehicle.gd")
 const POLICE_SCRIPT = preload("res://scripts/police_unit.gd")
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
+const MINIMAP_SCRIPT = preload("res://scripts/minimap.gd")
 
 var world: Node3D
 
@@ -62,6 +63,25 @@ func _verify_world() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	print("CI CHECKPOINT: world initialization frames complete")
+	var mission_map_probe := Control.new()
+	mission_map_probe.set_script(MINIMAP_SCRIPT)
+	mission_map_probe.set("player_ref", world.get("player"))
+	world.add_child(mission_map_probe)
+	var active_map_mission := Node3D.new()
+	active_map_mission.add_to_group("mission_points")
+	world.add_child(active_map_mission)
+	var inactive_map_mission := Node3D.new()
+	inactive_map_mission.add_to_group("mission_points")
+	inactive_map_mission.visible = false
+	world.add_child(inactive_map_mission)
+	await get_tree().process_frame
+	var active_map_points: Array = mission_map_probe.call("_get_active_mission_points")
+	if not active_map_points.has(active_map_mission) or active_map_points.has(inactive_map_mission):
+		_fail("Map mission markers must include active objectives and hide inactive objectives.")
+		return
+	mission_map_probe.free()
+	active_map_mission.free()
+	inactive_map_mission.free()
 	var needs_probe := PLAYER_SCRIPT.new() as CharacterBody3D
 	needs_probe.hunger = 100.0
 	needs_probe.thirst = 100.0
