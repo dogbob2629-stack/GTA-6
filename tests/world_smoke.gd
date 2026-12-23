@@ -2470,6 +2470,25 @@ func _verify_world() -> void:
 	var live_menu_probe := MENU_SCRIPT.new() as Control
 	add_child(live_menu_probe)
 	live_menu_probe.call("_show_settings")
+	var joystick_size_slider := live_menu_probe.find_child("Setting_joystick_scale", true, false) as HSlider
+	if joystick_size_slider == null:
+		_fail("Settings screen is missing the joystick-size slider.")
+		return
+	var saved_live_joystick_scale := float(GameSave.settings.get("joystick_scale", 1.0))
+	joystick_size_slider.value = 1.2
+	var live_joystick := hud_probe.get("joystick") as Control
+	if not is_equal_approx(float(hud_probe.get("_joystick_scale")), 1.2) or live_joystick == null or not is_equal_approx(live_joystick.size.x, 150.0 * float(hud_probe.get("_layout_joystick_scale"))):
+		_fail("Changing joystick size in settings did not update the active mobile HUD immediately.")
+		GameSave.settings["joystick_scale"] = saved_live_joystick_scale
+		hud_probe.call("_apply_joystick_scale")
+		hud_probe.call("apply_control_layout")
+		live_menu_probe.free()
+		return
+	joystick_size_slider.value = saved_live_joystick_scale
+	if not is_equal_approx(float(hud_probe.get("_joystick_scale")), saved_live_joystick_scale):
+		_fail("Restoring joystick size in settings did not update the active mobile HUD.")
+		live_menu_probe.free()
+		return
 	var opacity_slider := live_menu_probe.find_child("Setting_touch_control_opacity", true, false) as HSlider
 	if opacity_slider == null:
 		_fail("Settings screen is missing the touch-control opacity slider.")

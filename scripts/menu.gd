@@ -306,6 +306,13 @@ func _add_slider(caption: String, key: String, minimum: float = 0.0, maximum: fl
 			for player in get_tree().get_nodes_in_group("player"):
 				if is_instance_valid(player) and player.has_method("set_camera_sensitivity"):
 					player.call("set_camera_sensitivity", value)
+		elif key == "joystick_scale":
+			for hud in get_tree().get_nodes_in_group("mobile_hud"):
+				if is_instance_valid(hud):
+					if hud.has_method("_apply_joystick_scale"):
+						hud.call("_apply_joystick_scale")
+					if hud.has_method("apply_control_layout"):
+						hud.call("apply_control_layout")
 		elif key == "touch_control_opacity":
 			for hud in get_tree().get_nodes_in_group("mobile_hud"):
 				if is_instance_valid(hud) and hud.has_method("_apply_touch_control_opacity"):
