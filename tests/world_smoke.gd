@@ -2469,6 +2469,11 @@ func _verify_world() -> void:
 	if joystick_probe.size.distance_to(Vector2.ONE * 150.0 * saved_joystick_scale) > 0.01:
 		_fail("Mobile joystick did not restore the saved scale.")
 		return
+	var compact_joystick_scale := float(hud_probe.call("_get_layout_joystick_scale", 320.0))
+	var compact_touch_width := 150.0 * compact_joystick_scale
+	if compact_touch_width + 24.0 + float(action_button_probe.custom_minimum_size.x) + 60.0 > 320.0 + 0.01:
+		_fail("Compact-phone touch layout allows the joystick and action button to overlap.")
+		return
 	var saved_touch_opacity := float(GameSave.settings.get("touch_control_opacity", 1.0))
 	GameSave.settings["touch_control_opacity"] = 0.55
 	hud_probe.call("_apply_touch_control_opacity")
