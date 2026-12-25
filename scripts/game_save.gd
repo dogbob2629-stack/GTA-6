@@ -140,6 +140,46 @@ func _sanitize_dictionary_array(value: Variant) -> Array:
 	return result
 
 
+func _sanitize_owned_vehicle_states(value: Variant) -> Array:
+	var result: Array = []
+	var indices_by_id: Dictionary = {}
+	if not value is Array:
+		return result
+	for entry in value:
+		if not entry is Dictionary:
+			continue
+		var record: Dictionary = entry.duplicate(true)
+		var vehicle_id := str(record.get("id", "")).strip_edges()
+		if vehicle_id.is_empty():
+			continue
+		record["id"] = vehicle_id
+		for field in ["position", "rotation"]:
+			var vector_value: Variant = record.get(field, null)
+			if vector_value != null and (not vector_value is Vector3 or not is_finite(vector_value.x) or not is_finite(vector_value.y) or not is_finite(vector_value.z)):
+				record.erase(field)
+		for field in ["durability", "fuel", "nitro_charge"]:
+			record[field] = clampf(_finite_number(record.get(field, 100.0), 100.0), 0.0, 100.0)
+		var damage_value: Variant = record.get("damage_zones", null)
+		if damage_value is Dictionary:
+			var damage_zones: Dictionary = damage_value.duplicate(true)
+			for zone in ["front", "rear", "left", "right"]:
+				damage_zones[zone] = clampf(_finite_number(damage_zones.get(zone, 100.0), 100.0), 0.0, 100.0)
+			record["damage_zones"] = damage_zones
+		var upgrades_value: Variant = record.get("upgrades", null)
+		if upgrades_value is Dictionary:
+			var upgrades: Dictionary = upgrades_value.duplicate(true)
+			for upgrade in ["engine", "handling", "brakes", "tires"]:
+				upgrades[upgrade] = clampi(int(_finite_number(upgrades.get(upgrade, 0), 0.0)), 0, 3)
+			record["upgrades"] = upgrades
+		var paint_id := str(record.get("paint_id", "factory_red")).strip_edges()
+		record["paint_id"] = paint_id if not paint_id.is_empty() else "factory_red"
+		if indices_by_id.has(vehicle_id):
+			result[int(indices_by_id[vehicle_id])] = record
+		else:
+			indices_by_id[vehicle_id] = result.size()
+			result.append(record)
+	return result
+
 func _sanitize_resident_contacts(value: Variant) -> Array:
 	var contacts_by_id: Dictionary = {}
 	var ordered_ids: Array[String] = []
@@ -205,7 +245,8 @@ func _normalize_state(raw_state: Dictionary) -> Dictionary:
 			state[key] = _default_state()[key]
 	for key in ["owned_vehicles", "completed_activities", "known_residents"]:
 		state[key] = _sanitize_string_array(state.get(key, []))
-	for key in ["owned_vehicle_states", "inventory", "mission_history", "achievement_history", "discovery_history"]:
+	state["owned_vehicle_states"] = _sanitize_owned_vehicle_states(state.get("owned_vehicle_states", []))
+	for key in ["inventory", "mission_history", "achievement_history", "discovery_history"]:
 		state[key] = _sanitize_dictionary_array(state.get(key, []))
 	state["resident_contacts"] = _sanitize_resident_contacts(state.get("resident_contacts", []))
 
