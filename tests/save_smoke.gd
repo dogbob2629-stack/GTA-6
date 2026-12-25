@@ -99,7 +99,7 @@ func _run_save_smoke_test() -> void:
 	if normalized_state.get("inventory", []).size() != 1 or normalized_state.get("owned_vehicles", []).size() != 1 or normalized_state.get("mission_history", []).size() != 100:
 		_fail("Save normalization did not filter malformed entries, deduplicate IDs and bound history.")
 		return
- 	var normalized_vehicle_states: Array = normalized_state.get("owned_vehicle_states", [])
+	var normalized_vehicle_states: Array = normalized_state.get("owned_vehicle_states", [])
 	if normalized_vehicle_states.size() != 1:
 		_fail("Owned vehicle save normalization did not deduplicate records by vehicle ID.")
 		return
