@@ -69,6 +69,10 @@ func _run_save_smoke_test() -> void:
 	malformed_state["mission_objective_steps"] = {"intro_city": -8}
 	malformed_state["inventory"] = ["broken-entry", {"id": "water"}]
 	malformed_state["owned_vehicles"] = ["coastal_coupe", "", "coastal_coupe"]
+	malformed_state["owned_vehicle_states"] = [
+		{"id": "sunset_gt", "durability": 45.0, "fuel": 70.0},
+		{"id": "sunset_gt", "position": Vector3(INF, 0.0, 0.0), "durability": 150.0, "fuel": -20.0, "nitro_charge": INF, "damage_zones": {"front": -5.0}, "upgrades": {"engine": 9, "handling": -1}, "paint_id": "", "custom_marker": "latest"}
+	]
 	malformed_state["world_stats"] = {"play_seconds": -10.0, "walking_distance_m": -4.0, "money_earned": -90}
 	malformed_state["mission_history"] = []
 	malformed_state["resident_contacts"] = [
@@ -94,6 +98,19 @@ func _run_save_smoke_test() -> void:
 		return
 	if normalized_state.get("inventory", []).size() != 1 or normalized_state.get("owned_vehicles", []).size() != 1 or normalized_state.get("mission_history", []).size() != 100:
 		_fail("Save normalization did not filter malformed entries, deduplicate IDs and bound history.")
+		return
+	var normalized_vehicle_states: Array = normalized_state.get("owned_vehicle_states", [])
+	if normalized_vehicle_states.size() != 1:
+		_fail("Owned vehicle save normalization did not deduplicate records by vehicle ID.")
+		return
+	var normalized_vehicle: Dictionary = normalized_vehicle_states[0]
+	var normalized_zones: Dictionary = normalized_vehicle.get("damage_zones", {})
+	var normalized_upgrades: Dictionary = normalized_vehicle.get("upgrades", {})
+	if normalized_vehicle.has("position") or float(normalized_vehicle.get("durability", -1.0)) != 100.0 or float(normalized_vehicle.get("fuel", -1.0)) != 0.0 or float(normalized_vehicle.get("nitro_charge", -1.0)) != 100.0:
+		_fail("Owned vehicle save normalization did not reject invalid transforms and clamp condition, fuel and nitro.")
+		return
+	if float(normalized_zones.get("front", -1.0)) != 0.0 or float(normalized_zones.get("rear", -1.0)) != 100.0 or int(normalized_upgrades.get("engine", -1)) != 3 or int(normalized_upgrades.get("handling", -1)) != 0 or str(normalized_vehicle.get("paint_id", "")) != "factory_red" or str(normalized_vehicle.get("custom_marker", "")) != "latest":
+		_fail("Owned vehicle save normalization did not sanitize component state while preserving custom metadata.")
 		return
 	if float(normalized_state.get("world_stats", {}).get("play_seconds", -1.0)) != 0.0 or int(normalized_state.get("world_stats", {}).get("money_earned", -1)) != 0:
 		_fail("Save normalization allowed negative lifetime statistics.")
