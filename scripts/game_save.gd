@@ -160,17 +160,15 @@ func _sanitize_owned_vehicle_states(value: Variant) -> Array:
 		for field in ["durability", "fuel", "nitro_charge"]:
 			record[field] = clampf(_finite_number(record.get(field, 100.0), 100.0), 0.0, 100.0)
 		var damage_value: Variant = record.get("damage_zones", null)
-		if damage_value is Dictionary:
-			var damage_zones: Dictionary = damage_value.duplicate(true)
-			for zone in ["front", "rear", "left", "right"]:
-				damage_zones[zone] = clampf(_finite_number(damage_zones.get(zone, 100.0), 100.0), 0.0, 100.0)
-			record["damage_zones"] = damage_zones
+		var damage_zones: Dictionary = damage_value.duplicate(true) if damage_value is Dictionary else {}
+		for zone in ["front", "rear", "left", "right"]:
+			damage_zones[zone] = clampf(_finite_number(damage_zones.get(zone, 100.0), 100.0), 0.0, 100.0)
+		record["damage_zones"] = damage_zones
 		var upgrades_value: Variant = record.get("upgrades", null)
-		if upgrades_value is Dictionary:
-			var upgrades: Dictionary = upgrades_value.duplicate(true)
-			for upgrade in ["engine", "handling", "brakes", "tires"]:
-				upgrades[upgrade] = clampi(int(_finite_number(upgrades.get(upgrade, 0), 0.0)), 0, 3)
-			record["upgrades"] = upgrades
+		var upgrades: Dictionary = upgrades_value.duplicate(true) if upgrades_value is Dictionary else {}
+		for upgrade in ["engine", "handling", "brakes", "tires"]:
+			upgrades[upgrade] = clampi(int(_finite_number(upgrades.get(upgrade, 0), 0.0)), 0, 3)
+		record["upgrades"] = upgrades
 		var paint_id := str(record.get("paint_id", "factory_red")).strip_edges()
 		record["paint_id"] = paint_id if not paint_id.is_empty() else "factory_red"
 		if indices_by_id.has(vehicle_id):
