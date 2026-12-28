@@ -2366,6 +2366,18 @@ func _verify_world() -> void:
 	if not paint_saved:
 		_fail("Vehicle paint finish was not persisted.")
 		return
+	var garage_collection: Array[Dictionary] = garage_node.call("get_owned_vehicle_collection")
+	if garage_collection.size() != 1:
+		_fail("Garage collection did not return exactly the purchased personal vehicle.")
+		return
+	var collection_entry: Dictionary = garage_collection[0]
+	var collection_upgrades: Dictionary = collection_entry.get("upgrades", {})
+	if str(collection_entry.get("id", "")) != "sunset_gt" or str(collection_entry.get("name", "")) != "Sunset GT" or not bool(collection_entry.get("spawned", false)):
+		_fail("Garage collection did not identify the owned and spawned vehicle.")
+		return
+	if str(collection_entry.get("paint_id", "")) != "ocean_blue" or int(collection_upgrades.get("engine", 0)) != 1 or int(collection_upgrades.get("tires", 0)) != 1:
+		_fail("Garage collection summary did not expose persisted paint and upgrade levels.")
+		return
 	owned_car.call("set_damage_zone_data", {"front": 65.0, "rear": 100.0, "left": 100.0, "right": 84.0})
 	var damage_zone_state: Dictionary = GameSave.load_game_state()
 	garage_node.call("_store_vehicle_state", damage_zone_state, owned_car)
