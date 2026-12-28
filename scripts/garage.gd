@@ -34,6 +34,44 @@ func interact(actor: Node3D) -> String:
 func get_catalog() -> Array[Dictionary]:
 	return catalog
 
+
+func get_owned_vehicle_collection() -> Array[Dictionary]:
+	var collection: Array[Dictionary] = []
+	var state: Dictionary = GameSave.load_game_state()
+	if state.is_empty():
+		return collection
+	var owned: Array = state.get("owned_vehicles", [])
+	var saved_states: Array = state.get("owned_vehicle_states", [])
+	var saved_by_id: Dictionary = {}
+	for saved in saved_states:
+		if saved is Dictionary:
+			saved_by_id[str(saved.get("id", ""))] = saved
+	for raw_id in owned:
+		var vehicle_id := str(raw_id)
+		var item := _find_catalog_item(vehicle_id)
+		if item.is_empty():
+			continue
+		var summary: Dictionary = {
+			"id": vehicle_id,
+			"name": str(item.get("name", vehicle_id)),
+			"spawned": _find_spawned_vehicle(vehicle_id) != null,
+			"durability": 100.0,
+			"fuel": 100.0,
+			"paint_id": str(item.get("paint_id", "factory_red")),
+			"upgrades": {"engine": 0, "handling": 0, "brakes": 0, "tires": 0}
+		}
+		var saved: Variant = saved_by_id.get(vehicle_id, {})
+		if saved is Dictionary:
+			summary["durability"] = clampf(float(saved.get("durability", 100.0)), 0.0, 100.0)
+			summary["fuel"] = clampf(float(saved.get("fuel", 100.0)), 0.0, 100.0)
+			summary["paint_id"] = str(saved.get("paint_id", summary["paint_id"]))
+			var upgrades: Variant = saved.get("upgrades", {})
+			if upgrades is Dictionary:
+				for upgrade_type in ["engine", "handling", "brakes", "tires"]:
+					summary["upgrades"][upgrade_type] = clampi(int(upgrades.get(upgrade_type, 0)), 0, 3)
+		collection.append(summary)
+	return collection
+
 func buy_vehicle(index: int) -> String:
 	if index < 0 or index >= catalog.size():
 		return "Эта модель недоступна."
