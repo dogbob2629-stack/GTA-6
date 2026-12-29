@@ -51,10 +51,11 @@ func get_owned_vehicle_collection() -> Array[Dictionary]:
 		var item := _find_catalog_item(vehicle_id)
 		if item.is_empty():
 			continue
+		var spawned_vehicle := _find_spawned_vehicle(vehicle_id)
 		var summary: Dictionary = {
 			"id": vehicle_id,
 			"name": str(item.get("name", vehicle_id)),
-			"spawned": _find_spawned_vehicle(vehicle_id) != null,
+			"spawned": spawned_vehicle != null,
 			"durability": 100.0,
 			"fuel": 100.0,
 			"paint_id": str(item.get("paint_id", "factory_red")),
@@ -69,6 +70,15 @@ func get_owned_vehicle_collection() -> Array[Dictionary]:
 			if upgrades is Dictionary:
 				for upgrade_type in ["engine", "handling", "brakes", "tires"]:
 					summary["upgrades"][upgrade_type] = clampi(int(upgrades.get(upgrade_type, 0)), 0, 3)
+		if is_instance_valid(spawned_vehicle):
+			summary["durability"] = clampf(float(spawned_vehicle.get("durability")), 0.0, 100.0)
+			summary["fuel"] = clampf(float(spawned_vehicle.get("fuel")), 0.0, 100.0)
+			if spawned_vehicle.has_method("get_paint_id"):
+				summary["paint_id"] = str(spawned_vehicle.call("get_paint_id"))
+			if spawned_vehicle.has_method("get_upgrade_data"):
+				var live_upgrades: Dictionary = spawned_vehicle.call("get_upgrade_data")
+				for upgrade_type in ["engine", "handling", "brakes", "tires"]:
+					summary["upgrades"][upgrade_type] = clampi(int(live_upgrades.get(upgrade_type, 0)), 0, 3)
 		collection.append(summary)
 	return collection
 
