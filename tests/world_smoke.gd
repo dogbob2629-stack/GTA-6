@@ -2378,6 +2378,12 @@ func _verify_world() -> void:
 	if str(collection_entry.get("paint_id", "")) != "ocean_blue" or int(collection_upgrades.get("engine", 0)) != 1 or int(collection_upgrades.get("tires", 0)) != 1:
 		_fail("Garage collection summary did not expose persisted paint and upgrade levels.")
 		return
+	owned_car.set("fuel", 37.0)
+	owned_car.set_durability(81.0)
+	var live_garage_collection: Array[Dictionary] = garage_node.call("get_owned_vehicle_collection")
+	if live_garage_collection.size() != 1 or not is_equal_approx(float(live_garage_collection[0].get("fuel", -1.0)), 37.0) or not is_equal_approx(float(live_garage_collection[0].get("durability", -1.0)), 81.0):
+		_fail("Garage collection summary did not prefer current spawned vehicle condition and fuel over stale saved values.")
+		return
 	owned_car.call("set_damage_zone_data", {"front": 65.0, "rear": 100.0, "left": 100.0, "right": 84.0})
 	var damage_zone_state: Dictionary = GameSave.load_game_state()
 	garage_node.call("_store_vehicle_state", damage_zone_state, owned_car)
