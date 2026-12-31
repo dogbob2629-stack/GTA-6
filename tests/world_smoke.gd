@@ -2380,9 +2380,13 @@ func _verify_world() -> void:
 		return
 	owned_car.set("fuel", 37.0)
 	owned_car.set_durability(81.0)
+	owned_car.call("set_damage_zone_data", {"front": 63.0, "rear": 94.0, "left": 88.0, "right": 72.0})
+	owned_car.call("set_nitro_charge", 29.0)
 	var live_garage_collection: Array[Dictionary] = garage_node.call("get_owned_vehicle_collection")
-	if live_garage_collection.size() != 1 or not is_equal_approx(float(live_garage_collection[0].get("fuel", -1.0)), 37.0) or not is_equal_approx(float(live_garage_collection[0].get("durability", -1.0)), 81.0):
-		_fail("Garage collection summary did not prefer current spawned vehicle condition and fuel over stale saved values.")
+	var live_summary: Dictionary = live_garage_collection[0] if not live_garage_collection.is_empty() else {}
+	var live_zones: Dictionary = live_summary.get("damage_zones", {})
+	if live_garage_collection.size() != 1 or not is_equal_approx(float(live_summary.get("fuel", -1.0)), 37.0) or not is_equal_approx(float(live_summary.get("durability", -1.0)), 81.0) or not is_equal_approx(float(live_zones.get("front", -1.0)), 63.0) or not is_equal_approx(float(live_zones.get("right", -1.0)), 72.0) or not is_equal_approx(float(live_summary.get("nitro_charge", -1.0)), 29.0):
+		_fail("Garage collection summary did not expose current spawned vehicle fuel, durability, localized damage and nitro charge.")
 		return
 	owned_car.call("set_damage_zone_data", {"front": 65.0, "rear": 100.0, "left": 100.0, "right": 84.0})
 	var damage_zone_state: Dictionary = GameSave.load_game_state()
