@@ -59,6 +59,8 @@ func get_owned_vehicle_collection() -> Array[Dictionary]:
 			"durability": 100.0,
 			"fuel": 100.0,
 			"paint_id": str(item.get("paint_id", "factory_red")),
+			"damage_zones": {"front": 100.0, "rear": 100.0, "left": 100.0, "right": 100.0},
+			"nitro_charge": 100.0,
 			"upgrades": {"engine": 0, "handling": 0, "brakes": 0, "tires": 0}
 		}
 		var saved: Variant = saved_by_id.get(vehicle_id, {})
@@ -66,6 +68,11 @@ func get_owned_vehicle_collection() -> Array[Dictionary]:
 			summary["durability"] = clampf(float(saved.get("durability", 100.0)), 0.0, 100.0)
 			summary["fuel"] = clampf(float(saved.get("fuel", 100.0)), 0.0, 100.0)
 			summary["paint_id"] = str(saved.get("paint_id", summary["paint_id"]))
+			var saved_damage_zones: Variant = saved.get("damage_zones", {})
+			if saved_damage_zones is Dictionary:
+				for zone in ["front", "rear", "left", "right"]:
+					summary["damage_zones"][zone] = clampf(float(saved_damage_zones.get(zone, 100.0)), 0.0, 100.0)
+			summary["nitro_charge"] = clampf(float(saved.get("nitro_charge", 100.0)), 0.0, 100.0)
 			var upgrades: Variant = saved.get("upgrades", {})
 			if upgrades is Dictionary:
 				for upgrade_type in ["engine", "handling", "brakes", "tires"]:
@@ -73,6 +80,12 @@ func get_owned_vehicle_collection() -> Array[Dictionary]:
 		if is_instance_valid(spawned_vehicle):
 			summary["durability"] = clampf(float(spawned_vehicle.get("durability")), 0.0, 100.0)
 			summary["fuel"] = clampf(float(spawned_vehicle.get("fuel")), 0.0, 100.0)
+			if spawned_vehicle.has_method("get_damage_zone_data"):
+				var live_damage_zones: Dictionary = spawned_vehicle.call("get_damage_zone_data")
+				for zone in ["front", "rear", "left", "right"]:
+					summary["damage_zones"][zone] = clampf(float(live_damage_zones.get(zone, 100.0)), 0.0, 100.0)
+			if spawned_vehicle.has_method("get_nitro_charge"):
+				summary["nitro_charge"] = clampf(float(spawned_vehicle.call("get_nitro_charge")), 0.0, 100.0)
 			if spawned_vehicle.has_method("get_paint_id"):
 				summary["paint_id"] = str(spawned_vehicle.call("get_paint_id"))
 			if spawned_vehicle.has_method("get_upgrade_data"):
