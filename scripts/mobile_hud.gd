@@ -715,12 +715,23 @@ func open_garage(garage: Node) -> void:
 	layout.add_child(heading)
 	var state: Dictionary = GameSave.load_game_state()
 	var owned: Array = state.get("owned_vehicles", [])
+	var owned_summaries: Dictionary = {}
+	if garage.has_method("get_owned_vehicle_collection"):
+		for summary in garage.call("get_owned_vehicle_collection"):
+			if summary is Dictionary:
+				owned_summaries[str(summary.get("id", ""))] = summary
 	for index in range(garage.get_catalog().size()):
 		var item: Dictionary = garage.get_catalog()[index]
 		var id := str(item.get("id", ""))
 		var already_owned := id in owned
 		var car_button := Button.new()
-		car_button.text = "%s  •  %s" % [str(item.get("name", "Автомобиль")), "УЖЕ ТВОЯ" if already_owned else "$%d" % int(item.get("price", 0))]
+		if already_owned:
+			var summary: Dictionary = owned_summaries.get(id, {})
+			var condition := clampf(float(summary.get("durability", 100.0)), 0.0, 100.0)
+			var fuel := clampf(float(summary.get("fuel", 100.0)), 0.0, 100.0)
+			car_button.text = "%s  •  УЖЕ ТВОЯ  •  СОСТ. %d%%  •  ТОПЛ. %d%%" % [str(item.get("name", "Автомобиль")), roundi(condition), roundi(fuel)]
+		else:
+			car_button.text = "%s  •  $%d" % [str(item.get("name", "Автомобиль")), int(item.get("price", 0))]
 		car_button.custom_minimum_size = Vector2(0, 43)
 		car_button.disabled = already_owned
 		car_button.pressed.connect(func(): _buy_garage_vehicle(garage, index))

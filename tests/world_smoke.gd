@@ -2518,6 +2518,24 @@ func _verify_world() -> void:
 	print("CI CHECKPOINT: vehicle systems checks complete")
 	var hud_probe := MOBILE_HUD_SCRIPT.new() as CanvasLayer
 	add_child(hud_probe)
+	var garage_ui_collection: Array[Dictionary] = garage_node.call("get_owned_vehicle_collection")
+	var garage_ui_summary: Dictionary = {}
+	for entry in garage_ui_collection:
+		if str(entry.get("id", "")) == "sunset_gt":
+			garage_ui_summary = entry
+			break
+	hud_probe.call("open_garage", garage_node)
+	var garage_condition_visible := false
+	for button_node in hud_probe.find_children("*", "Button", true, false):
+		if button_node is Button and str(button_node.text).contains("УЖЕ ТВОЯ"):
+			var condition_text := "СОСТ. %d%%" % roundi(clampf(float(garage_ui_summary.get("durability", 100.0)), 0.0, 100.0))
+			var fuel_text := "ТОПЛ. %d%%" % roundi(clampf(float(garage_ui_summary.get("fuel", 100.0)), 0.0, 100.0))
+			if str(button_node.text).contains(condition_text) and str(button_node.text).contains(fuel_text):
+				garage_condition_visible = true
+				break
+	if not garage_condition_visible:
+		_fail("Garage collection UI did not display the owned vehicle's current condition and fuel.")
+		return
 	var live_menu_probe := MENU_SCRIPT.new() as Control
 	add_child(live_menu_probe)
 	live_menu_probe.call("_show_settings")
