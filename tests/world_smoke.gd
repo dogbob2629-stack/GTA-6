@@ -2518,6 +2518,9 @@ func _verify_world() -> void:
 	print("CI CHECKPOINT: vehicle systems checks complete")
 	var hud_probe := MOBILE_HUD_SCRIPT.new() as CanvasLayer
 	add_child(hud_probe)
+	hud_probe.target_player = player
+	var previous_garage_ui_vehicle: Node3D = player.current_vehicle
+	player.current_vehicle = reloaded_owned_car
 	var garage_ui_collection: Array[Dictionary] = garage_node.call("get_owned_vehicle_collection")
 	var garage_ui_summary: Dictionary = {}
 	for entry in garage_ui_collection:
@@ -2530,12 +2533,14 @@ func _verify_world() -> void:
 		if button_node is Button and str(button_node.text).contains("УЖЕ ТВОЯ"):
 			var condition_text := "СОСТ. %d%%" % roundi(clampf(float(garage_ui_summary.get("durability", 100.0)), 0.0, 100.0))
 			var fuel_text := "ТОПЛ. %d%%" % roundi(clampf(float(garage_ui_summary.get("fuel", 100.0)), 0.0, 100.0))
-			if str(button_node.text).contains(condition_text) and str(button_node.text).contains(fuel_text):
+			if str(button_node.text).contains(condition_text) and str(button_node.text).contains(fuel_text) and str(button_node.text).contains("СЕЙЧАС"):
 				garage_condition_visible = true
 				break
 	if not garage_condition_visible:
-		_fail("Garage collection UI did not display the owned vehicle's current condition and fuel.")
+		_fail("Garage collection UI did not display the owned vehicle condition, fuel and active-vehicle marker.")
+		player.current_vehicle = previous_garage_ui_vehicle
 		return
+	player.current_vehicle = previous_garage_ui_vehicle
 	var live_menu_probe := MENU_SCRIPT.new() as Control
 	add_child(live_menu_probe)
 	live_menu_probe.call("_show_settings")

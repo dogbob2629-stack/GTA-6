@@ -729,7 +729,12 @@ func open_garage(garage: Node) -> void:
 			var summary: Dictionary = owned_summaries.get(id, {})
 			var condition := clampf(float(summary.get("durability", 100.0)), 0.0, 100.0)
 			var fuel := clampf(float(summary.get("fuel", 100.0)), 0.0, 100.0)
-			car_button.text = "%s  •  УЖЕ ТВОЯ  •  СОСТ. %d%%  •  ТОПЛ. %d%%" % [str(item.get("name", "Автомобиль")), roundi(condition), roundi(fuel)]
+			var is_active_vehicle := false
+			if target_player and is_instance_valid(target_player):
+				var active_vehicle: Variant = target_player.current_vehicle
+				is_active_vehicle = active_vehicle is Node3D and is_instance_valid(active_vehicle) and str(active_vehicle.get("owner_vehicle_id")) == id
+			var active_marker := "  •  СЕЙЧАС" if is_active_vehicle else ""
+			car_button.text = "%s  •  УЖЕ ТВОЯ  •  СОСТ. %d%%  •  ТОПЛ. %d%%%s" % [str(item.get("name", "Автомобиль")), roundi(condition), roundi(fuel), active_marker]
 		else:
 			car_button.text = "%s  •  $%d" % [str(item.get("name", "Автомобиль")), int(item.get("price", 0))]
 		car_button.custom_minimum_size = Vector2(0, 43)
